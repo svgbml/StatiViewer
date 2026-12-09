@@ -5,6 +5,7 @@ import { type AxisSettings, type Chart, type ChartType, type StyleName, type Tog
 import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
+import { download, fileName } from '../data/download'
 import ChartView from './ChartView.vue'
 
 const props = defineProps<{ dataset: Dataset; chart: Chart }>()
@@ -37,6 +38,21 @@ const toggles = computed(() =>
 )
 function toggle(key: keyof Toggles) {
   props.chart.show[key] = !props.chart.show[key]
+}
+
+const format = ref<'png' | 'svg'>('png')
+const widthCm = ref(props.chart.style === 'presentation' ? 24 : 15)
+const dpi = ref(300)
+const saving = ref(false)
+async function save() {
+  saving.value = true
+  try {
+    const { exportChart } = await import('../charts/render')
+    const blob = await exportChart(spec.value, locale.value, format.value, widthCm.value, dpi.value)
+    download(blob, fileName(props.chart.title || props.chart.name, format.value), blob.type)
+  } finally {
+    saving.value = false
+  }
 }
 
 function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
@@ -134,6 +150,25 @@ function setBins(e: Event) {
       <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
     </div>
 
+    <div class="row export" role="group" :aria-label="$t('chart.export')">
+      <span class="label">{{ $t('chart.export') }}</span>
+      <div class="seg">
+        <button :aria-pressed="format === 'png'" @click="format = 'png'">PNG</button>
+        <button :aria-pressed="format === 'svg'" @click="format = 'svg'">SVG</button>
+      </div>
+      <label class="inline">{{ $t('chart.width') }}<input v-model.number="widthCm" class="in small num" type="number" min="2" max="60" step="0.5" /> cm</label>
+      <label v-if="format === 'png'" class="inline">
+        {{ $t('chart.resolution') }}
+        <select v-model.number="dpi" class="in small">
+          <option :value="150">150 dpi</option>
+          <option :value="300">300 dpi</option>
+          <option :value="600">600 dpi</option>
+        </select>
+      </label>
+      <button class="btn save" :disabled="saving || !chart.y.length || widthCm < 2" @click="save">{{ $t('chart.save') }}</button>
+    </div>
+    <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>
+
     <details class="texts">
       <summary>{{ $t('chart.axes') }}</summary>
       <div class="axes-grid">
@@ -203,6 +238,8 @@ function setBins(e: Event) {
 .axis-name { font-size: 13px; font-weight: 600; padding-bottom: 8px; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .check { padding-bottom: 8px; }
+.label { font-size: 13px; color: var(--text-2); }
+.btn.save { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .foot { display: flex; align-items: center; gap: 8px; }
 .warn { flex: 1; font-size: 13px; color: #7F1D1D; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }

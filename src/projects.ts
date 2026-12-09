@@ -2,6 +2,7 @@ import { computed, nextTick, reactive, watch } from 'vue'
 import { get, set } from 'idb-keyval'
 import type { Chart } from './charts/builder'
 import type { Dataset } from './data/dataset'
+import type { TableOut } from './tables/table'
 
 export interface Project {
   id: string
@@ -11,6 +12,7 @@ export interface Project {
   datasets: Dataset[]
   currentDatasetId?: string | null
   charts?: Chart[]
+  tables?: TableOut[]
 }
 
 interface Saved {

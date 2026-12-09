@@ -139,7 +139,8 @@
   "output": {
     "label": "Uitvoer van {name}",
     "stats": "Statistiek",
-    "newChart": "Grafiek"
+    "newChart": "Grafiek",
+    "newTable": "Tabel"
   },
   "chart": {
     "defaultName": "Grafiek {n}",
@@ -201,6 +202,31 @@
     "max": "Eind",
     "auto": "auto",
     "log": "Logaritmisch",
-    "logHint": "Een logaritmische as laat waarden van nul en lager weg."
+    "logHint": "Een logaritmische as laat waarden van nul en lager weg.",
+    "export": "Exporteren",
+    "width": "Breedte",
+    "resolution": "Resolutie",
+    "save": "Opslaan",
+    "pngHint": "PNG met de resolutie in het bestand: Word en PowerPoint tonen hem direct op deze breedte.",
+    "svgHint": "SVG blijft scherp bij vergroten. Word en PowerPoint (Microsoft 365) kunnen SVG invoegen."
+  },
+  "table": {
+    "defaultName": "Tabel {n}",
+    "prefix": "Tabel {n}.",
+    "content": "Inhoud",
+    "kinds": {
+      "means": "Gemiddelde en SD per rij",
+      "data": "Dataset zoals ingevoerd",
+      "summary": "Samenvatting per kolom"
+    },
+    "columns": "Kolommen",
+    "decimals": "Aantal decimalen",
+    "fewer": "Minder decimalen voor {name}",
+    "more": "Meer decimalen voor {name}",
+    "summaryHint": "Zonder eigen keuze volgen de decimalen per rij de invoer: één extra voor gemiddelde, SD en mediaan.",
+    "copy": "Kopiëren voor Word",
+    "copied": "Gekopieerd",
+    "copyHint": "Plakt in Word als echte tabel, die je daar verder opmaakt.",
+    "remove": "Tabel verwijderen"
   }
 }

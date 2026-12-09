@@ -37,6 +37,7 @@ function saveRename(ds: Dataset) {
 function remove(ds: Dataset) {
   project.value.datasets = project.value.datasets.filter((d) => d.id !== ds.id)
   project.value.charts = (project.value.charts ?? []).filter((c) => c.datasetId !== ds.id)
+  project.value.tables = (project.value.tables ?? []).filter((x) => x.datasetId !== ds.id)
   project.value.currentDatasetId = project.value.datasets[0]?.id ?? null
   if (!project.value.datasets.length) adding.value = true
 }

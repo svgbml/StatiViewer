@@ -19,3 +19,18 @@ export async function render(el: HTMLElement, spec: TopLevelSpec, locale: string
   await view.runAsync()
   return view
 }
+
+/** Een grafiek als PNG (met resolutie) of SVG, op een breedte in centimeters. */
+export async function exportChart(spec: TopLevelSpec, locale: string, format: 'png' | 'svg', widthCm: number, dpi: number) {
+  const { scaleFor, setPngDpi, sizeSvg } = await import('../export/image')
+  const view = await render(document.createElement('div'), spec, locale)
+  try {
+    if (format === 'svg') return new Blob([sizeSvg(await view.toSVG(), widthCm)], { type: 'image/svg+xml' })
+    const pixelWidth = (await view.toCanvas(1)).width
+    const canvas = await view.toCanvas(scaleFor(pixelWidth, widthCm, dpi))
+    const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PNG'))), 'image/png'))
+    return new Blob([setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi) as BlobPart], { type: 'image/png' })
+  } finally {
+    view.finalize()
+  }
+}

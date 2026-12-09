@@ -75,6 +75,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: een tabel als echte tabel in Word terechtkomt en een geëxporteerde grafiek scherp is in Word en PowerPoint.
 
+**Gebouwd**: tabellen (gemiddelde en SD per rij, dataset, samenvatting) met decimalen per kolom, kopiëren als HTML-tabel, CSV en Excel; grafieken als PNG met resolutie in het bestand (150, 300 of 600 dpi) en als SVG in centimeters. Nog te controleren: plakken en invoegen in Word en PowerPoint zelf.
+
 ### v0.8.0: Nederlands en Engels
 - Engelse vertaling van de hele site, met taalknop
 - Uitvoertaal per tabel en grafiek, standaard gelijk aan de taal van de site

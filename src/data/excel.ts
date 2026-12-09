@@ -38,3 +38,19 @@ export function writeWorkbook(ds: Dataset): ArrayBuffer {
 function safeSheetName(name: string) {
   return name.replace(/[\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Dataset'
 }
+
+/** Een opgemaakte tabel als Excelbestand: getallen als getal met het gekozen aantal decimalen. */
+export function writeTableWorkbook(t: { headers: string[]; rows: string[][]; values: (number | null)[][]; decimals: (number | null)[] }, name: string): ArrayBuffer {
+  const aoa = [t.headers, ...t.rows.map((r, i) => r.map((text, j) => t.values[i]?.[j] ?? (text === '' ? null : text)))]
+  const sheet = utils.aoa_to_sheet(aoa)
+  t.values.forEach((row, i) =>
+    row.forEach((v, j) => {
+      const cell = sheet[utils.encode_cell({ r: i + 1, c: j })]
+      const dec = t.decimals[j]
+      if (v !== null && cell && dec !== null && dec !== undefined) cell.z = dec > 0 ? `0.${'0'.repeat(dec)}` : '0'
+    }),
+  )
+  const wb = utils.book_new()
+  utils.book_append_sheet(wb, sheet, safeSheetName(name))
+  return write(wb, { type: 'array', bookType: 'xlsx' })
+}
