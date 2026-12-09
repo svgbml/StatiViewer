@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { openProjectFile } from '../share/open'
 import { store } from '../store'
 
+const { t } = useI18n()
 const name = ref('')
+const fileInput = ref<HTMLInputElement>()
+const fileError = ref('')
+
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const error = await openProjectFile(file)
+  fileError.value = error ? t(`share.errors.${error}`) : ''
+}
 
 function create() {
   if (name.value.trim()) store.create(name.value)
@@ -23,6 +37,9 @@ function create() {
           <button class="btn-primary" type="submit" :disabled="!name.trim()">{{ $t('welcome.create') }}</button>
         </div>
         <span class="hint">{{ $t('welcome.hint') }}</span>
+        <button type="button" class="link" @click="fileInput?.click()">{{ $t('share.openFile') }}</button>
+        <input ref="fileInput" type="file" accept=".stativiewer,application/json" class="sr-only" tabindex="-1" aria-hidden="true" @change="onFile" />
+        <span v-if="fileError" class="error" role="alert">{{ fileError }}</span>
       </form>
       <p class="privacy">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
@@ -64,6 +81,8 @@ h1 { margin: 0; font-size: 40px; line-height: 1.12; font-weight: 700; letter-spa
 .field { display: flex; gap: 8px; }
 .field .input { flex: 1; min-width: 0; font-size: 15px; }
 .hint { font-size: 13px; color: var(--muted); }
+.link { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--accent-dark); text-decoration: underline; }
+.error { font-size: 13px; color: #7F1D1D; }
 .privacy { margin: 0; display: flex; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .privacy svg { flex: none; margin-top: 2px; }
 .figure { flex: 1 1 520px; max-width: 640px; margin: 0; }

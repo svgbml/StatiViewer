@@ -207,6 +207,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: een gedeeld project bij iemand anders hetzelfde opent, en de Word-export een bruikbare resultatensectie is.
 
+**Klaar**: menu ‘Delen en exporteren’ met een deellink (gecomprimeerd na #, eerst vragen bij openen), een projectbestand (.stativiewer) dat via het projectmenu of de startpagina weer opent, een Word-verslag met genummerde tabellen, grafieken, toetsen en figuren, en de Excel-reservekopie. Notities per dataset. Binnenkomende bestanden en links worden gecontroleerd en opgeschoond. Zie ADR 0013.
+
 ### v0.21.0: Meer reeksen
 Verdunningsreeks, dosis-respons (EC50), kinetiek, enzymkinetiek (Michaelis-Menten), titratie, spectrum, temperatuurreeks en DNA-ladder.
 

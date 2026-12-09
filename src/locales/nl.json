@@ -122,7 +122,10 @@
     "newChartSel": "Nieuwe grafiek",
     "clearSelection": "Keuze wissen",
     "transpose": "Rijen ↔ kolommen",
-    "transposeHint": "Wisselt rijen en kolommen om, zodat een liggende tabel ook als reeks werkt. Ongedaan maken kan met Ctrl+Z."
+    "transposeHint": "Wisselt rijen en kolommen om, zodat een liggende tabel ook als reeks werkt. Ongedaan maken kan met Ctrl+Z.",
+    "notes": "Notities",
+    "notesLabel": "Notities bij deze dataset",
+    "notesPlaceholder": "Bijvoorbeeld de werkwijze, de golflengte of wat er misging. Gaat mee in het projectbestand en, als je dat aanvinkt, in het Word-verslag."
   },
   "column": {
     "name": "Naam",
@@ -609,5 +612,45 @@
       "column": "Vergeleken met de hele kolom."
     },
     "explain": "De site wijst opvallende waarden aan met Dixons Q-toets (3 tot 10 waarden) of de Grubbs-toets (meer dan 10), maar sluit nooit zelf iets uit. Sluit een waarde alleen uit met een reden, zoals een pipetteerfout, en noem dat in je verslag."
+  },
+  "share": {
+    "button": "Delen en exporteren",
+    "linkTitle": "Deellink",
+    "linkHint": "Het project zit in de link zelf; er gaat niets naar een server. Iedereen met de link kan de data zien. De link is een momentopname: latere wijzigingen gaan niet mee.",
+    "copyLink": "Link kopiëren",
+    "copied": "Link gekopieerd. Wie hem opent, krijgt een kopie van dit project in zijn eigen browser.",
+    "copyFailed": "Kopiëren lukte niet. Sla het project op als bestand.",
+    "tooLong": "Dit project is te groot voor een link (chat- en mailprogramma's kappen lange links af). Sla het op als projectbestand.",
+    "fileTitle": "Projectbestand",
+    "fileHint": "Alles in één bestand: datasets, notities, grafieken, tabellen, toetsen en figuren. Open het later via het projectmenu.",
+    "saveFile": "Opslaan als .stativiewer",
+    "openFile": "Project openen uit bestand…",
+    "wordTitle": "Word-verslag",
+    "wordHint": "Per dataset de tabellen, grafieken (300 dpi) en toetsen met hun zin, genummerd als Tabel en Figuur. Daarna de figuren.",
+    "withNotes": "Notities meenemen",
+    "withData": "Ingevoerde gegevens als tabel",
+    "makeWord": "Word-bestand maken",
+    "wordBusy": "Bezig…",
+    "wordDone": "Het Word-bestand staat in je downloads.",
+    "wordFailed": "Het Word-bestand maken lukte niet.",
+    "saveExcel": "Opslaan als Excel",
+    "reportFile": "{name} - resultaten",
+    "figurePrefix": "Figuur {n}.",
+    "results": "Resultaten",
+    "data": "Gegevens",
+    "made": "Gemaakt met StatiViewer op {date}",
+    "openShared": "Gedeeld project ‘{name}’ openen?",
+    "sharedSummary": "Het bevat geen datasets. | Het bevat 1 dataset. | Het bevat {n} datasets.",
+    "sharedHint": "Je krijgt een eigen kopie in deze browser. Je bestaande projecten blijven zoals ze zijn.",
+    "accept": "Openen als kopie",
+    "decline": "Niet openen",
+    "brokenLink": "Deze link is niet te openen",
+    "close": "Sluiten",
+    "errors": {
+      "format": "Dit is geen StatiViewer-project.",
+      "version": "Dit project komt uit een nieuwere versie van StatiViewer. Ververs de pagina en probeer het opnieuw.",
+      "tooLarge": "Dit project is te groot om te openen.",
+      "broken": "Het bestand of de link is beschadigd of onvolledig."
+    }
   }
 }

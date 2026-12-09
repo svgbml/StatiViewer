@@ -141,6 +141,16 @@ export function createProjectStore(delay = 400) {
       state.currentId = project.id
       return project.id
     },
+    /** Voegt een (geïmporteerd) project toe als nieuw project, met een eigen id en een naam die nog vrij is. */
+    add(project: Project) {
+      const taken = state.projects.map((p) => p.name)
+      let name = project.name
+      if (taken.includes(name)) for (let i = 2; ; i++) if (!taken.includes(`${project.name} (${i})`)) { name = `${project.name} (${i})`; break }
+      const added: Project = { ...project, id: crypto.randomUUID(), name, updatedAt: Date.now() }
+      state.projects.push(added)
+      state.currentId = added.id
+      return added.id
+    },
     open(id: string) {
       if (find(id)) state.currentId = id
     },

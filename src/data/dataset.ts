@@ -33,6 +33,8 @@ export interface Dataset {
   regression?: { x: string | null; y: string | null; origin: boolean; type?: TrendType; degree?: number; period?: number; /** Alleen rijen met x in dit bereik. */ range?: [number, number] | null }
   /** Open tabblad rechts: 'stats' of het id van een grafiek. */
   currentOutput?: string
+  /** Eigen notities bij deze dataset (werkwijze, bijzonderheden). */
+  notes?: string
 }
 
 /**

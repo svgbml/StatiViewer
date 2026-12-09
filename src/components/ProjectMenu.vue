@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { openProjectFile } from '../share/open'
 import { store } from '../store'
 
 const { t, locale } = useI18n()
@@ -11,6 +12,7 @@ const renameValue = ref('')
 const removingId = ref<string | null>(null)
 const creating = ref(false)
 const newName = ref('')
+const fileError = ref('')
 
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 
@@ -19,6 +21,7 @@ function reset() {
   removingId.value = null
   creating.value = false
   newName.value = ''
+  fileError.value = ''
 }
 function toggle() {
   open.value = !open.value
@@ -58,6 +61,16 @@ function create() {
   if (!newName.value.trim()) return
   store.create(newName.value)
   close()
+}
+const fileInput = ref<HTMLInputElement>()
+async function onFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  const error = await openProjectFile(file)
+  fileError.value = error ? t(`share.errors.${error}`) : ''
+  if (!error) close()
 }
 function changed(ts: number) {
   return t('projects.changed', { date: new Date(ts).toLocaleDateString(locale.value, { day: 'numeric', month: 'short', year: 'numeric' }) })
@@ -149,6 +162,12 @@ onBeforeUnmount(() => {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         {{ $t('projects.new') }}
       </button>
+      <button class="new" @click="fileInput?.click()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h16M12 4v12M7 11l5 5 5-5" /></svg>
+        {{ $t('share.openFile') }}
+      </button>
+      <input ref="fileInput" type="file" accept=".stativiewer,application/json" class="sr-only" tabindex="-1" aria-hidden="true" @change="onFile" />
+      <p v-if="fileError" class="file-error" role="alert">{{ fileError }}</p>
     </div>
   </div>
 </template>
@@ -186,4 +205,5 @@ onBeforeUnmount(() => {
 .sep { height: 1px; background: #F3F4F6; margin: 4px 8px; }
 .new { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 0; background: none; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--accent); text-align: left; }
 .new:hover { background: var(--accent-light); }
+.file-error { margin: 4px 12px 8px; font-size: 12px; color: #7F1D1D; }
 </style>

@@ -18,6 +18,7 @@ const emit = defineEmits<{ rename: []; remove: [] }>()
 
 const table = ref<HTMLTableElement>()
 const confirming = ref(false)
+const notesOpen = ref(false)
 const editing = ref<{ index: number; top: number; left: number } | null>(null)
 
 const ds = computed(() => props.dataset)
@@ -281,10 +282,15 @@ function exportCsv() {
       </button>
       <button class="btn" :disabled="!focusedCell" :title="$t('outliers.shortcut')" @click="toggleExcluded">{{ focusedCell?.excluded ? $t('outliers.include') : $t('outliers.exclude') }}</button>
       <span class="spacer" />
+      <button class="btn quiet" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">{{ $t('dataset.notes') }}<span v-if="dataset.notes?.trim()" class="dotmark" aria-hidden="true" /></button>
       <button class="btn quiet" :title="$t('dataset.transposeHint')" @click="transpose">{{ $t('dataset.transpose') }}</button>
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
       <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
     </div>
+    <label v-if="notesOpen" class="notes">
+      <span>{{ $t('dataset.notesLabel') }}</span>
+      <textarea v-model="dataset.notes" rows="3" :placeholder="$t('dataset.notesPlaceholder')" />
+    </label>
     <div v-if="selected.length" class="selbar" role="toolbar" :aria-label="$t('dataset.selection', { n: selected.length }, selected.length)">
       <span>{{ $t('dataset.selection', { n: selected.length }, selected.length) }}</span>
       <button class="btn" @click="sendTo('x')">{{ openChart ? $t('dataset.toX', { name: openChart.name }) : $t('dataset.toXNew') }}</button>
@@ -428,6 +434,10 @@ function exportCsv() {
 
 <style scoped>
 .data { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; box-sizing: border-box; border-right: 1px solid var(--border); }
+.notes { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.notes textarea { resize: vertical; min-height: 60px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; color: var(--text); }
+.notes textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.dotmark { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
 .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .label { font-size: 13px; color: var(--muted); margin-right: 2px; }
 .spacer { flex: 1; }

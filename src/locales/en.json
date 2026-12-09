@@ -122,7 +122,10 @@
     "newChartSel": "New chart",
     "clearSelection": "Clear selection",
     "transpose": "Rows ↔ columns",
-    "transposeHint": "Swaps rows and columns, so a horizontal table also works as a series. Undo with Ctrl+Z."
+    "transposeHint": "Swaps rows and columns, so a horizontal table also works as a series. Undo with Ctrl+Z.",
+    "notes": "Notes",
+    "notesLabel": "Notes for this dataset",
+    "notesPlaceholder": "For example the method, the wavelength or what went wrong. Saved in the project file and, if you tick it, in the Word report."
   },
   "column": {
     "name": "Name",
@@ -609,5 +612,45 @@
       "column": "Compared with the whole column."
     },
     "explain": "The site points out notable values with Dixon’s Q test (3 to 10 values) or the Grubbs test (more than 10), but never excludes anything itself. Only exclude a value for a reason, such as a pipetting error, and mention it in your report."
+  },
+  "share": {
+    "button": "Share and export",
+    "linkTitle": "Share link",
+    "linkHint": "The project is inside the link itself; nothing goes to a server. Anyone with the link can see the data. The link is a snapshot: later changes are not included.",
+    "copyLink": "Copy link",
+    "copied": "Link copied. Whoever opens it gets a copy of this project in their own browser.",
+    "copyFailed": "Copying failed. Save the project as a file instead.",
+    "tooLong": "This project is too large for a link (chat and mail programs cut long links). Save it as a project file.",
+    "fileTitle": "Project file",
+    "fileHint": "Everything in one file: datasets, notes, charts, tables, tests and figures. Open it later from the project menu.",
+    "saveFile": "Save as .stativiewer",
+    "openFile": "Open project from file…",
+    "wordTitle": "Word report",
+    "wordHint": "Per dataset the tables, charts (300 dpi) and tests with their sentence, numbered as Table and Figure. Then the figures.",
+    "withNotes": "Include notes",
+    "withData": "Entered data as a table",
+    "makeWord": "Make Word file",
+    "wordBusy": "Working…",
+    "wordDone": "The Word file is in your downloads.",
+    "wordFailed": "Making the Word file failed.",
+    "saveExcel": "Save as Excel",
+    "reportFile": "{name} - results",
+    "figurePrefix": "Figure {n}.",
+    "results": "Results",
+    "data": "Data",
+    "made": "Made with StatiViewer on {date}",
+    "openShared": "Open shared project ‘{name}’?",
+    "sharedSummary": "It contains no datasets. | It contains 1 dataset. | It contains {n} datasets.",
+    "sharedHint": "You get your own copy in this browser. Your existing projects stay as they are.",
+    "accept": "Open as copy",
+    "decline": "Don't open",
+    "brokenLink": "This link cannot be opened",
+    "close": "Close",
+    "errors": {
+      "format": "This is not a StatiViewer project.",
+      "version": "This project comes from a newer version of StatiViewer. Reload the page and try again.",
+      "tooLarge": "This project is too large to open.",
+      "broken": "The file or link is damaged or incomplete."
+    }
   }
 }

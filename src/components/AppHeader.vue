@@ -1,18 +1,9 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
 import ProjectMenu from './ProjectMenu.vue'
-import { download, fileName } from '../data/download'
+import ShareMenu from './ShareMenu.vue'
 import { setSiteLanguage } from '../i18n'
 import { history, store } from '../store'
 
-const { t } = useI18n()
-
-async function backup() {
-  const project = store.current.value
-  if (!project) return
-  const { writeDatasetsWorkbook } = await import('../data/excel')
-  download(writeDatasetsWorkbook(project.datasets), fileName(t('header.backupFile', { name: project.name }), 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-}
 </script>
 
 <template>
@@ -34,7 +25,7 @@ async function backup() {
       </div>
     </template>
     <div class="right">
-      <button v-if="store.current.value?.datasets.length" class="backup" :title="$t('header.backupHint')" @click="backup">{{ $t('header.backup') }}</button>
+      <ShareMenu v-if="store.current.value?.datasets.length" />
       <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">
         <button :aria-pressed="$i18n.locale === 'nl'" lang="nl" @click="setSiteLanguage('nl')">NL</button>
         <button :aria-pressed="$i18n.locale === 'en'" lang="en" @click="setSiteLanguage('en')">EN</button>
@@ -53,8 +44,6 @@ async function backup() {
 .status.saving .dot { background: var(--border-strong); }
 .status.error { color: var(--danger); }
 .status.error .dot { background: var(--danger); }
-.backup { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
-.backup:hover { background: var(--subtle); }
 .undo { display: flex; gap: 2px; }
 .ib { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--text-2); display: flex; align-items: center; justify-content: center; }
 .ib:hover:not(:disabled) { background: var(--subtle); color: var(--text); }
