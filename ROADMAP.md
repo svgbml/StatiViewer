@@ -204,10 +204,162 @@ Verdunningsreeks, dosis-respons (EC50), kinetiek, enzymkinetiek (Michaelis-Mente
 - Jij maakt opnieuw een echt verslag met StatiViewer
 - Gevonden bugs worden opgelost (als v0.22.1, v0.22.2, ...)
 
+**Klaar als**: er geen bekende bugs meer zijn in alles tot en met v0.21.0.
+
+## Na de tweede testronde
+
+Gekozen uit [ideas.md](ideas.md) (de nummers staan erbij). Meerdere ideeën zitten samen in één versie.
+
+### v0.23.0: Mooie tabellen
+De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, reactiemix) wordt het hoofdthema van alle tabellen:
+- Standaardstijl **Practicum**: lichtblauwe kopregel, afwisselend grijze rijen, één dunne rand om de tabel, geen lijnen tussen de kolommen, tekst links en getallen rechts uitgelijnd
+- Eenheden in de kop (`Amplicon (bp)`) of in de cellen (`1 µl`), getallen met punt als duizendtalscheiding (`33.951.588`)
+- Een totaalrij met een lijn erboven (zoals `Totaal volume`)
+- Kopjes over meerdere kolommen (zoals `Duo 1 (Meike/Benthe)`), samengevoegde cellen en een scheidingslijn na de eerste kolom (zoals in de planning)
+- **Elke data omzetten naar een mooie tabel**: ook tekst-tabellen zonder getallen (genen, SNP's, planningen) plakken en als opgemaakte tabel kopiëren
+- Herkenning van rs-nummers (met link naar dbSNP) en gennamen (desgewenst cursief, zoals de vakconventie)
+- Andere tabelstijlen: APA en zonder lijnen (71)
+- Tabelnummer en bijschrift (72)
+- Eén tabel met de uitkomsten van meerdere toetsen (73)
+- Gemiddelde ± SD in één cel (74)
+- Kolommen samenvoegen en splitsen in de uitvoer (75)
+- Kopiëren naar Word en Excel met precies deze opmaak
+
+**Klaar als**: de vier tabellen uit de handleiding in StatiViewer na te maken zijn en er in Word hetzelfde uitzien.
+
+### v0.24.0: Werken in de tabel zoals in Excel
+- Vulgreepje om een reeks door te trekken (1)
+- Zoeken en vervangen (2)
+- Rijen en kolommen verbergen (3) en kolommen verslepen (4)
+- Meerdere cellen tegelijk selecteren, kopiëren en wissen (5)
+- Opmerking bij een cel (12), cellen kleuren of markeren (13)
+- Sneltoetsen met een overzicht (98)
+
+**Klaar als**: je een dataset zonder muis kunt invoeren en bewerken.
+
+### v0.25.0: Datasets combineren en ordenen
+- Dataset dupliceren (6) en datasets samenvoegen, onder of naast elkaar (7)
+- Breed naar lang en terug (8)
+- Filteren op een voorwaarde (9) en groeperen op een tekstkolom (10)
+- Datum- en tijdkolommen met echte tijdsassen (11), verstreken tijd vanaf de start (33)
+
+**Klaar als**: een groeicurve met kloktijden zonder Excel tot een grafiek met verstreken uren wordt.
+
+### v0.26.0: Importeren uit het lab
+- Een 96-wellsplaat als raster invoeren, met standaarden, blanco's en monsters aanwijzen (18), en als heatmap tonen (56)
+- Platereaderbestanden (17) en spectrofotometerexports (19)
+- Importeren uit Google Sheets via een link (16)
+- Een tabel uit een foto of scan halen (14), in de browser, zonder upload
+
+**Klaar als**: een echte platereaderexport zonder knippen en plakken tot een standaardreeks wordt.
+
+### v0.27.0: Rekenhulpen
+- C1V1 = C2V2 en verdunningen (21), oplossingen maken (22), Lambert-Beer (23)
+- Rendement en opbrengst (24), relatieve fout en afwijking van een literatuurwaarde (25)
+- **Reactiemix**: een mix zoals de sequencingreactie voor n monsters plus extra, als mooie tabel met totaalrij
+
+**Klaar als**: elke rekenhulp getest is met een voorbeeld uit een practicumhandleiding.
+
+### v0.28.0: Meer kolomberekeningen
+- Een vrije formulebalk (`=A*2+B`) (20)
+- Gewogen (26) en geometrisch gemiddelde (27), variatiecoëfficiënt (28)
+- Cumulatieve som en verschil met de vorige rij (29)
+- Afgeleide en oppervlakte onder de curve (30), interpoleren (31), normaliseren (32)
+
+**Klaar als**: alle berekeningen getest zijn tegen NumPy of SciPy.
+
+### v0.29.0: Betere statistiek
+- Betrouwbaarheidsinterval bij elke schatting (34) en effectgrootte bij elke toets (39)
+- Power en steekproefgrootte (40)
+- Bonferroni- of Holm-correctie bij veel toetsen (49)
+- Uitleg bij elke uitkomst in gewone taal (47) en een waarschuwing bij te weinig metingen (48)
+- **Uitschieterdetectie** voor de hele dataset: boxplotregel (IQR), gemodificeerde z-score (mediaan en MAD), generalized ESD voor meerdere uitschieters, per kolom, per rij herhalingen en rond de trendlijn (residuen, Cook's distance); bouwt voort op v0.17.0
+
+**Klaar als**: alles getest is tegen SciPy of R, en de uitschieterdetectie op een bekende dataset dezelfde punten vindt.
+
+### v0.30.0: Meer toetsen
+- Twee-weg ANOVA (35) en herhaalde-metingen-ANOVA (36)
+- ANCOVA, bijvoorbeeld hellingen van twee standaardreeksen vergelijken (37)
+- Fisher's exact test (38)
+- Bland-Altman-plot (41)
+
+**Klaar als**: alle toetsen getest zijn tegen SciPy, statsmodels of R.
+
+### v0.31.0: Modellen
+- Meervoudige lineaire regressie (42)
+- Niet-lineaire regressie met een eigen formule (43)
+- Logistische regressie (44)
+- Overlevingscurve (Kaplan-Meier) (45)
+- Bootstrap voor betrouwbaarheidsintervallen (46)
+
+**Klaar als**: elk model dezelfde uitkomst geeft als statsmodels, SciPy of R.
+
+### v0.32.0: Nieuwe grafieksoorten
+- Taartdiagram (50), gestapeld en gegroepeerd (51) en horizontaal staafdiagram (52)
+- Vioolplot (53), beeswarm (54), staafdiagram met de losse punten (55)
+- Tweede y-as (57) en gebroken as (58)
+
+**Klaar als**: elke soort werkt met de vakjes, stijlen, export en figuren.
+
+### v0.33.0: Grafiekopmaak
+- Foutbalken in x- en y-richting (59), betrouwbaarheidsband rond de trendlijn (60)
+- Gearceerd gebied (61) en hulplijnen (62)
+- Eigen kleuren per reeks (63), lettertype en grootte (64), kleurenpaletten (65)
+- Stijlen van tijdschriften (66), grafiek als sjabloon voor een andere dataset (70)
+
+**Klaar als**: een grafiek zonder nabewerking aan de eisen van een tijdschrift voldoet.
+
+### v0.34.0: Presenteren en schema's
+- Getekende schema's met blokken en pijlen (69), bijvoorbeeld een werkwijze als PCR, gel, clean-up, Sanger
+- Animatie van een tijdreeks (67)
+- Een interactieve grafiek als HTML-bestand (68)
+
+**Klaar als**: een werkwijzeschema en een geanimeerde groeicurve te exporteren zijn.
+
+### v0.35.0: Export en verslag
+- PDF (76), LaTeX (77) en PowerPoint met één grafiek per dia (78)
+- Een poster van een project (79)
+- Automatische nummering van figuren en tabellen (80)
+- Voorstel voor de methodensectie (81) en een citatie van StatiViewer (82)
+- Afdrukken met een nette opmaak (83)
+
+**Klaar als**: een project in één keer als PDF, Word en PowerPoint te exporteren is.
+
+### v0.36.0: Delen en bewaren
+- Versiegeschiedenis (88), prullenbak (89), mappen of labels voor projecten (91)
+- Een project delen via een link (85)
+- Opslaan in Google Drive of OneDrive (87)
+- Samen tegelijk in één project werken (86)
+
+Delen via een link, cloudopslag en samenwerken botsen met [ADR 0001](docs/adr/0001-alle-data-blijft-in-de-browser.md). Voor deze versie begint, beslis jij hoe: bijvoorbeeld een link die de data zelf bevat, peer-to-peer zonder server, of toch een server.
+
+**Klaar als**: een project na een vergissing terug te halen is, en delen werkt zoals in de nieuwe ADR beslist.
+
+### v0.37.0: Leren
+- Uitleg bij elke grafieksoort (92) en elke toets, met een voorbeeld (93)
+- Oefenmodus: eerst zelf rekenen, dan controleren (94)
+- Formules met tussenstappen (95)
+- Voorbeeldprojecten (96) en een woordenlijst (97)
+
+**Klaar als**: elke grafieksoort en toets uitleg heeft in beide talen.
+
+### v0.38.0: Gebruiksgemak
+- Opdrachtenmenu met Ctrl+K (99)
+- Donkere modus (100)
+- Werken zonder internet, installeerbaar als app (101)
+- Rondleiding bij het eerste gebruik (104)
+- Grotere tekst en hoog contrast (105)
+
+**Klaar als**: de site offline werkt en in beide modi aan WCAG 2.2 AA voldoet.
+
+### v0.39.0: Testronde
+- Jij maakt een verslag met de nieuwe onderdelen
+- Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)
+
 **Klaar als**: er geen bekende bugs meer zijn.
 
 ### v1.0.0: De site is goed
 Alles hierboven werkt zonder bekende bugs, beide talen zijn er en jij hebt de site getest.
 
 ## Misschien later
-Zie [ideas.md](ideas.md): een lange lijst ideeën om uit te kiezen.
+Zie [ideas.md](ideas.md): de ideeën die nog niet gepland zijn.

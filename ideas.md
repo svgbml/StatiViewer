@@ -1,126 +1,126 @@
 # Ideeën
 
-Dingen die StatiViewer nog zou kunnen. Ze staan nog niet op de [roadmap](ROADMAP.md). Vink aan wat je wilt, of noem de nummers, dan zet ik ze op de roadmap.
+Dingen die StatiViewer nog zou kunnen. Aangevinkte ideeën staan op de [roadmap](ROADMAP.md), met de versie erachter. Vink aan wat je nog meer wilt, of noem de nummers.
 
 ## Data invoeren en bewerken
-- [ ] 1. Cellen slepen om een reeks door te trekken, zoals het vulgreepje in Excel
-- [ ] 2. Zoeken en vervangen in een dataset
-- [ ] 3. Rijen en kolommen verbergen zonder ze te wissen
-- [ ] 4. Kolommen verslepen om de volgorde te veranderen
-- [ ] 5. Meerdere cellen tegelijk selecteren, kopiëren en wissen
-- [ ] 6. Een dataset dupliceren
-- [ ] 7. Datasets samenvoegen (onder elkaar of naast elkaar)
-- [ ] 8. Een dataset omzetten van breed naar lang en terug (draaitabel)
-- [ ] 9. Filteren op een voorwaarde (bijvoorbeeld alleen pH > 7)
-- [ ] 10. Rijen groeperen op een tekstkolom (bijvoorbeeld per stam of behandeling)
-- [ ] 11. Datum- en tijdkolommen met echte tijdsassen
-- [ ] 12. Opmerking bij een cel (bijvoorbeeld "pipetteerfout")
-- [ ] 13. Cellen kleuren of markeren
-- [ ] 14. Data uit een foto of scan van een tabel halen (OCR)
+- [x] 1. Cellen slepen om een reeks door te trekken, zoals het vulgreepje in Excel → v0.24.0
+- [x] 2. Zoeken en vervangen in een dataset → v0.24.0
+- [x] 3. Rijen en kolommen verbergen zonder ze te wissen → v0.24.0
+- [x] 4. Kolommen verslepen om de volgorde te veranderen → v0.24.0
+- [x] 5. Meerdere cellen tegelijk selecteren, kopiëren en wissen → v0.24.0
+- [x] 6. Een dataset dupliceren → v0.25.0
+- [x] 7. Datasets samenvoegen (onder elkaar of naast elkaar) → v0.25.0
+- [x] 8. Een dataset omzetten van breed naar lang en terug (draaitabel) → v0.25.0
+- [x] 9. Filteren op een voorwaarde (bijvoorbeeld alleen pH > 7) → v0.25.0
+- [x] 10. Rijen groeperen op een tekstkolom (bijvoorbeeld per stam of behandeling) → v0.25.0
+- [x] 11. Datum- en tijdkolommen met echte tijdsassen → v0.25.0
+- [x] 12. Opmerking bij een cel (bijvoorbeeld "pipetteerfout") → v0.24.0
+- [x] 13. Cellen kleuren of markeren → v0.24.0
+- [x] 14. Data uit een foto of scan van een tabel halen (OCR) → v0.26.0
 - [ ] 15. Data invoeren vanaf de telefoon in het lab, daarna verder op de laptop
-- [ ] 16. Importeren uit Google Sheets via een link
-- [ ] 17. Importeren van platereaderbestanden (96-wellsplaat)
-- [ ] 18. Een 96-wellsplaat als raster invoeren, met standaarden, blanco's en monsters aanwijzen
-- [ ] 19. Importeren van spectrofotometerexports (golflengte en absorbantie)
+- [x] 16. Importeren uit Google Sheets via een link → v0.26.0
+- [x] 17. Importeren van platereaderbestanden (96-wellsplaat) → v0.26.0
+- [x] 18. Een 96-wellsplaat als raster invoeren, met standaarden, blanco's en monsters aanwijzen → v0.26.0
+- [x] 19. Importeren van spectrofotometerexports (golflengte en absorbantie) → v0.26.0
 
 ## Rekenen
-- [ ] 20. Een vrije formulebalk zoals in Excel (`=A*2+B`)
-- [ ] 21. Molariteit, verdunning en C1V1 = C2V2-rekenhulp
-- [ ] 22. Rekenhulp voor oplossingen maken (hoeveel gram voor x mL van y mol/L)
-- [ ] 23. Lambert-Beer: concentratie uit absorbantie met ε en l
-- [ ] 24. Rendement en procentuele opbrengst
-- [ ] 25. Relatieve fout en afwijking van een literatuurwaarde
-- [ ] 26. Gewogen gemiddelde
-- [ ] 27. Geometrisch gemiddelde (voor groeifactoren)
-- [ ] 28. Variatiecoëfficiënt (CV%) bij replicaten
-- [ ] 29. Cumulatieve som en verschil met de vorige rij
-- [ ] 30. Afgeleide en integraal (oppervlakte onder de curve)
-- [ ] 31. Interpoleren tussen meetpunten
-- [ ] 32. Normaliseren (0 tot 1, of ten opzichte van de eerste waarde)
-- [ ] 33. Rekenen met datums en tijden (verstreken tijd vanaf de start)
+- [x] 20. Een vrije formulebalk zoals in Excel (`=A*2+B`) → v0.28.0
+- [x] 21. Molariteit, verdunning en C1V1 = C2V2-rekenhulp → v0.27.0
+- [x] 22. Rekenhulp voor oplossingen maken (hoeveel gram voor x mL van y mol/L) → v0.27.0
+- [x] 23. Lambert-Beer: concentratie uit absorbantie met ε en l → v0.27.0
+- [x] 24. Rendement en procentuele opbrengst → v0.27.0
+- [x] 25. Relatieve fout en afwijking van een literatuurwaarde → v0.27.0
+- [x] 26. Gewogen gemiddelde → v0.28.0
+- [x] 27. Geometrisch gemiddelde (voor groeifactoren) → v0.28.0
+- [x] 28. Variatiecoëfficiënt (CV%) bij replicaten → v0.28.0
+- [x] 29. Cumulatieve som en verschil met de vorige rij → v0.28.0
+- [x] 30. Afgeleide en integraal (oppervlakte onder de curve) → v0.28.0
+- [x] 31. Interpoleren tussen meetpunten → v0.28.0
+- [x] 32. Normaliseren (0 tot 1, of ten opzichte van de eerste waarde) → v0.28.0
+- [x] 33. Rekenen met datums en tijden (verstreken tijd vanaf de start) → v0.25.0
 
 ## Statistiek
-- [ ] 34. Betrouwbaarheidsinterval bij elke schatting (gemiddelde, helling, a, b, c)
-- [ ] 35. Twee-weg ANOVA
-- [ ] 36. Herhaalde-metingen-ANOVA
-- [ ] 37. ANCOVA (hellingen van twee standaardreeksen vergelijken)
-- [ ] 38. Fisher's exact test bij kleine aantallen
-- [ ] 39. Effectgrootte (Cohen's d, η²) bij elke toets
-- [ ] 40. Power en steekproefgrootte (hoeveel metingen heb ik nodig?)
-- [ ] 41. Bland-Altman-plot om twee meetmethoden te vergelijken
-- [ ] 42. Meervoudige lineaire regressie
-- [ ] 43. Niet-lineaire regressie met een eigen formule
-- [ ] 44. Logistische regressie
-- [ ] 45. Overlevingscurve (Kaplan-Meier)
-- [ ] 46. Bootstrap voor betrouwbaarheidsintervallen
-- [ ] 47. Uitleg bij elke uitkomst in gewone taal ("p = 0,03 betekent ...")
-- [ ] 48. Waarschuwing bij te weinig metingen voor een toets
-- [ ] 49. Bonferroni- of Holm-correctie bij veel toetsen
+- [x] 34. Betrouwbaarheidsinterval bij elke schatting (gemiddelde, helling, a, b, c) → v0.29.0
+- [x] 35. Twee-weg ANOVA → v0.30.0
+- [x] 36. Herhaalde-metingen-ANOVA → v0.30.0
+- [x] 37. ANCOVA (hellingen van twee standaardreeksen vergelijken) → v0.30.0
+- [x] 38. Fisher's exact test bij kleine aantallen → v0.30.0
+- [x] 39. Effectgrootte (Cohen's d, η²) bij elke toets → v0.29.0
+- [x] 40. Power en steekproefgrootte (hoeveel metingen heb ik nodig?) → v0.29.0
+- [x] 41. Bland-Altman-plot om twee meetmethoden te vergelijken → v0.30.0
+- [x] 42. Meervoudige lineaire regressie → v0.31.0
+- [x] 43. Niet-lineaire regressie met een eigen formule → v0.31.0
+- [x] 44. Logistische regressie → v0.31.0
+- [x] 45. Overlevingscurve (Kaplan-Meier) → v0.31.0
+- [x] 46. Bootstrap voor betrouwbaarheidsintervallen → v0.31.0
+- [x] 47. Uitleg bij elke uitkomst in gewone taal ("p = 0,03 betekent ...") → v0.29.0
+- [x] 48. Waarschuwing bij te weinig metingen voor een toets → v0.29.0
+- [x] 49. Bonferroni- of Holm-correctie bij veel toetsen → v0.29.0
 
 ## Grafieken
-- [ ] 50. Taartdiagram
-- [ ] 51. Gestapeld en gegroepeerd staafdiagram
-- [ ] 52. Horizontaal staafdiagram
-- [ ] 53. Vioolplot
-- [ ] 54. Stripplot of beeswarm (alle punten zichtbaar naast elkaar)
-- [ ] 55. Staafdiagram met de losse punten erop
-- [ ] 56. Heatmap (bijvoorbeeld van een 96-wellsplaat)
-- [ ] 57. Tweede y-as (bijvoorbeeld OD en pH in één grafiek)
-- [ ] 58. Gebroken as
-- [ ] 59. Foutbalken in x- en y-richting
-- [ ] 60. Betrouwbaarheidsband rond de trendlijn
-- [ ] 61. Gearceerd gebied (bijvoorbeeld het lineaire bereik)
-- [ ] 62. Horizontale of verticale hulplijn (bijvoorbeeld een grenswaarde)
-- [ ] 63. Eigen kleuren per reeks
-- [ ] 64. Eigen lettertype en lettergrootte
-- [ ] 65. Kleurenpaletten (kleurenblind-veilig, zwart-wit, felle kleuren voor een poster)
-- [ ] 66. Grafiekstijlen van tijdschriften (Nature, APA)
-- [ ] 67. Animatie van een tijdreeks voor een presentatie
-- [ ] 68. Interactieve grafiek als HTML-bestand exporteren
-- [ ] 69. Getekende schema's (blokken en pijlen)
-- [ ] 70. Grafiek als sjabloon bewaren en op een andere dataset toepassen
+- [x] 50. Taartdiagram → v0.32.0
+- [x] 51. Gestapeld en gegroepeerd staafdiagram → v0.32.0
+- [x] 52. Horizontaal staafdiagram → v0.32.0
+- [x] 53. Vioolplot → v0.32.0
+- [x] 54. Stripplot of beeswarm (alle punten zichtbaar naast elkaar) → v0.32.0
+- [x] 55. Staafdiagram met de losse punten erop → v0.32.0
+- [x] 56. Heatmap (bijvoorbeeld van een 96-wellsplaat) → v0.26.0
+- [x] 57. Tweede y-as (bijvoorbeeld OD en pH in één grafiek) → v0.32.0
+- [x] 58. Gebroken as → v0.32.0
+- [x] 59. Foutbalken in x- en y-richting → v0.33.0
+- [x] 60. Betrouwbaarheidsband rond de trendlijn → v0.33.0
+- [x] 61. Gearceerd gebied (bijvoorbeeld het lineaire bereik) → v0.33.0
+- [x] 62. Horizontale of verticale hulplijn (bijvoorbeeld een grenswaarde) → v0.33.0
+- [x] 63. Eigen kleuren per reeks → v0.33.0
+- [x] 64. Eigen lettertype en lettergrootte → v0.33.0
+- [x] 65. Kleurenpaletten (kleurenblind-veilig, zwart-wit, felle kleuren voor een poster) → v0.33.0
+- [x] 66. Grafiekstijlen van tijdschriften (Nature, APA) → v0.33.0
+- [x] 67. Animatie van een tijdreeks voor een presentatie → v0.34.0
+- [x] 68. Interactieve grafiek als HTML-bestand exporteren → v0.34.0
+- [x] 69. Getekende schema's (blokken en pijlen) → v0.34.0
+- [x] 70. Grafiek als sjabloon bewaren en op een andere dataset toepassen → v0.33.0
 
 ## Tabellen
-- [ ] 71. Tabelstijlen (APA, zonder verticale lijnen)
-- [ ] 72. Tabelnummer en bijschrift
-- [ ] 73. Een tabel van toetsuitkomsten voor meerdere vergelijkingen
-- [ ] 74. Gemiddelde ± SD in één cel (bijvoorbeeld 4,2 ± 0,3)
-- [ ] 75. Kolommen samenvoegen en splitsen in de uitvoer
+- [x] 71. Tabelstijlen (APA, zonder verticale lijnen) → v0.23.0
+- [x] 72. Tabelnummer en bijschrift → v0.23.0
+- [x] 73. Een tabel van toetsuitkomsten voor meerdere vergelijkingen → v0.23.0
+- [x] 74. Gemiddelde ± SD in één cel (bijvoorbeeld 4,2 ± 0,3) → v0.23.0
+- [x] 75. Kolommen samenvoegen en splitsen in de uitvoer → v0.23.0
 
 ## Export en verslag
-- [ ] 76. Export naar PDF
-- [ ] 77. Export naar LaTeX (tabellen en figuren)
-- [ ] 78. Export naar PowerPoint met één grafiek per dia
-- [ ] 79. Een poster maken van een project
-- [ ] 80. Automatische nummering van figuren en tabellen
-- [ ] 81. Een methodensectie voorstellen (welke toets, welke software, welke versie)
-- [ ] 82. Citatie van StatiViewer voor in je literatuurlijst
-- [ ] 83. Afdrukken met een nette opmaak
+- [x] 76. Export naar PDF → v0.35.0
+- [x] 77. Export naar LaTeX (tabellen en figuren) → v0.35.0
+- [x] 78. Export naar PowerPoint met één grafiek per dia → v0.35.0
+- [x] 79. Een poster maken van een project → v0.35.0
+- [x] 80. Automatische nummering van figuren en tabellen → v0.35.0
+- [x] 81. Een methodensectie voorstellen (welke toets, welke software, welke versie) → v0.35.0
+- [x] 82. Citatie van StatiViewer voor in je literatuurlijst → v0.35.0
+- [x] 83. Afdrukken met een nette opmaak → v0.35.0
 - [ ] 84. Een labjournaal per project, met datum per dataset
 
 ## Samenwerken en opslag
-- [ ] 85. Een project delen via een link
-- [ ] 86. Samen tegelijk in één project werken
-- [ ] 87. Opslaan in Google Drive of OneDrive
-- [ ] 88. Versiegeschiedenis van een project (terug naar gisteren)
-- [ ] 89. Prullenbak voor verwijderde projecten en datasets
+- [x] 85. Een project delen via een link → v0.36.0
+- [x] 86. Samen tegelijk in één project werken → v0.36.0
+- [x] 87. Opslaan in Google Drive of OneDrive → v0.36.0
+- [x] 88. Versiegeschiedenis van een project (terug naar gisteren) → v0.36.0
+- [x] 89. Prullenbak voor verwijderde projecten en datasets → v0.36.0
 - [ ] 90. Een docent kan een sjabloon klaarzetten voor de hele klas
-- [ ] 91. Mappen of labels voor projecten
+- [x] 91. Mappen of labels voor projecten → v0.36.0
 
 ## Leren en uitleg
-- [ ] 92. Uitleg bij elke grafieksoort: wanneer gebruik je hem?
-- [ ] 93. Uitleg bij elke toets, met een voorbeeld
-- [ ] 94. Oefenmodus: de site laat je eerst zelf rekenen en controleert daarna
-- [ ] 95. Formules met tussenstappen tonen (hoe kom je aan de SD?)
-- [ ] 96. Voorbeeldprojecten om mee te oefenen
-- [ ] 97. Woordenlijst (SD, SEM, R², p-waarde, ...)
+- [x] 92. Uitleg bij elke grafieksoort: wanneer gebruik je hem? → v0.37.0
+- [x] 93. Uitleg bij elke toets, met een voorbeeld → v0.37.0
+- [x] 94. Oefenmodus: de site laat je eerst zelf rekenen en controleert daarna → v0.37.0
+- [x] 95. Formules met tussenstappen tonen (hoe kom je aan de SD?) → v0.37.0
+- [x] 96. Voorbeeldprojecten om mee te oefenen → v0.37.0
+- [x] 97. Woordenlijst (SD, SEM, R², p-waarde, ...) → v0.37.0
 
 ## Gebruiksgemak
-- [ ] 98. Sneltoetsen voor veelgebruikte acties, met een overzicht
-- [ ] 99. Opdrachtenmenu (Ctrl+K) om alles te zoeken
-- [ ] 100. Donkere modus
-- [ ] 101. Werken zonder internet (installeerbaar als app)
+- [x] 98. Sneltoetsen voor veelgebruikte acties, met een overzicht → v0.24.0
+- [x] 99. Opdrachtenmenu (Ctrl+K) om alles te zoeken → v0.38.0
+- [x] 100. Donkere modus → v0.38.0
+- [x] 101. Werken zonder internet (installeerbaar als app) → v0.38.0
 - [ ] 102. Geschikt voor een tablet
 - [ ] 103. Meer talen (Duits, Frans)
-- [ ] 104. Rondleiding bij het eerste gebruik
-- [ ] 105. Grotere tekst en hoog contrast als instelling
+- [x] 104. Rondleiding bij het eerste gebruik → v0.38.0
+- [x] 105. Grotere tekst en hoog contrast als instelling → v0.38.0
