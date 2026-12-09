@@ -255,7 +255,9 @@
     "copied": "Copied",
     "copyFailed": "Copying does not work in this browser. Use Save.",
     "copyHint": "Copy puts the chart on the clipboard as an image; paste it with Ctrl+V in Word or PowerPoint. Word makes it as wide as the page, so resize it if needed.",
-    "copyDenied": "The browser did not allow access to the clipboard. Allow it in the site settings (the lock next to the address), or use Save."
+    "copyDenied": "The browser did not allow access to the clipboard. Allow it in the site settings (the lock next to the address), or use Save.",
+    "growthHint": "Growth curve: a logarithmic y axis turns the log phase into a straight line.",
+    "growthApply": "Turn on log axis"
   },
   "table": {
     "defaultName": "Table {n}",
@@ -443,7 +445,12 @@
     },
     "r2Log": "R² is calculated on the logarithmic scale, as in Excel.",
     "noRoot": "No solution: this y does not occur on the line.",
-    "abc": "Quadratic formula: {roots}. The site picks the solution within the measured range."
+    "abc": "Quadratic formula: {roots}. The site picks the solution within the measured range.",
+    "range": "Only x from",
+    "from": "from",
+    "to": "to",
+    "allPoints": "All points",
+    "phaseRange": "Fit range"
   },
   "calibration": {
     "title": "Standard curve",
@@ -468,5 +475,25 @@
     "report": "For your report",
     "sentence": "The standard curve ({n} standards, {lo} to {hi}) gave {eq} (R² = {r2}). The limit of detection (LOD = 3.3·σ/a) is {lod} and the limit of quantification (LOQ = 10·σ/a) {loq}, with σ = {sy} the standard error of the residuals.",
     "sentenceOutside": "{k} of the {m} samples fell outside the range of the standard curve."
+  },
+  "growth": {
+    "title": "Growth curve",
+    "mu": "Growth rate μ (= b)",
+    "td": "Doubling time t_d",
+    "generations": "Generations per time unit (μ / ln 2)",
+    "muNote": "μ is the slope of ln(OD) against time in the log phase: the b of y = a·eᵇˣ.",
+    "phase": "Exponential phase",
+    "lag": "Lag phase until {x}",
+    "log": "Log phase {lo} to {hi}",
+    "stationary": "Stationary phase from {x}",
+    "usePhase": "Use only the log phase",
+    "applied": "Applied",
+    "usingPhase": "The line now uses only the log phase.",
+    "noPhase": "No clear log phase found. Choose a range yourself under Only x from … to ….",
+    "phaseHint": "The site looks for the longest run of points where ln(OD) is a straight line (R² ≥ 0.99) with nearly the steepest slope. It is a suggestion: check it in the chart with a logarithmic y axis.",
+    "between": "between {lo} and {hi}",
+    "allPoints": "over all points",
+    "noGrowth": "The line goes down: there is no growth, so no doubling time.",
+    "sentence": "In the exponential phase ({phase}; n = {n}) the growth rate was μ = {mu} (R² = {r2} on the ln scale), giving a doubling time of t_d = ln 2 / μ = {td}."
   }
 }

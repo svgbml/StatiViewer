@@ -6,6 +6,7 @@ import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { TREND_TYPES } from '../stats/fit'
+import { isGrowthCurve } from '../data/quantity'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
@@ -78,6 +79,17 @@ async function copy() {
     exportError.value = e instanceof DOMException && e.name === 'NotAllowedError' ? t('chart.copyDenied') : t('chart.copyFailed')
   }
 }
+
+/** Een groeicurve zonder log-as: de site stelt die voor, maar zet hem niet zelf aan. */
+const growthHint = computed(() => numericX.value && !props.chart.axes.y.log && props.chart.y.length === 1 && isGrowthCurve(props.dataset, props.chart.x, props.chart.y[0]))
+function setTrendRange(i: 0 | 1, e: Event) {
+  const tr = props.chart.trend
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  const r: [number, number] = tr.range ? [...tr.range] : [-Infinity, Infinity]
+  r[i] = v ?? (i === 0 ? -Infinity : Infinity)
+  tr.range = r[0] === -Infinity && r[1] === Infinity ? null : r
+}
+const rangeText = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '' : String(v).replace('.', loc.value.numbers === 'nl' ? ',' : '.'))
 
 function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
   axis[key] = parseNumber((e.target as HTMLInputElement).value)
@@ -203,6 +215,11 @@ function setBins(e: Event) {
             <option value="exp">exp(bx)</option>
           </select>
         </label>
+        <label v-if="chart.trend.type !== 'movingAverage'" class="inline">
+          {{ $t('trend.range') }}
+          <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('trend.from')" :placeholder="$t('trend.from')" :value="rangeText(chart.trend.range?.[0])" @change="setTrendRange(0, $event)" />
+          <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('trend.to')" :placeholder="$t('trend.to')" :value="rangeText(chart.trend.range?.[1])" @change="setTrendRange(1, $event)" />
+        </label>
       </template>
       <label v-if="chart.type === 'histogram'" class="inline">
         {{ $t('chart.bins') }}
@@ -210,6 +227,10 @@ function setBins(e: Event) {
       </label>
     </div>
 
+    <div v-if="growthHint" class="suggest">
+      <span>{{ $t('chart.growthHint') }}</span>
+      <button class="btn" @click="chart.axes.y.log = true">{{ $t('chart.growthApply') }}</button>
+    </div>
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
       <ChartView v-else :spec="spec" :locale="loc.numbers" :label="describeChart(dataset, chart)" />
@@ -299,6 +320,7 @@ function setBins(e: Event) {
 .chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; font-weight: 400; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .chip:disabled { opacity: .45; }
+.suggest { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: #FFFBEB; color: #78350F; font-size: 13px; }
 .stage { padding: 16px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; }
 .caption { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }

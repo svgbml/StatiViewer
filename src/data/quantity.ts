@@ -142,3 +142,16 @@ export function nextInSeries(cells: string[]): string | null {
   const text = String(Number(next.toPrecision(12)))
   return comma ? text.replace('.', ',') : text
 }
+
+/** De grootheid van een reeks (`c:` of `g:`): bij een groep die van de eerste kolom. */
+export function refQuantity(ds: Dataset, ref: string | null | undefined): Quantity | null {
+  if (!ref) return null
+  const col = ref.startsWith('g:') ? ds.columns.find((c) => c.group === ref.slice(2)) : ds.columns.find((c) => c.id === ref.slice(2))
+  return col ? quantityOf(col) : null
+}
+
+/** Een groeicurve: tijd op x en optische dichtheid (of een telling) op y. */
+export function isGrowthCurve(ds: Dataset, x: string | null | undefined, y: string | null | undefined) {
+  const qy = refQuantity(ds, y)
+  return refQuantity(ds, x) === 'time' && (qy === 'od' || qy === 'count')
+}

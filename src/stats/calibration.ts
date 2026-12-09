@@ -21,10 +21,10 @@ export interface Calibration {
 }
 
 /** Past de lijn op de rijen met zowel een x (concentratie) als een y (signaal). */
-export function calibrate(ds: Dataset, xRef: SeriesRef, yRef: SeriesRef, origin = false): Calibration | null {
+export function calibrate(ds: Dataset, xRef: SeriesRef, yRef: SeriesRef, origin = false, range?: [number, number] | null): Calibration | null {
   const xs = series(ds, xRef)
   const ys = series(ds, yRef)
-  const rows = xs.flatMap((x, i) => (x !== null && ys[i] !== null && ys[i] !== undefined ? [i] : []))
+  const rows = xs.flatMap((x, i) => (x !== null && ys[i] !== null && ys[i] !== undefined && (!range || (x >= range[0] && x <= range[1])) ? [i] : []))
   const x = rows.map((i) => xs[i]!)
   const y = rows.map((i) => ys[i]!)
   const fit = regression(x, y, origin)

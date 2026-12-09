@@ -6,6 +6,8 @@ import { fixed, maxDecimals, significant } from '../format'
 import { TREND_TYPES, fitTrend, inverseTrend } from '../stats/fit'
 import { coefficients, trendFormula } from '../stats/formula-view'
 import CalibrationCard from './CalibrationCard.vue'
+import GrowthCard from './GrowthCard.vue'
+import { isGrowthCurve } from '../data/quantity'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -46,7 +48,9 @@ watchEffect(() => {
   const values = options.value.map((o) => o.value)
   if (values.length < 2) return
   const y = values.find((v) => v.startsWith('g:')) ?? values[1]!
-  ds.value.regression = { x: values.find((v) => v !== y) ?? null, y, origin: false }
+  const x = values.find((v) => v !== y) ?? null
+  // Een groeicurve (tijd en OD) begint met een exponentiële lijn.
+  ds.value.regression = { x, y, origin: false, ...(isGrowthCurve(ds.value, x, y) ? { type: 'exponential' as const } : {}) }
 })
 
 const settings = computed(() => ds.value.regression)
@@ -59,9 +63,24 @@ const fit = computed(() => {
   const x = resolveRef(ds.value, settings.value?.x)
   const y = resolveRef(ds.value, settings.value?.y)
   if (!x || !y) return null
-  const p = pairs(ds.value, x, y)
+  const p = inRange(pairs(ds.value, x, y))
   return fitTrend(p.x, p.y, trend.value)
 })
+/** Alleen de punten in het gekozen bereik van x (bijvoorbeeld de log-fase). */
+function inRange(p: { x: number[]; y: number[] }) {
+  const r = settings.value?.range
+  if (!r) return p
+  const keep = p.x.map((v) => v >= r[0] && v <= r[1])
+  return { x: p.x.filter((_, i) => keep[i]), y: p.y.filter((_, i) => keep[i]) }
+}
+function setRange(i: 0 | 1, e: Event) {
+  const s = settings.value!
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  const r: [number, number] = s.range ? [...s.range] : [-Infinity, Infinity]
+  r[i] = v ?? (i === 0 ? -Infinity : Infinity)
+  s.range = r[0] === -Infinity && r[1] === Infinity ? null : r
+}
+const rangeText = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '' : String(v).replace('.', locale.value === 'nl' ? ',' : '.'))
 const xLabel = computed(() => options.value.find((o) => o.value === settings.value?.x)?.label ?? 'x')
 const general = computed(() => (fit.value ? trendFormula(fit.value, false, { locale: locale.value }) : null))
 const filled = computed(() => (fit.value ? trendFormula(fit.value, true, { locale: locale.value }) : null))
@@ -146,6 +165,12 @@ async function copyText(key: string, text: string) {
         </label>
       </div>
       <label v-if="trend.type === 'linear' || trend.type === 'polynomial'" class="check"><input v-model="settings.origin" type="checkbox" />{{ $t('stats.origin') }}</label>
+      <div class="pick range">
+        <span class="fl">{{ $t('trend.range') }}</span>
+        <input class="in" type="text" inputmode="decimal" :aria-label="$t('trend.from')" :placeholder="$t('trend.from')" :value="rangeText(settings.range?.[0])" @change="setRange(0, $event)" />
+        <input class="in" type="text" inputmode="decimal" :aria-label="$t('trend.to')" :placeholder="$t('trend.to')" :value="rangeText(settings.range?.[1])" @change="setRange(1, $event)" />
+        <button v-if="settings.range" class="btn" @click="settings.range = null">{{ $t('trend.allPoints') }}</button>
+      </div>
       <template v-if="fit">
         <template v-if="general && filled">
           <div class="formula">
@@ -190,7 +215,8 @@ async function copyText(key: string, text: string) {
       </template>
       <p v-else class="hint">{{ $t('stats.noFit') }}</p>
     </div>
-    <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" />
+    <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" :range="settings.range" />
+    <GrowthCard v-if="settings && settings.x && settings.y && trend.type === 'exponential' && fit" :dataset="dataset" :settings="settings" :fit="fit" />
   </section>
 </template>
 
@@ -208,6 +234,9 @@ h2:first-child { margin-top: 0; }
 .card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
 .pick { display: flex; gap: 8px; flex-wrap: wrap; }
 .pick .fl { flex: 1 1 160px; }
+.pick.range { align-items: center; }
+.pick.range .fl { flex: 0 0 auto; }
+.pick.range .in { width: 90px; flex: 0 0 auto; }
 .fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 0; }
 .in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; min-width: 0; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }

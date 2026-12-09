@@ -255,7 +255,9 @@
     "copied": "Gekopieerd",
     "copyFailed": "Kopiëren lukt niet in deze browser. Gebruik Opslaan.",
     "copyHint": "Kopiëren zet de grafiek als afbeelding op het klembord; plak hem met Ctrl+V in Word of PowerPoint. Word maakt hem zo breed als de pagina, verklein hem zo nodig.",
-    "copyDenied": "De browser gaf geen toestemming voor het klembord. Sta het toe bij de site-instellingen (het slotje naast het adres), of gebruik Opslaan."
+    "copyDenied": "De browser gaf geen toestemming voor het klembord. Sta het toe bij de site-instellingen (het slotje naast het adres), of gebruik Opslaan.",
+    "growthHint": "Groeicurve: met een logaritmische y-as wordt de log-fase een rechte lijn.",
+    "growthApply": "Log-as aanzetten"
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -443,7 +445,12 @@
     },
     "r2Log": "R² is berekend op de logaritmische schaal, net als in Excel.",
     "noRoot": "Geen oplossing: deze y komt niet voor op de lijn.",
-    "abc": "Abc-formule: {roots}. De site kiest de oplossing binnen het meetbereik."
+    "abc": "Abc-formule: {roots}. De site kiest de oplossing binnen het meetbereik.",
+    "range": "Alleen x van",
+    "from": "van",
+    "to": "tot",
+    "allPoints": "Alle punten",
+    "phaseRange": "Fitbereik"
   },
   "calibration": {
     "title": "Standaardreeks",
@@ -468,5 +475,25 @@
     "report": "Voor je verslag",
     "sentence": "De standaardreeks ({n} standaarden, {lo} tot {hi}) gaf {eq} (R² = {r2}). De detectiegrens (LOD = 3,3·σ/a) is {lod} en de bepalingsgrens (LOQ = 10·σ/a) {loq}, met σ = {sy} de standaardfout van de residuen.",
     "sentenceOutside": "{k} van de {m} monsters viel buiten het meetbereik van de standaardreeks. | {k} van de {m} monsters vielen buiten het meetbereik van de standaardreeks."
+  },
+  "growth": {
+    "title": "Groeicurve",
+    "mu": "Groeisnelheid μ (= b)",
+    "td": "Verdubbelingstijd t_d",
+    "generations": "Generaties per tijdseenheid (μ / ln 2)",
+    "muNote": "μ is de helling van ln(OD) tegen de tijd in de log-fase: de b van y = a·eᵇˣ.",
+    "phase": "Exponentiële fase",
+    "lag": "Lag-fase tot {x}",
+    "log": "Log-fase {lo} tot {hi}",
+    "stationary": "Stationaire fase vanaf {x}",
+    "usePhase": "Reken alleen met de log-fase",
+    "applied": "Toegepast",
+    "usingPhase": "De lijn gebruikt nu alleen de log-fase.",
+    "noPhase": "Geen duidelijke log-fase gevonden. Kies zelf een bereik bij Alleen x van … tot ….",
+    "phaseHint": "De site zoekt de langste reeks punten waarop ln(OD) een rechte lijn is (R² ≥ 0,99) met bijna de steilste helling. Het is een voorstel: controleer het in de grafiek met een logaritmische y-as.",
+    "between": "tussen {lo} en {hi}",
+    "allPoints": "over alle punten",
+    "noGrowth": "De lijn daalt: er is geen groei, dus ook geen verdubbelingstijd.",
+    "sentence": "In de exponentiële fase ({phase}; n = {n}) was de groeisnelheid μ = {mu} (R² = {r2} op ln-schaal), wat een verdubbelingstijd geeft van t_d = ln 2 / μ = {td}."
   }
 }

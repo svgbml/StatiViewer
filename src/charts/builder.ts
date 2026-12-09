@@ -1,6 +1,6 @@
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
-import { refRole, xPriority } from '../data/quantity'
+import { isGrowthCurve, refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
 import { type TrendType, fitTrend, predict } from '../stats/fit'
@@ -46,7 +46,7 @@ export interface Chart extends OutputSettings {
   /** Door de oorsprong (alleen bij een lineaire of polynoom-trendlijn). */
   origin: boolean
   /** Soort trendlijn, met de graad van een polynoom en de periode van een voortschrijdend gemiddelde. */
-  trend: { type: TrendType; degree: number; period: number }
+  trend: { type: TrendType; degree: number; period: number; /** Alleen punten met x in dit bereik (bijvoorbeeld de log-fase). */ range?: [number, number] | null }
   /** Hoe e-machten in de vergelijking staan: e^(0,23x) of exp(0,23x). */
   expNotation: 'caret' | 'exp'
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
@@ -161,7 +161,8 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
     show: styleDefaults(style, type),
     errorBars: 'sd',
     origin: false,
-    trend: { type: 'linear', degree: 2, period: 2 },
+    // Een groeicurve (tijd en OD) begint met een exponentiële lijn.
+    trend: { type: isGrowthCurve(ds, x, y) ? 'exponential' : 'linear', degree: 2, period: 2 },
     expNotation: 'caret',
     bins: null,
     axes: { x: noAxis(), y: noAxis() },
@@ -350,7 +351,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     const origin = chart.origin && (chart.trend.type === 'linear' || chart.trend.type === 'polynomial')
     // Rekenen met alle punten, zodat de vergelijking gelijk is aan die in de statistiek.
     for (const series of [...new Set(all.map((p) => p.series))]) {
-      const pts = all.filter((p) => p.series === series)
+      const range = chart.trend.range
+      const pts = all.filter((p) => p.series === series && (!range || ((p.x as number) >= range[0] && (p.x as number) <= range[1])))
       const fit = fitTrend(pts.map((p) => p.x as number), pts.map((p) => p.y), { ...chart.trend, origin })
       if (!fit) continue
       if (fit.points) {

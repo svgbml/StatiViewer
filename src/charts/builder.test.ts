@@ -299,7 +299,8 @@ describe('assen kiezen met grootheden', () => {
 
 describe('trendlijnen van elk type (v0.14.0)', () => {
   const groei = datasetFromRows('Groei', [['Tijd (h)', 'OD600'], ['0', '0,052'], ['1', '0,071'], ['2', '0,118'], ['3', '0,19'], ['4', '0,33'], ['5', '0,52'], ['6', '0,88'], ['7', '1,42']], true)
-  const base = () => newChart(groei, 'scatter', 'G')
+  // Tijd en OD krijgen sinds v0.16.0 een exponentiële lijn; hier begint elke test lineair.
+  const base = () => ({ ...newChart(groei, 'scatter', 'G'), trend: { type: 'linear' as const, degree: 2, period: 2 } })
   const trendLine = (s: Spec) => layers(s).find((l) => l.data && l.mark.type === 'line')
   const eq = (s: Spec) => layers(s).find((l) => l.mark.type === 'text')?.encoding.text.value as string[] | undefined
 
@@ -345,5 +346,26 @@ describe('trendlijnen van elk type (v0.14.0)', () => {
     const n = normalizeChart(oud as Chart)
     expect(n.trend).toEqual({ type: 'linear', degree: 2, period: 2 })
     expect(n.expNotation).toBe('caret')
+  })
+})
+
+describe('groeicurve (v0.16.0)', () => {
+  const groei = datasetFromRows('Groei', [['Tijd (h)', 'OD600'], ['0', '0,05'], ['0,5', '0,052'], ['1', '0,055'], ['1,5', '0,08'], ['2', '0,16'], ['2,5', '0,32'], ['3', '0,64'], ['3,5', '1,1'], ['4', '1,4']], true)
+
+  it('begint bij tijd en OD met een exponentiële trendlijn', () => {
+    expect(newChart(groei, 'scatter', 'G').trend.type).toBe('exponential')
+    expect(newChart(ds, 'scatter', 'G').trend.type).toBe('linear')
+  })
+
+  it('rekent de trendlijn alleen over het gekozen bereik en tekent hem daar', () => {
+    const c = newChart(groei, 'scatter', 'G')
+    c.trend.range = [2, 3]
+    const s: Spec = buildSpec(groei, c, opts)
+    const line = layers(s).find((l) => l.data && l.mark.type === 'line')
+    const xs = line.data.values.map((v: { x: number }) => v.x)
+    expect(Math.min(...xs)).toBe(2)
+    expect(Math.max(...xs)).toBe(3)
+    // Precies verdubbelen per 0,5 h: b = ln 2 / 0,5 = 1,386.
+    expect(layers(s).find((l) => l.mark.type === 'text').encoding.text.value[0]).toBe('y = 0,01·e^(1,386x)')
   })
 })

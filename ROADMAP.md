@@ -168,6 +168,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: een OD600-meting een groeisnelheid en verdubbelingstijd geeft die overeenkomen met een handberekening.
 
+**Klaar**: tijd en OD krijgen vanzelf een exponentiële lijn, en de grafiekeditor stelt een logaritmische y-as voor. De kaart Groeicurve geeft μ, t_d = ln 2 / μ (ingevuld als formule) en generaties per uur, wijst lag-, log- en stationaire fase aan en rekent na een klik alleen met de log-fase, met een zin voor het verslag. Elke trendlijn kan nu een fitbereik krijgen (alleen x van … tot …). Getest tegen een handberekening en SciPy 1.18.1. Keuzes in [ADR 0009](docs/adr/0009-groeicurve.md).
+
 ### v0.17.0: Uitschieters
 - Punten en cellen uitsluiten zonder ze te wissen
 - Dixons Q-toets en Grubbs-toets

@@ -30,7 +30,7 @@ export interface Dataset {
   /** Gemiddelde en SD per rij tonen naast elke groep herhalingen. */
   showStats?: boolean
   /** Reeksen als `c:<kolom-id>` of `g:<groep-id>`. */
-  regression?: { x: string | null; y: string | null; origin: boolean; type?: TrendType; degree?: number; period?: number }
+  regression?: { x: string | null; y: string | null; origin: boolean; type?: TrendType; degree?: number; period?: number; /** Alleen rijen met x in dit bereik. */ range?: [number, number] | null }
   /** Open tabblad rechts: 'stats' of het id van een grafiek. */
   currentOutput?: string
 }

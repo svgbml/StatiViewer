@@ -17,7 +17,7 @@ export type Formula =
   | { op: 'convert'; of: string; from: string; to: string; molarMass?: number }
   | { op: 'u'; of: string }
   /** Terugrekenen met de standaardreeks: x = concentratie, y = signaal van de standaarden; `of` is het gemeten signaal. */
-  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean }
+  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null }
 
 export type FormulaOp = Formula['op']
 
@@ -188,7 +188,7 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
     case 'backCalc': {
       const xr = resolveRef(ds, f.x)
       const yr = resolveRef(ds, f.y)
-      const cal = xr && yr ? calibrate(ds, xr, yr, f.origin ?? false) : null
+      const cal = xr && yr ? calibrate(ds, xr, yr, f.origin ?? false, f.range) : null
       if (!cal) return none
       // Een monster met herhalingen: m = het aantal herhalingen in die rij.
       const ofRef = resolveRef(ds, f.of)

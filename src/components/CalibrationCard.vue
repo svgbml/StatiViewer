@@ -9,7 +9,7 @@ import { trendFormula } from '../stats/formula-view'
 import { resolveRef, rowValues, series } from '../stats/stats'
 import ChartView from './ChartView.vue'
 
-const props = defineProps<{ dataset: Dataset; x: string; y: string; origin: boolean }>()
+const props = defineProps<{ dataset: Dataset; x: string; y: string; origin: boolean; range?: [number, number] | null }>()
 const { t, locale } = useI18n()
 const ds = computed(() => props.dataset)
 
@@ -18,7 +18,7 @@ const refs = computed(() => {
   const y = resolveRef(ds.value, props.y)
   return x && y ? { x, y } : null
 })
-const cal = computed(() => (refs.value ? calibrate(ds.value, refs.value.x, refs.value.y, props.origin) : null))
+const cal = computed(() => (refs.value ? calibrate(ds.value, refs.value.x, refs.value.y, props.origin, props.range) : null))
 const unitOf = (ref: string) => (ref.startsWith('g:') ? ds.value.columns.find((c) => c.group === ref.slice(2))?.unit : ds.value.columns.find((c) => c.id === ref.slice(2))?.unit) ?? ''
 const xUnit = computed(() => unitOf(props.x))
 const yUnit = computed(() => unitOf(props.y))
@@ -79,7 +79,7 @@ function addColumn() {
   const index = ds.value.columns.length
   insertColumn(ds.value, index)
   const col = ds.value.columns[index]!
-  Object.assign(col, { name: t('calibration.columnName', { name: xCol?.name ?? 'x' }), unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}) } })
+  Object.assign(col, { name: t('calibration.columnName', { name: xCol?.name ?? 'x' }), unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}), ...(props.range ? { range: [...props.range] as [number, number] } : {}) } })
   added.value = true
   setTimeout(() => (added.value = false), 2500)
 }
