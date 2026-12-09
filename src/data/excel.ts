@@ -1,4 +1,4 @@
-import { read, utils, write } from 'xlsx'
+import { type CellObject, SSF, read, utils, write } from 'xlsx'
 import { type Dataset, headerLabel, parseNumber } from './dataset'
 
 export interface Sheet {
@@ -8,17 +8,47 @@ export interface Sheet {
 
 /** Leest alle tabbladen van een Excelbestand. Getallen krijgen het gekozen decimaalteken. */
 export function readWorkbook(data: ArrayBuffer, decimal: ',' | '.'): Sheet[] {
-  const wb = read(data, { cellDates: true })
+  const wb = read(data, { cellDates: false, cellNF: true })
   return wb.SheetNames.map((name) => {
-    const raw = utils.sheet_to_json<unknown[]>(wb.Sheets[name]!, { header: 1, raw: true, defval: '', blankrows: true })
-    return { name, rows: raw.map((r) => r.map((v) => cellText(v, decimal))) }
+    const sheet = wb.Sheets[name]!
+    if (!sheet['!ref']) return { name, rows: [] }
+    const range = utils.decode_range(sheet['!ref'])
+    const rows: string[][] = []
+    for (let r = range.s.r; r <= range.e.r; r++) {
+      const row: string[] = []
+      for (let c = range.s.c; c <= range.e.c; c++) row.push(cellText(sheet[utils.encode_cell({ r, c })], decimal))
+      rows.push(row)
+    }
+    return { name, rows }
   })
 }
 
-function cellText(v: unknown, decimal: ',' | '.') {
-  if (typeof v === 'number') return decimal === ',' ? String(v).replace('.', ',') : String(v)
-  if (v instanceof Date) return v.toISOString().slice(0, 10)
-  return String(v ?? '')
+const pad = (n: number) => String(n).padStart(2, '0')
+
+function cellText(cell: CellObject | undefined, decimal: ',' | '.') {
+  if (!cell || cell.v === undefined || cell.v === null) return ''
+  if (cell.t === 'n' && typeof cell.v === 'number') {
+    const fmt = typeof cell.z === 'string' ? cell.z : ''
+    if (fmt && SSF.is_date(fmt)) return dateText(cell.v, fmt)
+    // Rekenruis uit formules (0,30000000000000004) wegronden op 15 significante cijfers, zoals Excel toont.
+    const text = String(Number(cell.v.toPrecision(15)))
+    return decimal === ',' ? text.replace('.', ',') : text
+  }
+  if (cell.t === 'e') return cell.w ?? ''
+  return String(cell.v)
+}
+
+/** Datums als 2024-03-15, tijden als 13:30, verstreken tijd als 36:00:00. Rekent zonder tijdzone. */
+function dateText(v: number, fmt: string) {
+  if (/\[[hms]+\]/i.test(fmt)) {
+    const seconds = Math.round(v * 86400)
+    return `${Math.floor(seconds / 3600)}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`
+  }
+  const d = SSF.parse_date_code(v)
+  const time = `${pad(d.H)}:${pad(d.M)}${d.S ? ':' + pad(d.S) : ''}`
+  if (v < 1) return time
+  const date = `${d.y}-${pad(d.m)}-${pad(d.d)}`
+  return d.H || d.M || d.S ? `${date} ${time}` : date
 }
 
 /** Een Excelbestand met de dataset; getalkolommen als echte getallen. */
@@ -49,8 +79,15 @@ function sheetFor(ds: Dataset) {
   return utils.aoa_to_sheet([ds.columns.map(headerLabel), ...body])
 }
 
+/** Excel weigert \ / ? * [ ] :, een apostrof aan begin of eind, en de naam History. */
 function safeSheetName(name: string) {
-  return name.replace(/[\/?*[\]:]/g, ' ').slice(0, 31).trim() || 'Dataset'
+  const s =
+    name
+      .replace(/[\\/?*[\]:]/g, ' ')
+      .replace(/^'+|'+$/g, '')
+      .slice(0, 31)
+      .trim() || 'Dataset'
+  return s.toLowerCase() === 'history' ? 'History 1' : s
 }
 
 /** Een opgemaakte tabel als Excelbestand: getallen als getal met het gekozen aantal decimalen. */

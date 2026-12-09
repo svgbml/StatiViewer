@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decimalsOf, fixed, significant } from './format'
+import { decimalsOf, fixed, maxDecimals, significant } from './format'
 
 describe('getallen tonen', () => {
   it('telt decimalen zoals ingevoerd', () => {
@@ -19,5 +19,12 @@ describe('getallen tonen', () => {
   it('rondt af op significante cijfers', () => {
     expect(significant(0.04997142857, 4, 'nl')).toBe('0,04997')
     expect(significant(1.9976190476, 4, 'en')).toBe('1.998')
+  })
+})
+
+describe('grote datasets, gevonden bij de review', () => {
+  it('telt decimalen in 300.000 cellen zonder vast te lopen', () => {
+    const rows = Array.from({ length: 300_000 }, (_, i) => [String(i), '0,125'])
+    expect(maxDecimals(rows, [0, 1])).toBe(3)
   })
 })

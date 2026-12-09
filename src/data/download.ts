@@ -10,5 +10,5 @@ export function download(data: BlobPart, filename: string, type: string) {
 
 /** Een bestandsnaam zonder tekens die Windows niet toestaat. */
 export function fileName(name: string, ext: string) {
-  return `${name.replace(/[\/:*?"<>|]/g, ' ').trim() || 'dataset'}.${ext}`
+  return `${name.replace(/[\\/:*?"<>|]/g, ' ').trim() || 'dataset'}.${ext}`
 }

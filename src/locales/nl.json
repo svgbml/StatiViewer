@@ -220,7 +220,9 @@
     "resolution": "Resolutie",
     "save": "Opslaan",
     "pngHint": "PNG met de resolutie in het bestand: Word en PowerPoint tonen hem direct op deze breedte.",
-    "svgHint": "SVG blijft scherp bij vergroten. Word en PowerPoint (Microsoft 365) kunnen SVG invoegen."
+    "svgHint": "SVG blijft scherp bij vergroten. Word en PowerPoint (Microsoft 365) kunnen SVG invoegen.",
+    "exportTooBig": "Deze PNG is te groot voor de browser. Kies een kleinere breedte of resolutie, of sla op als SVG.",
+    "exportFailed": "Opslaan is mislukt. Probeer het opnieuw."
   },
   "table": {
     "defaultName": "Tabel {n}",

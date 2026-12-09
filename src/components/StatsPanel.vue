@@ -2,7 +2,7 @@
 import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, headerLabel, parseNumber } from '../data/dataset'
-import { decimalsOf, fixed, significant } from '../format'
+import { fixed, maxDecimals, significant } from '../format'
 import { describe, groupValues, inverse, pairs, regression, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -11,7 +11,7 @@ const ds = computed(() => props.dataset)
 
 /** Decimalen van de invoer in deze kolommen. */
 function inputDecimals(indexes: number[]) {
-  return Math.max(0, ...ds.value.rows.flatMap((r) => indexes.map((i) => decimalsOf(r[i] ?? ''))))
+  return maxDecimals(ds.value.rows, indexes)
 }
 
 const summary = computed(() => {

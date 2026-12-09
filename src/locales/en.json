@@ -220,7 +220,9 @@
     "resolution": "Resolution",
     "save": "Save",
     "pngHint": "PNG with the resolution in the file: Word and PowerPoint show it at this width straight away.",
-    "svgHint": "SVG stays sharp when enlarged. Word and PowerPoint (Microsoft 365) can insert SVG."
+    "svgHint": "SVG stays sharp when enlarged. Word and PowerPoint (Microsoft 365) can insert SVG.",
+    "exportTooBig": "This PNG is too large for the browser. Choose a smaller width or resolution, or save as SVG.",
+    "exportFailed": "Saving failed. Please try again."
   },
   "table": {
     "defaultName": "Table {n}",

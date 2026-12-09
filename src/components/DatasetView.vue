@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, columnValues, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
 import { download, fileName } from '../data/download'
-import { decimalsOf, fixed } from '../format'
+import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
 
@@ -28,7 +28,7 @@ const groupRows = computed(() => {
   const out: Record<string, { mean: string; sd: string }[]> = {}
   for (const g of ds.value.groups) {
     const idx = ds.value.columns.flatMap((c, i) => (c.group === g.id ? [i] : []))
-    const dec = Math.max(0, ...ds.value.rows.flatMap((r) => idx.map((i) => decimalsOf(r[i] ?? '')))) + 1
+    const dec = maxDecimals(ds.value.rows, idx) + 1
     out[g.id] = rowStats(ds.value, g.id).map((s) => ({ mean: fixed(s.mean, dec, locale.value), sd: fixed(s.sd, dec, locale.value) }))
   }
   return out
@@ -68,7 +68,7 @@ function onPaste(e: ClipboardEvent, r: number, c: number) {
   const text = e.clipboardData?.getData('text/plain') ?? ''
   if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return
   e.preventDefault()
-  pasteBlock(ds.value, r, c, parseTable(text), t('dataset.column'))
+  pasteBlock(ds.value, r, c, parseTable(text, 'paste'), t('dataset.column'))
 }
 
 async function addRow(e: Event, c: number) {

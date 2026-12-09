@@ -208,7 +208,9 @@ function scale(axis: AxisSettings) {
 }
 
 /** Zet een dataset en grafiekinstellingen om in een Vega-Lite-definitie. De enige plek die Vega-Lite kent. */
-export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLevelSpec {
+export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): TopLevelSpec {
+  // Een kopie aanvullen: een ander tabblad met een oudere versie kan een grafiek zonder nieuwe velden bewaren.
+  const chart = normalizeChart({ ...original })
   const st = STYLES[chart.style]
   const show = chart.show
   const multi = chart.y.length > 1
@@ -267,7 +269,8 @@ export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLev
 
   const xRef = resolveRef(ds, chart.x)
   const numericX = chart.type !== 'bar'
-  let data = xRef ? points(ds, chart, xRef, numericX, opts.locale) : []
+  const all = xRef ? points(ds, chart, xRef, numericX, opts.locale) : []
+  let data = all
   if (chart.axes.y.log) data = data.filter((p) => p.y > 0)
   if (numericX && chart.axes.x.log) data = data.filter((p) => (p.x as number) > 0)
   const xEnc = numericX
@@ -303,14 +306,24 @@ export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLev
   if (show.trendline && numericX) {
     const lines: { x: number; y: number; series: string }[] = []
     const labels: string[] = []
-    for (const series of [...new Set(data.map((p) => p.series))]) {
-      const pts = data.filter((p) => p.series === series)
+    // Rekenen met alle punten, zodat de vergelijking gelijk is aan die in de statistiek.
+    for (const series of [...new Set(all.map((p) => p.series))]) {
+      const pts = all.filter((p) => p.series === series)
       const fit = regression(pts.map((p) => p.x as number), pts.map((p) => p.y), chart.origin)
       if (!fit) continue
-      const xs = pts.map((p) => p.x as number)
-      const lo = chart.origin && !chart.axes.x.log ? Math.min(0, ...xs) : Math.min(...xs)
-      const hi = Math.max(...xs)
-      lines.push({ x: lo, y: fit.intercept + fit.slope * lo, series }, { x: hi, y: fit.intercept + fit.slope * hi, series })
+      // Tekenen over het getekende bereik; op een logaritmische as alleen positieve x.
+      const xs = (chart.axes.x.log ? data : pts).filter((p) => p.series === series).map((p) => p.x as number)
+      if (!xs.length) continue
+      let lo = xs.reduce((a, b) => Math.min(a, b), Infinity)
+      const hi = xs.reduce((a, b) => Math.max(a, b), -Infinity)
+      if (chart.origin && !chart.axes.x.log) lo = Math.min(lo, 0)
+      // Twee punten voor een rechte lijn; op een logaritmische as een kromme van veel punten.
+      const steps = chart.axes.x.log || chart.axes.y.log ? 60 : 1
+      for (let i = 0; i <= steps; i++) {
+        const x = chart.axes.x.log ? lo * (hi / lo) ** (i / steps) : lo + ((hi - lo) * i) / steps
+        const y = fit.intercept + fit.slope * x
+        if (!chart.axes.y.log || y > 0) lines.push({ x, y, series })
+      }
       labels.push(...equationText(fit.slope, fit.intercept, chart.origin, fit.r2, opts.locale).map((l) => (multi ? `${series}: ${l}` : l)))
     }
     if (lines.length) {

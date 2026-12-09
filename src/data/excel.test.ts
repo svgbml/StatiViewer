@@ -58,3 +58,30 @@ describe('reservekopie', () => {
     expect(sheets[1]!.rows).toEqual([['y'], ['2']])
   })
 })
+
+describe('Excelcellen, gevonden bij de review', () => {
+  function bestand(cells: Record<string, { t: 'n'; v: number; z?: string }>) {
+    const sheet = { ...cells, '!ref': 'A1:D1' }
+    const wb = utils.book_new()
+    utils.book_append_sheet(wb, sheet, 'Blad1')
+    return write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+  }
+
+  it('leest datums zonder tijdzoneverschuiving en houdt tijden en duur', () => {
+    const rows = readWorkbook(bestand({ A1: { t: 'n', v: 45366, z: 'd-m-yyyy' }, B1: { t: 'n', v: 0.5625, z: 'h:mm' }, C1: { t: 'n', v: 45366.5625, z: 'yyyy-mm-dd hh:mm' }, D1: { t: 'n', v: 1.5, z: '[h]:mm:ss' } }), ',')[0]!.rows
+    expect(rows[0]).toEqual(['2024-03-15', '13:30', '2024-03-15 13:30', '36:00:00'])
+  })
+
+  it('rondt rekenruis uit formules weg', () => {
+    const rows = readWorkbook(bestand({ A1: { t: 'n', v: 0.1 + 0.2 }, B1: { t: 'n', v: 1 / 3 }, C1: { t: 'n', v: 1e-7 }, D1: { t: 'n', v: 12 } }), ',')[0]!.rows
+    expect(rows[0]).toEqual(['0,3', '0,333333333333333', '1e-7', '12'])
+  })
+})
+
+describe('tabbladnamen, gevonden bij de review', () => {
+  it('schrijft namen die Excel normaal weigert', () => {
+    const names = ["'proef'", 'History', `a${String.fromCharCode(92)}b`, '']
+    const sheets = readWorkbook(writeDatasetsWorkbook(names.map((n) => datasetFromRows(n, [['x'], ['1']], true))), ',')
+    expect(sheets.map((s) => s.name)).toEqual(['proef', 'History 1', 'a b', 'Dataset'])
+  })
+})

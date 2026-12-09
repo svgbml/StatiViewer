@@ -53,3 +53,34 @@ describe('projecten', () => {
     expect(herladen.state.status).toBe('saved')
   })
 })
+
+describe('twee tabbladen en wijzigdatum, gevonden bij de review', () => {
+  it('neemt projecten over die een ander tabblad heeft bewaard', async () => {
+    const a = await loadedStore()
+    const b = await loadedStore()
+    a.create('Uit tabblad A')
+    await a.flush()
+    expect(await b.sync()).toBe(true)
+    expect(b.state.projects.map((p) => p.name)).toEqual(['Uit tabblad A'])
+    // Daarna bewaart B niet zelf over A heen: er is niets veranderd.
+    expect(b.state.status).toBe('saved')
+  })
+
+  it('neemt zijn eigen bewaarde versie niet opnieuw over', async () => {
+    const a = await loadedStore()
+    a.create('X')
+    await a.flush()
+    expect(await a.sync()).toBe(false)
+  })
+
+  it('zet de wijzigdatum van het project als er iets in verandert', async () => {
+    const store = await loadedStore()
+    store.create('P')
+    const p = store.current.value!
+    const before = p.updatedAt
+    await new Promise((r) => setTimeout(r, 5))
+    p.datasets.push({ id: 'd', name: 'D', columns: [], groups: [], rows: [] })
+    await store.flush()
+    expect(p.updatedAt).toBeGreaterThan(before)
+  })
+})

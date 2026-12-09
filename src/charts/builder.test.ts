@@ -214,3 +214,27 @@ describe('assen', () => {
     expect(s.data.values.every((v: { x: number }) => v.x > 0)).toBe(true)
   })
 })
+
+describe('trendlijn op een logaritmische as, gevonden bij de review', () => {
+  it('rekent met alle punten, zodat de vergelijking gelijk is aan die op een gewone as', () => {
+    const chart = newChart(ds, 'scatter', 'G', 'screen')
+    const eq = (s: Spec) => JSON.stringify(layerWith(s, 'text').encoding.text.value)
+    const gewoon: Spec = buildSpec(ds, chart, opts)
+    const log: Spec = buildSpec(ds, { ...chart, axes: { x: { min: null, max: null, log: true }, y: { min: null, max: null, log: false } } }, opts)
+    expect(eq(log)).toBe(eq(gewoon))
+    const line = layers(log).find((l) => l.mark.type === 'line')
+    expect(line.data.values.length).toBeGreaterThan(2)
+    expect(line.data.values.every((v: { x: number }) => v.x > 0)).toBe(true)
+  })
+})
+
+describe('oude grafiek uit een ander tabblad', () => {
+  it('tekent ook een grafiek zonder de velden van v0.6.0, zonder hem zelf aan te passen', () => {
+    const oud = { ...newChart(ds, 'scatter', 'G') } as Partial<Chart>
+    delete oud.show
+    delete oud.axes
+    delete oud.style
+    expect(() => buildSpec(ds, oud as Chart, opts)).not.toThrow()
+    expect(oud.show).toBeUndefined()
+  })
+})

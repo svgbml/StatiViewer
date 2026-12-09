@@ -1,4 +1,4 @@
-import { computed, nextTick, reactive, watch } from 'vue'
+import { computed, nextTick, reactive, toRaw, watch } from 'vue'
 import { get, set } from 'idb-keyval'
 import type { Chart } from './charts/builder'
 import type { Dataset } from './data/dataset'
@@ -18,9 +18,13 @@ export interface Project {
 interface Saved {
   projects: Project[]
   currentId: string | null
+  /** Wanneer en door welk tabblad het laatst bewaard; zo neemt een ander tabblad de nieuwste versie over. */
+  savedAt?: number
+  tab?: string
 }
 
 const KEY = 'stativiewer'
+const CHANNEL = 'stativiewer'
 
 /** Projecten, automatisch bewaard in IndexedDB kort na elke wijziging. */
 export function createProjectStore(delay = 400) {
@@ -31,35 +35,83 @@ export function createProjectStore(delay = 400) {
     loaded: false,
   })
   const current = computed(() => state.projects.find((p) => p.id === state.currentId))
+  const tab = crypto.randomUUID()
+  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null
   let timer: ReturnType<typeof setTimeout> | undefined
+  let pending = false
+  let applying = false
+  let lastSeen = 0
+  /** Het project waarin sinds de vorige keer bewaren iets is veranderd. */
+  let changed: string | null = null
 
   async function save() {
     clearTimeout(timer)
-    const data: Saved = { projects: state.projects, currentId: state.currentId }
+    pending = false
+    const project = state.projects.find((p) => p.id === changed)
+    if (project) toRaw(project).updatedAt = Date.now()
+    changed = null
+    const savedAt = Date.now()
+    const data: Saved = { projects: state.projects, currentId: state.currentId, savedAt, tab }
     try {
       await set(KEY, JSON.parse(JSON.stringify(data)))
+      lastSeen = savedAt
       state.status = 'saved'
+      channel?.postMessage(savedAt)
     } catch {
       state.status = 'error'
     }
   }
 
+  function schedule() {
+    if (applying) return
+    pending = true
+    state.status = 'saving'
+    clearTimeout(timer)
+    timer = setTimeout(save, delay)
+  }
+
+  async function apply(saved: Saved) {
+    applying = true
+    state.projects = saved.projects
+    state.currentId = saved.currentId
+    lastSeen = saved.savedAt ?? 0
+    await nextTick()
+    applying = false
+  }
+
+  /** Neemt wijzigingen over die een ander tabblad intussen heeft bewaard. */
+  async function sync() {
+    if (pending) return false
+    const saved = await get<Saved>(KEY).catch(() => undefined)
+    if (!saved || saved.tab === tab || (saved.savedAt ?? 0) <= lastSeen) return false
+    await apply(saved)
+    return true
+  }
+
   async function load() {
-    const saved = await get<Saved>(KEY)
-    if (saved) {
-      state.projects = saved.projects
-      state.currentId = saved.currentId
+    try {
+      const saved = await get<Saved>(KEY)
+      if (saved) await apply(saved)
+    } catch {
+      // Opslag geblokkeerd (bijvoorbeeld in een privévenster): de kop laat zien dat niets bewaard wordt.
+      state.status = 'error'
     }
     state.loaded = true
     watch(
-      () => [state.projects, state.currentId],
+      () => state.projects,
       () => {
-        state.status = 'saving'
-        clearTimeout(timer)
-        timer = setTimeout(save, delay)
+        if (!applying) changed = state.currentId
+        schedule()
       },
       { deep: true },
     )
+    watch(() => state.currentId, schedule)
+    channel?.addEventListener('message', () => sync())
+    if (typeof window !== 'undefined') {
+      // Bewaar meteen als het tabblad dichtgaat of naar de achtergrond gaat; neem bij terugkomen nieuwere versies over.
+      window.addEventListener('pagehide', () => pending && save())
+      document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? pending && save() : sync()))
+    }
   }
 
   function find(id: string) {
@@ -70,6 +122,7 @@ export function createProjectStore(delay = 400) {
     state,
     current,
     load,
+    sync,
     /** Bewaar meteen, zonder te wachten. */
     async flush() {
       await nextTick()

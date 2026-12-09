@@ -1,5 +1,5 @@
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
-import { decimalsOf, fixed } from '../format'
+import { fixed, maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
 import { describe, groupValues, rowStats } from '../stats/stats'
 
@@ -55,7 +55,7 @@ interface ColumnDef {
 }
 
 function inputDecimals(ds: Dataset, indexes: number[]) {
-  return Math.max(0, ...ds.rows.flatMap((r) => indexes.map((i) => decimalsOf(r[i] ?? ''))))
+  return maxDecimals(ds.rows, indexes)
 }
 
 const STATS = ['n', 'mean', 'sd', 'median', 'min', 'max'] as const
@@ -183,5 +183,5 @@ function csvCell(text: string) {
 }
 
 export function toTableCsv(t: BuiltTable) {
-  return '﻿' + [t.headers, ...t.rows].map((r) => r.map(csvCell).join(';') + '\r\n').join('')
+  return String.fromCharCode(0xfeff) + [t.headers, ...t.rows].map((r) => r.map(csvCell).join(';') + '\r\n').join('')
 }

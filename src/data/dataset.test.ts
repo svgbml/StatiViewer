@@ -9,6 +9,8 @@ import {
   toCsv,
 } from './dataset'
 
+const BOM = String.fromCharCode(0xfeff)
+
 describe('getallen lezen', () => {
   it.each([
     ['0,002', 0.002],
@@ -149,7 +151,7 @@ describe('waarden van een kolom', () => {
 describe('CSV-export', () => {
   it('schrijft kopjes met eenheid en de cellen zoals ingevoerd', () => {
     const ds = datasetFromRows('d', [['Conc (mg/L)', 'Opmerking'], ['0,5', 'a;b'], ['1', 'zei "ja"']], true)
-    expect(toCsv(ds)).toBe('Conc (mg/L);Opmerking\r\n0,5;"a;b"\r\n1;"zei ""ja"""\r\n')
+    expect(toCsv(ds)).toBe(BOM + 'Conc (mg/L);Opmerking\r\n0,5;"a;b"\r\n1;"zei ""ja"""\r\n')
   })
 
   it('leest de eigen export terug als dezelfde dataset', () => {
@@ -157,5 +159,24 @@ describe('CSV-export', () => {
     const terug = datasetFromRows('d', parseTable(toCsv(ds)), true)
     expect(terug.columns.map(headerLabel)).toEqual(ds.columns.map(headerLabel))
     expect(terug.rows).toEqual(ds.rows)
+  })
+})
+
+describe('plakken en CSV, gevonden bij de review', () => {
+  it('splitst één geplakte kolom met decimale komma niet', () => {
+    expect(parseTable('Massa (g)\r\n1,25\r\n2,5\r\n', 'paste')).toEqual([['Massa (g)'], ['1,25'], ['2,5']])
+  })
+
+  it('kijkt voor het scheidingsteken niet binnen aanhalingstekens', () => {
+    expect(parseTable('naam,waarde\n"a\tb",1\n')).toEqual([['naam', 'waarde'], ['a\tb', '1']])
+    expect(parseTable('"a;b",c\n1,2\n')).toEqual([['a;b', 'c'], ['1', '2']])
+  })
+
+  it('haalt een BOM aan het begin weg', () => {
+    expect(parseTable(BOM + 'x;y\n1;2')).toEqual([['x', 'y'], ['1', '2']])
+  })
+
+  it('begint de CSV-export met een BOM voor Excel', () => {
+    expect(toCsv(datasetFromRows('d', [['T (°C)'], ['1']], true)).charCodeAt(0)).toBe(0xfeff)
   })
 })

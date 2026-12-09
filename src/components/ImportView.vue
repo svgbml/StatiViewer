@@ -27,7 +27,7 @@ const input = ref<HTMLInputElement>()
 const defaultName = () => t('import.defaultName', { n: props.project.datasets.length + 1 })
 
 const rows = computed(() => {
-  if (source.value === 'paste') return parseTable(pasteText.value)
+  if (source.value === 'paste') return parseTable(pasteText.value, 'paste')
   return tidy(sheets.value[sheetIndex.value]?.rows ?? [])
 })
 const preview = computed(() => datasetFromRows(name.value, rows.value, headerRow.value, t('dataset.column')))

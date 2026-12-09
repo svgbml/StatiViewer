@@ -56,11 +56,27 @@ export function headerLabel(col: { name: string; unit: string }) {
   return col.unit ? `${col.name} (${col.unit})` : col.name
 }
 
-/** Leest geplakte cellen (tabs) of een CSV-bestand (puntkomma of komma). */
-export function parseTable(text: string): string[][] {
-  text = text.replace(/^/, '')
-  const firstLine = text.split(/\r?\n/, 1)[0] ?? ''
-  const sep = text.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
+const BOM = String.fromCharCode(0xfeff)
+
+/** Het scheidingsteken van de eerste regel, buiten aanhalingstekens: tab, dan puntkomma, dan komma. */
+function detectSeparator(text: string) {
+  const found = new Set<string>()
+  let quoted = false
+  for (const ch of text) {
+    if (ch === '"') quoted = !quoted
+    else if (!quoted && (ch === '\n' || ch === '\r')) break
+    else if (!quoted && (ch === '\t' || ch === ';' || ch === ',')) found.add(ch)
+  }
+  return found.has('\t') ? '\t' : found.has(';') ? ';' : ','
+}
+
+/**
+ * Leest geplakte cellen of een CSV-bestand. Plakken uit Excel of Google Sheets gebruikt altijd tabs,
+ * zodat één kolom met decimale komma's heel blijft. Bij een bestand wordt het scheidingsteken herkend.
+ */
+export function parseTable(text: string, source: 'paste' | 'file' = 'file'): string[][] {
+  if (text.startsWith(BOM)) text = text.slice(1)
+  const sep = source === 'paste' ? '\t' : detectSeparator(text)
 
   const rows: string[][] = []
   let row: string[] = []
@@ -186,7 +202,7 @@ function csvCell(text: string) {
 /** CSV met puntkomma en BOM, zodat Nederlandse Excel hem goed opent. */
 export function toCsv(ds: Dataset) {
   const lines = [ds.columns.map(headerLabel), ...ds.rows].map((r) => r.map(csvCell).join(';'))
-  return '' + lines.map((l) => l + '\r\n').join('')
+  return BOM + lines.map((l) => l + '\r\n').join('')
 }
 
 export function insertColumn(ds: Dataset, index: number, columnWord = 'Kolom') {
@@ -206,7 +222,7 @@ export function removeEmptyGroups(ds: Dataset) {
 
 /** Plakt een blok cellen vanaf (row, col) en vult de dataset aan waar nodig. */
 export function pasteBlock(ds: Dataset, row: number, col: number, block: string[][], columnWord = 'Kolom') {
-  const width = Math.max(...block.map((r) => r.length))
+  const width = block.reduce((w, r) => Math.max(w, r.length), 0)
   while (ds.columns.length < col + width) insertColumn(ds, ds.columns.length, columnWord)
   while (ds.rows.length < row + block.length) ds.rows.push(Array<string>(ds.columns.length).fill(''))
   block.forEach((r, i) => r.forEach((cell, j) => (ds.rows[row + i]![col + j] = cell)))

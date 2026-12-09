@@ -46,12 +46,18 @@ const format = ref<'png' | 'svg'>('png')
 const widthCm = ref(props.chart.style === 'presentation' ? 24 : 15)
 const dpi = ref(300)
 const saving = ref(false)
+const exportError = ref('')
 async function save() {
   saving.value = true
+  exportError.value = ''
   try {
     const { exportChart } = await import('../charts/render')
     const blob = await exportChart(spec.value, loc.value.numbers, format.value, widthCm.value, dpi.value)
     download(blob, fileName(props.chart.title || props.chart.name, format.value), blob.type)
+  } catch (e) {
+    console.error(e)
+    // Meestal te veel pixels voor de browser (bijvoorbeeld 24 cm bij 600 dpi in Safari).
+    exportError.value = format.value === 'png' ? t('chart.exportTooBig') : t('chart.exportFailed')
   } finally {
     saving.value = false
   }
@@ -177,6 +183,7 @@ function setBins(e: Event) {
       </label>
       <button class="btn save" :disabled="saving || !chart.y.length || widthCm < 2" @click="save">{{ $t('chart.save') }}</button>
     </div>
+    <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
     <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>
 
     <details class="texts">
@@ -249,6 +256,7 @@ function setBins(e: Event) {
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .check { padding-bottom: 8px; }
 .label { font-size: 13px; color: var(--text-2); }
+.error { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--danger-light); color: #7F1D1D; font-size: 13px; }
 .btn.save { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .foot { display: flex; align-items: center; gap: 8px; }
 .warn { flex: 1; font-size: 13px; color: #7F1D1D; }
