@@ -113,7 +113,16 @@
     "column": "Kolom",
     "addColumn": "Kolom toevoegen",
     "newColumnCell": "Nieuwe kolom, rij {row}",
-    "suggestion": "Druk op Enter voor {value}"
+    "suggestion": "Druk op Enter voor {value}",
+    "selection": "{n} kolom gekozen | {n} kolommen gekozen",
+    "toX": "Naar x-as van {name}",
+    "toY": "Naar y-as van {name}",
+    "toXNew": "Naar x-as (nieuwe grafiek)",
+    "toYNew": "Naar y-as (nieuwe grafiek)",
+    "newChartSel": "Nieuwe grafiek",
+    "clearSelection": "Keuze wissen",
+    "transpose": "Rijen ↔ kolommen",
+    "transposeHint": "Wisselt rijen en kolommen om, zodat een liggende tabel ook als reeks werkt. Ongedaan maken kan met Ctrl+Z."
   },
   "column": {
     "name": "Naam",
@@ -258,7 +267,27 @@
     "copyHint": "Kopiëren zet de grafiek als afbeelding op het klembord; plak hem met Ctrl+V in Word of PowerPoint. Word maakt hem zo breed als de pagina, verklein hem zo nodig.",
     "copyDenied": "De browser gaf geen toestemming voor het klembord. Sta het toe bij de site-instellingen (het slotje naast het adres), of gebruik Opslaan.",
     "growthHint": "Groeicurve: met een logaritmische y-as wordt de log-fase een rechte lijn.",
-    "growthApply": "Log-as aanzetten"
+    "growthApply": "Log-as aanzetten",
+    "dblHint": "Dubbelklik op een as, titel, legenda, punt of trendlijn om die aan te passen.",
+    "notes": "Annotaties",
+    "noteText": "Tekst",
+    "notePlace": "Plaats van de tekst",
+    "places": {
+      "ne": "rechtsboven",
+      "nw": "linksboven",
+      "se": "rechtsonder",
+      "sw": "linksonder",
+      "n": "boven",
+      "s": "onder"
+    },
+    "arrow": "Pijl",
+    "removeNote": "Annotatie weghalen",
+    "addNote": "Annotatie toevoegen",
+    "extra": "Reeksen uit andere datasets",
+    "addExtra": "Reeks uit een dataset toevoegen",
+    "removeExtra": "Reeks weghalen",
+    "extraHint": "Een extra reeks heeft een eigen x en y en krijgt de naam van zijn dataset in de legenda.",
+    "takeStyle": "Stijl overnemen van"
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -333,7 +362,8 @@
     "letters": "Letters A, B, C bij de panelen",
     "styleHint": "Elk paneel houdt zijn eigen stijl en vakjes; de letters en de lettergrootte komen van het eerste paneel.",
     "preview": "De figuur verschijnt hier zodra er een paneel in staat.",
-    "remove": "Figuur verwijderen"
+    "remove": "Figuur verwijderen",
+    "dblHint": "Dubbelklik op een paneel om die grafiek te openen."
   },
   "quantity": {
     "concentration": "Concentratie",

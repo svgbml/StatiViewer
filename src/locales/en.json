@@ -113,7 +113,16 @@
     "column": "Column",
     "addColumn": "Add column",
     "newColumnCell": "New column, row {row}",
-    "suggestion": "Press Enter for {value}"
+    "suggestion": "Press Enter for {value}",
+    "selection": "{n} column selected | {n} columns selected",
+    "toX": "To x axis of {name}",
+    "toY": "To y axis of {name}",
+    "toXNew": "To x axis (new chart)",
+    "toYNew": "To y axis (new chart)",
+    "newChartSel": "New chart",
+    "clearSelection": "Clear selection",
+    "transpose": "Rows ↔ columns",
+    "transposeHint": "Swaps rows and columns, so a horizontal table also works as a series. Undo with Ctrl+Z."
   },
   "column": {
     "name": "Name",
@@ -258,7 +267,27 @@
     "copyHint": "Copy puts the chart on the clipboard as an image; paste it with Ctrl+V in Word or PowerPoint. Word makes it as wide as the page, so resize it if needed.",
     "copyDenied": "The browser did not allow access to the clipboard. Allow it in the site settings (the lock next to the address), or use Save.",
     "growthHint": "Growth curve: a logarithmic y axis turns the log phase into a straight line.",
-    "growthApply": "Turn on log axis"
+    "growthApply": "Turn on log axis",
+    "dblHint": "Double-click an axis, title, legend, point or trendline to change it.",
+    "notes": "Annotations",
+    "noteText": "Text",
+    "notePlace": "Text position",
+    "places": {
+      "ne": "top right",
+      "nw": "top left",
+      "se": "bottom right",
+      "sw": "bottom left",
+      "n": "above",
+      "s": "below"
+    },
+    "arrow": "Arrow",
+    "removeNote": "Remove annotation",
+    "addNote": "Add annotation",
+    "extra": "Series from other datasets",
+    "addExtra": "Add a series from a dataset",
+    "removeExtra": "Remove series",
+    "extraHint": "An extra series has its own x and y and gets its dataset name in the legend.",
+    "takeStyle": "Copy style from"
   },
   "table": {
     "defaultName": "Table {n}",
@@ -333,7 +362,8 @@
     "letters": "Letters A, B, C on the panels",
     "styleHint": "Each panel keeps its own style and toggles; the letters and text size come from the first panel.",
     "preview": "The figure appears here once it has a panel.",
-    "remove": "Delete figure"
+    "remove": "Delete figure",
+    "dblHint": "Double-click a panel to open that chart."
   },
   "quantity": {
     "concentration": "Concentration",

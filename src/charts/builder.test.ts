@@ -385,3 +385,28 @@ describe('uitgesloten punten (v0.17.0)', () => {
     expect(grey.data.values).toEqual([{ x: 2, y: 0.4 }])
   })
 })
+
+describe('werken in de grafiek (v0.18.0)', () => {
+  it('zet annotaties als tekst met een pijl, en reeksen uit een andere dataset in de legenda', async () => {
+    const { copyStyle } = await import('./builder')
+    const a = datasetFromRows('Reeks A', [['c (mg/L)', 'Abs'], ['0', '0,01'], ['1', '0,11']], true)
+    const b = datasetFromRows('Reeks B', [['c (mg/L)', 'Abs'], ['0', '0,02'], ['2', '0,25']], true)
+    const c = newChart(a, 'scatter', 'G')
+    c.annotations = [{ id: 'n1', x: 1, y: 0.11, text: 'IJkpunt', arrow: true, dx: 40, dy: -40 }]
+    c.extra = [{ datasetId: b.id, x: `c:${b.columns[0]!.id}`, y: `c:${b.columns[1]!.id}` }]
+    const s: Spec = buildSpec(a, c, { ...opts, datasets: [a, b] })
+    const note = layers(s).find((l) => l.data?.values?.[0]?._k === 'note' && l.mark.type === 'text')
+    expect(note.data.values[0].text).toBe('IJkpunt')
+    expect(layers(s).some((l) => l.mark.type === 'rule' && l.data?.values?.[0]?._k === 'note')).toBe(true)
+    expect(new Set(s.data.values.map((v: { series: string }) => v.series))).toEqual(new Set(['Abs', 'Reeks B: Abs']))
+    // Zonder de andere dataset in de opties blijft alleen de eigen reeks over.
+    expect(new Set((buildSpec(a, c, opts) as Spec).data.values.map((v: { series: string }) => v.series))).toEqual(new Set(['Abs']))
+    const d = newChart(b, 'bar', 'H')
+    const src = { ...newChart(a, 'scatter', 'S'), style: 'presentation' as const, expNotation: 'exp' as const }
+    src.axes.y.log = true
+    copyStyle(d, src)
+    expect(d.style).toBe('presentation')
+    expect(d.axes.y.log).toBe(true)
+    expect(d.type).toBe('bar')
+  })
+})

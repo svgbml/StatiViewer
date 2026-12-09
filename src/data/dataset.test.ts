@@ -220,3 +220,19 @@ describe('kolom invoegen', () => {
     expect(ds.columns[1]!.name).toBe('Kolom 3')
   })
 })
+
+describe('rijen en kolommen omwisselen (v0.18.0)', () => {
+  it('maakt van een liggende tabel een staande reeks', async () => {
+    const { transposeDataset } = await import('./dataset')
+    const ds = datasetFromRows('d', [['Concentratie (mg/L)', '0', '1', '2'], ['Abs', '0,01', '0,11', '0,2']], false)
+    ds.columns[0]!.name = 'Grootheid'
+    transposeDataset(ds)
+    expect(ds.columns.map((c) => headerLabel(c))).toEqual(['Grootheid', 'Concentratie (mg/L)', 'Abs'])
+    expect(ds.rows).toEqual([
+      ['Kolom 2', '0', '0,01'],
+      ['Kolom 3', '1', '0,11'],
+      ['Kolom 4', '2', '0,2'],
+    ])
+    expect(ds.columns[1]!.kind).toBe('number')
+  })
+})

@@ -58,11 +58,33 @@ export interface Chart extends OutputSettings {
   caption: string
   xTitle: string | null
   yTitle: string | null
+  annotations?: Annotation[]
+  extra?: ExtraSeries[]
 }
 
 export interface BuildOptions {
   locale: string
   words: { count: string; value: string }
+  /** Alle datasets van het project, voor reeksen uit een andere dataset. */
+  datasets?: Dataset[]
+}
+
+/** Een pijl of tekst in de grafiek: bij het punt (x, y), met de tekst dx, dy pixels ernaast. */
+export interface Annotation {
+  id: string
+  x: number
+  y: number
+  text: string
+  arrow: boolean
+  dx: number
+  dy: number
+}
+
+/** Een reeks uit een andere dataset in dezelfde grafiek. */
+export interface ExtraSeries {
+  datasetId: string
+  x: string
+  y: string
 }
 
 /** Een stijl is een vaste set standaardinstellingen voor één bestemming. */
@@ -185,6 +207,8 @@ interface Point {
   label: string
   /** Rijnummer in de dataset. */
   row: number
+  /** Dataset van een extra reeks (anders die van de grafiek). */
+  ds?: string
 }
 
 /** Per rij een punt: de waarde van een kolom, of het gemiddelde met foutbalk van een groep. */
@@ -260,7 +284,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   if (chart.type !== 'histogram' && chart.type !== 'boxplot') chart.y = chart.y.filter((y) => y !== chart.x)
   const st = STYLES[chart.style]
   const show = chart.show
-  const multi = chart.y.length > 1
+  const extras = (chart.type === 'scatter' || chart.type === 'line' ? chart.extra ?? [] : []).filter((e) => opts.datasets?.some((d) => d.id === e.datasetId))
+  const multi = chart.y.length + extras.length > 1
   const legend = show.legend && multi ? {} : null
   const color = multi ? { field: 'series', type: 'nominal' as const, title: null, scale: { range: PALETTE }, sort: null, legend } : { value: st.color }
   const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { range: SHAPES }, sort: null, legend } } : {}
@@ -317,6 +342,15 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   const xRef = resolveRef(ds, chart.x)
   const numericX = chart.type !== 'bar'
   const all = xRef ? points(ds, chart, xRef, numericX, opts.locale) : []
+  // Reeksen uit andere datasets: elk met een eigen x en y, de naam van de dataset ervoor.
+  if (numericX)
+    for (const e of extras) {
+      const other = opts.datasets?.find((d) => d.id === e.datasetId)
+      const ex = other && resolveRef(other, e.x)
+      if (!other || !ex || !resolveRef(other, e.y)) continue
+      const sub = { ...chart, y: [e.y], show: { ...chart.show, units: chart.show.units } }
+      for (const p of points(other, sub, ex, true, opts.locale)) all.push({ ...p, series: `${other.name}: ${p.series}`, ds: other.id })
+    }
   let data = all
   if (chart.axes.y.log) data = data.filter((p) => p.y > 0)
   if (numericX && chart.axes.x.log) data = data.filter((p) => (p.x as number) > 0)
@@ -379,7 +413,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   }
 
   if (show.trendline && numericX) {
-    const lines: { x: number; y: number; series: string }[] = []
+    // `_k` zegt bij dubbelklikken welk onderdeel het is (zie pick.ts).
+    const lines: { x: number; y: number; series: string; _k: 'trend' }[] = []
     const labels: string[] = []
     const logX = chart.axes.x.log
     const logY = chart.axes.y.log
@@ -391,7 +426,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
       const fit = fitTrend(pts.map((p) => p.x as number), pts.map((p) => p.y), { ...chart.trend, origin })
       if (!fit) continue
       if (fit.points) {
-        for (const p of fit.points) if ((!logX || p.x > 0) && (!logY || p.y > 0)) lines.push({ ...p, series })
+        for (const p of fit.points) if ((!logX || p.x > 0) && (!logY || p.y > 0)) lines.push({ ...p, series, _k: 'trend' })
       } else {
         // Tekenen over het bereik van de punten die meedoen; op een logaritmische as alleen positieve x.
         let [lo, hi] = fit.range
@@ -403,7 +438,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
         for (let i = 0; i <= steps; i++) {
           const x = logX ? lo * (hi / lo) ** (i / steps) : lo + ((hi - lo) * i) / steps
           const y = predict(fit, x)
-          if (Number.isFinite(y) && (!logY || y > 0)) lines.push({ x, y, series })
+          if (Number.isFinite(y) && (!logY || y > 0)) lines.push({ x, y, series, _k: 'trend' })
         }
       }
       const formula = trendFormula(fit, true, { locale: opts.locale, exp: chart.expNotation })
@@ -418,7 +453,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
       })
       if (show.equation && labels.length) {
         layer.push({
-          data: { values: [{}] },
+          data: { values: [{ _k: 'eq' }] },
           mark: { type: 'text', align: 'left', baseline: 'top', x: 12, y: 8, lineHeight: st.fontSize + 4, color: '#111827' },
           encoding: { text: { value: labels } },
         })
@@ -426,7 +461,60 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     }
   }
 
+  if (numericX) layer.push(...annotationLayers(chart.annotations ?? [], st, clip))
+
   return { ...base, data: { values: data }, layer } as TopLevelSpec
+}
+
+/** Tekst bij een punt, met een pijl van de tekst naar het punt (in pixels, zodat hij niet meeschaalt). */
+function annotationLayers(notes: Annotation[], st: (typeof STYLES)[StyleName], clip: boolean): object[] {
+  return notes.flatMap((n) => {
+    const datum = { x: n.x, y: n.y, text: n.text, _k: 'note', id: n.id }
+    const enc = { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' } }
+    const len = Math.hypot(n.dx, n.dy) || 1
+    // De lijn begint net naast de tekst en eindigt net voor het punt.
+    const start = Math.max(0, 1 - (st.fontSize * 0.9) / len)
+    const end = Math.min(1, (st.point ** 0.5 * 0.6 + 2) / len)
+    const angle = (Math.atan2(-n.dx, n.dy) * 180) / Math.PI
+    const out: object[] = [
+      {
+        data: { values: [datum] },
+        mark: { type: 'text', dx: n.dx, dy: n.dy, color: '#111827', fontWeight: 500, clip },
+        encoding: { ...enc, text: { field: 'text' } },
+      },
+    ]
+    if (n.arrow && len > 1) {
+      out.push(
+        {
+          data: { values: [datum] },
+          mark: { type: 'rule', color: '#111827', strokeWidth: 1.2, xOffset: n.dx * start, yOffset: n.dy * start, x2Offset: n.dx * end, y2Offset: n.dy * end, clip },
+          encoding: { ...enc, x2: { field: 'x' }, y2: { field: 'y' } },
+        },
+        {
+          data: { values: [datum] },
+          mark: { type: 'point', shape: 'triangle-up', filled: true, color: '#111827', size: 40, angle, xOffset: n.dx * end, yOffset: n.dy * end, opacity: 1, clip },
+          encoding: enc,
+        },
+      )
+    }
+    return out
+  })
+}
+
+/** Neemt de opmaak van een andere grafiek over: stijl, vakjes, foutbalken, trendlijn, log-assen en taal. Niet de kolommen en teksten. */
+export function copyStyle(target: Chart, source: Chart) {
+  const s = normalizeChart(JSON.parse(JSON.stringify(source)) as Chart)
+  target.style = s.style
+  target.show = { ...s.show }
+  target.errorBars = s.errorBars
+  target.origin = s.origin
+  target.trend = { ...s.trend, range: null }
+  target.expNotation = s.expNotation
+  normalizeChart(target)
+  target.axes.x.log = s.axes.x.log
+  target.axes.y.log = s.axes.y.log
+  target.lang = s.lang ?? null
+  target.decimal = s.decimal ?? null
 }
 
 /** Een korte beschrijving voor schermlezers. */

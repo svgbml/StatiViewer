@@ -3,7 +3,10 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import type { TopLevelSpec } from 'vega-lite'
 import type { View } from 'vega'
 
-const props = defineProps<{ spec: TopLevelSpec; locale: string; label: string }>()
+import { type PickResult, classify } from '../charts/pick'
+
+const props = defineProps<{ spec: TopLevelSpec; locale: string; label: string; editable?: boolean }>()
+const emit = defineEmits<{ pick: [PickResult & { clientX: number; clientY: number }] }>()
 const el = ref<HTMLElement>()
 const error = ref(false)
 let view: View | undefined
@@ -19,6 +22,13 @@ async function draw() {
     if (id !== run || !el.value) return next.finalize()
     view?.finalize()
     view = next
+    // Dubbelklikken op een onderdeel opent de instellingen daarvan.
+    if (props.editable)
+      next.addEventListener('dblclick', (e, item) => {
+        const ev = e as MouseEvent
+        ev.preventDefault?.()
+        emit('pick', { ...classify(item as never), clientX: ev.clientX, clientY: ev.clientY })
+      })
     el.value.replaceChildren(next.container()!)
     error.value = false
   } catch (e) {
@@ -33,7 +43,7 @@ onBeforeUnmount(() => view?.finalize())
 </script>
 
 <template>
-  <figure class="chart" role="img" :aria-label="label">
+  <figure class="chart" :class="{ editable }" role="img" :aria-label="label">
     <div ref="el" class="canvas" />
     <p v-if="error" class="error">{{ $t('chart.renderError') }}</p>
   </figure>
@@ -43,5 +53,8 @@ onBeforeUnmount(() => view?.finalize())
 .chart { margin: 0; }
 .canvas { overflow-x: auto; }
 .canvas :deep(svg) { display: block; max-width: 100%; height: auto; }
+/* Alles wat met dubbelklikken te bewerken is, krijgt een handje. */
+.editable :deep(.role-axis), .editable :deep(.role-title), .editable :deep(.role-legend), .editable :deep(.role-mark) { cursor: pointer; }
+.editable .canvas { user-select: none; }
 .error { margin: 0; font-size: 13px; color: var(--danger); }
 </style>

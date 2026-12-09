@@ -187,6 +187,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: elke instelling in de grafiekeditor ook vanuit de grafiek te bereiken is.
 
+**Klaar**: dubbelklikken op as, astitel, titel, legenda, punt, trendlijn of annotatie opent de bijbehorende instelling; titels zijn direct te wijzigen en een punt springt naar zijn cel. Kolommen kiezen met Ctrl/Shift en naar de x- of y-as sturen, rijen en kolommen omwisselen, annotaties (tekst, lijn, pijl), stijl overnemen en reeksen uit andere datasets. Zie ADR 0011.
+
 ### v0.19.0: Meer toetsen
 - Hulp bij het kiezen van een toets
 - Voorwaarden controleren (normaliteit, gelijke varianties)

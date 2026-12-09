@@ -20,10 +20,19 @@ const available = computed(() => charts.value.filter((c) => !props.figure.panels
 const datasetName = (id: string) => props.project.datasets.find((d) => d.id === id)?.name ?? ''
 
 const loc = computed(() => outputLocales(locale.value, props.figure))
+/** Dubbelklikken op een paneel opent de grafiek van dat paneel. */
+function openPanel(i: number | null) {
+  const p = figurePanels(props.figure, charts.value, props.project.datasets)[i ?? 0]
+  if (!p) return
+  props.project.currentFigureId = null
+  props.project.currentDatasetId = p.ds.id
+  p.ds.currentOutput = p.chart.id
+}
 const spec = computed(() =>
   buildFigureSpec(props.figure, charts.value, props.project.datasets, {
     locale: loc.value.numbers,
     words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+    datasets: props.project.datasets,
   }),
 )
 
@@ -145,7 +154,10 @@ async function copy() {
     </div>
 
     <div class="stage">
-      <ChartView v-if="spec" :spec="spec" :locale="loc.numbers" :label="figure.name" />
+      <template v-if="spec">
+        <ChartView :spec="spec" :locale="loc.numbers" :label="figure.name" editable @pick="openPanel($event.panel)" />
+        <p class="hint">{{ $t('figure.dblHint') }}</p>
+      </template>
       <p v-else class="hint">{{ $t('figure.preview') }}</p>
       <p v-if="figure.caption" class="caption">{{ figure.caption }}</p>
     </div>

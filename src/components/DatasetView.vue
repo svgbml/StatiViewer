@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, EXCLUDED, cellText, columnValues, insertColumn, isExcluded, isInvalid, parseTable, pasteBlock, setExcluded, toCsv } from '../data/dataset'
+import { type Dataset, EXCLUDED, cellText, columnValues, insertColumn, isExcluded, isInvalid, parseTable, pasteBlock, setExcluded, toCsv, transposeDataset } from '../data/dataset'
+import { newChart } from '../charts/builder'
+import { store } from '../store'
 import { findSuspects } from '../stats/suspects'
+import { cellRequest } from '../ui'
 import { download, fileName } from '../data/download'
 import { recompute } from '../data/formula'
 import { nextInSeries } from '../data/quantity'
@@ -94,6 +97,16 @@ function focusCell(r: number, c: number) {
   return el
 }
 
+// Dubbelklikken op een punt in een grafiek kiest de cel in de tabel.
+watch(cellRequest, async (req) => {
+  if (!req || req.datasetId !== ds.value.id) return
+  cellRequest.value = null
+  await nextTick()
+  const el = focusCell(req.row, req.column)
+  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  el?.select()
+})
+
 function onKey(e: KeyboardEvent, r: number, c: number) {
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
     e.preventDefault()
@@ -159,6 +172,70 @@ function removeRow(r: number) {
   ds.value.rows.splice(r, 1)
 }
 
+// ---- Kolommen kiezen en naar een as sturen (v0.18.0) ----
+const selected = ref<number[]>([])
+let anchor = 0
+/** Klik kiest één kolom (en opent het kolomvenster), Ctrl voegt toe, Shift kiest een reeks. */
+function onHeader(c: number, e: MouseEvent) {
+  if (e.ctrlKey || e.metaKey) {
+    selected.value = selected.value.includes(c) ? selected.value.filter((x) => x !== c) : [...selected.value, c].sort((a, b) => a - b)
+    anchor = c
+    return
+  }
+  if (e.shiftKey) {
+    const [a, b] = [Math.min(anchor, c), Math.max(anchor, c)]
+    selected.value = Array.from({ length: b - a + 1 }, (_, i) => a + i)
+    return
+  }
+  selected.value = [c]
+  anchor = c
+  openColumn(c, e)
+}
+/** De gekozen kolommen als reeksen: een groep herhalingen telt als één reeks. */
+const selectedRefs = computed(() => {
+  const refs: string[] = []
+  for (const i of selected.value) {
+    const col = ds.value.columns[i]
+    if (!col) continue
+    const ref = col.group && !col.formula ? `g:${col.group}` : `c:${col.id}`
+    if (!refs.includes(ref)) refs.push(ref)
+  }
+  return refs
+})
+const openChart = computed(() => (store.current.value?.charts ?? []).find((c) => c.id === ds.value.currentOutput && c.datasetId === ds.value.id))
+function makeChart() {
+  const p = store.current.value!
+  const chart = newChart(ds.value, 'scatter', t('chart.defaultName', { n: (p.charts?.length ?? 0) + 1 }))
+  ;(p.charts ??= []).push(chart)
+  ds.value.currentOutput = chart.id
+  return chart
+}
+function sendTo(axis: 'x' | 'y') {
+  const refs = selectedRefs.value
+  if (!refs.length) return
+  const chart = openChart.value ?? makeChart()
+  if (axis === 'x') {
+    chart.x = refs[0]!
+    chart.y = chart.y.filter((y) => y !== chart.x)
+  } else {
+    chart.y = refs.filter((r) => r !== chart.x)
+  }
+  selected.value = []
+}
+function newChartFromSelection() {
+  const refs = selectedRefs.value
+  const chart = makeChart()
+  if (refs.length >= 2) {
+    chart.x = refs[0]!
+    chart.y = refs.slice(1)
+  } else if (refs.length === 1) chart.y = [refs[0]!].filter((r) => r !== chart.x)
+  selected.value = []
+}
+function transpose() {
+  transposeDataset(ds.value, t('dataset.column'))
+  selected.value = []
+}
+
 function openColumn(index: number, e: MouseEvent) {
   const th = (e.currentTarget as HTMLElement).closest('th')!.getBoundingClientRect()
   editing.value = editing.value?.index === index ? null : { index, top: th.bottom + 4, left: Math.min(th.left, window.innerWidth - 340) }
@@ -204,8 +281,16 @@ function exportCsv() {
       </button>
       <button class="btn" :disabled="!focusedCell" :title="$t('outliers.shortcut')" @click="toggleExcluded">{{ focusedCell?.excluded ? $t('outliers.include') : $t('outliers.exclude') }}</button>
       <span class="spacer" />
+      <button class="btn quiet" :title="$t('dataset.transposeHint')" @click="transpose">{{ $t('dataset.transpose') }}</button>
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
       <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
+    </div>
+    <div v-if="selected.length" class="selbar" role="toolbar" :aria-label="$t('dataset.selection', { n: selected.length }, selected.length)">
+      <span>{{ $t('dataset.selection', { n: selected.length }, selected.length) }}</span>
+      <button class="btn" @click="sendTo('x')">{{ openChart ? $t('dataset.toX', { name: openChart.name }) : $t('dataset.toXNew') }}</button>
+      <button class="btn" @click="sendTo('y')">{{ openChart ? $t('dataset.toY', { name: openChart.name }) : $t('dataset.toYNew') }}</button>
+      <button class="btn" @click="newChartFromSelection">{{ $t('dataset.newChartSel') }}</button>
+      <button class="btn quiet" :aria-label="$t('dataset.clearSelection')" @click="selected = []">✕</button>
     </div>
     <div v-if="confirming" class="confirm" role="alert">
       <span>{{ $t('dataset.confirmRemove', { name: dataset.name }) }}</span>
@@ -231,8 +316,8 @@ function exportCsv() {
           <tr>
             <th class="rn" />
             <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <th :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula }" :data-col="c">
-                <div class="hd" @click="openColumn(c, $event)">
+              <th :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula, sel: selected.includes(c) }" :data-col="c" :aria-selected="selected.includes(c)">
+                <div class="hd" @click="onHeader(c, $event)">
                   <span class="hd-name"><i v-if="col.formula" class="fx-mark" aria-hidden="true">ƒ</i>{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
                   <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -391,6 +476,9 @@ td.num input { text-align: right; }
 td input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); background: #FFFFFF; }
 td.bad { background: #FFF7ED; }
 td.ex { background: #F3F4F6; }
+.g thead th.sel { background: var(--accent-light); box-shadow: inset 0 -2px 0 var(--accent); }
+.selbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; border-radius: 10px; background: var(--accent-light); color: var(--accent-dark); font-size: 13px; }
+.selbar span { margin-right: 4px; font-weight: 600; }
 td.ex input { color: #9CA3AF; text-decoration: line-through; }
 td.suspect { position: relative; }
 td.suspect::after { content: ''; position: absolute; top: 4px; left: 4px; width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; pointer-events: none; }

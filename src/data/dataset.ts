@@ -279,3 +279,19 @@ export function pasteBlock(ds: Dataset, row: number, col: number, block: string[
   while (ds.rows.length < row + block.length) ds.rows.push(Array<string>(ds.columns.length).fill(''))
   block.forEach((r, i) => r.forEach((cell, j) => (ds.rows[row + i]![col + j] = cell)))
 }
+
+/**
+ * Rijen en kolommen omwisselen: de kopregel wordt de eerste kolom, de eerste kolom de kopregel.
+ * Zo werkt een liggende tabel (concentraties naast elkaar) ook als reeks. Een uitsluitteken vervalt.
+ */
+export function transposeDataset(ds: Dataset, columnWord = 'Kolom') {
+  const matrix = [ds.columns.map(headerLabel), ...ds.rows.map((r) => r.map(cellText))]
+  const width = matrix.length
+  const height = ds.columns.length
+  const t = Array.from({ length: height }, (_, i) => Array.from({ length: width }, (_, j) => matrix[j]![i] ?? ''))
+  const next = datasetFromRows(ds.name, t, true, columnWord)
+  ds.columns = next.columns
+  ds.groups = next.groups
+  ds.rows = next.rows
+  delete ds.regression
+}

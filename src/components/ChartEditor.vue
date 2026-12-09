@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, TOGGLES, applyStyle, buildSpec, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, TOGGLES, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import type { PickResult } from '../charts/pick'
+import { newId } from '../data/dataset'
+import { store } from '../store'
+import { cellRequest } from '../ui'
+import { nextTick } from 'vue'
 import { parseNumber } from '../data/dataset'
+import { newChart } from '../charts/builder'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { TREND_TYPES } from '../stats/fit'
@@ -101,8 +107,134 @@ const spec = computed(() =>
   buildSpec(props.dataset, props.chart, {
     locale: loc.value.numbers,
     words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+    datasets: store.current.value?.datasets ?? [],
   }),
 )
+
+// ---- Werken in de grafiek (v0.18.0) ----
+const axesOpen = ref(false)
+const textsOpen = ref(false)
+const notesOpen = ref(false)
+/** Het onderdeel van de editor dat even oplicht na dubbelklikken in de grafiek. */
+const flash = ref('')
+let flashTimer: ReturnType<typeof setTimeout> | undefined
+async function highlight(key: string) {
+  flash.value = key
+  clearTimeout(flashTimer)
+  flashTimer = setTimeout(() => (flash.value = ''), 1600)
+  await nextTick()
+  document.querySelector(`[data-part="${key}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+}
+/** Titel en astitels direct in de grafiek bewerken. */
+const inline = ref<{ key: 'title' | 'xTitle' | 'yTitle'; value: string; left: number; top: number } | null>(null)
+const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
+const inlineLeft = computed(() => Math.max(8, Math.min((inline.value?.left ?? 0) - 20, window.innerWidth - 300)))
+function setPlace(n: { dx: number; dy: number }, key: string) {
+  const p = NOTE_PLACES.find((q) => q.key === key)
+  if (p) Object.assign(n, { dx: p.dx, dy: p.dy })
+}
+function commitInline() {
+  const e = inline.value
+  if (!e) return
+  if (e.key === 'title') props.chart.title = e.value
+  else props.chart[e.key] = e.value.trim() ? e.value : null
+  inline.value = null
+}
+function onPick(p: PickResult & { clientX: number; clientY: number }) {
+  const c = props.chart
+  const pick = p.pick
+  switch (pick.kind) {
+    case 'axis':
+      axesOpen.value = true
+      highlight(`axis-${pick.axis}`)
+      break
+    case 'title':
+      inline.value = { key: 'title', value: c.title || c.name, left: p.clientX, top: p.clientY }
+      break
+    case 'axisTitle': {
+      const key = pick.axis === 'x' ? 'xTitle' : 'yTitle'
+      const auto = pick.axis === 'x' ? (c.type === 'histogram' ? refLabel(props.dataset, c.y[0] ?? null) : refLabel(props.dataset, c.x)) : c.y.length === 1 ? refLabel(props.dataset, c.y[0]!) : t('chart.value')
+      inline.value = { key, value: c[key] ?? auto, left: p.clientX, top: p.clientY }
+      break
+    }
+    case 'legend':
+      highlight('parts')
+      break
+    case 'trend':
+      highlight('trend')
+      break
+    case 'annotation':
+      notesOpen.value = true
+      highlight(`note-${pick.id}`)
+      break
+    case 'point': {
+      const pt = pickPoint(pick.row, pick.series)
+      if (pt) cellRequest.value = pt
+      break
+    }
+    default:
+      highlight('type')
+  }
+}
+/** De cel achter een punt: de kolom van de reeks (bij herhalingen de eerste), in de eigen of een extra dataset. */
+function pickPoint(row: number, series: string) {
+  const c = props.chart
+  for (const e of c.extra ?? []) {
+    const other = store.current.value?.datasets.find((d) => d.id === e.datasetId)
+    if (other && series === `${other.name}: ${refLabel(other, e.y, c.show.units)}`) return cellOf(other, e.y, row)
+  }
+  const y = c.y.find((v) => refLabel(props.dataset, v, c.show.units) === series) ?? c.y[0]
+  return y ? cellOf(props.dataset, y, row) : null
+}
+function cellOf(ds: Dataset, ref: string, row: number) {
+  const column = ref.startsWith('g:') ? ds.columns.findIndex((col) => col.group === ref.slice(2)) : ds.columns.findIndex((col) => col.id === ref.slice(2))
+  if (column < 0) return null
+  if (ds.id !== props.dataset.id && store.current.value) store.current.value.currentDatasetId = ds.id
+  return { datasetId: ds.id, row, column }
+}
+
+// Annotaties
+function addNote() {
+  const c = props.chart
+  const data = (spec.value as { data?: { values?: { x: unknown; y: number }[] } }).data?.values ?? []
+  const p = data.find((d) => typeof d.x === 'number') as { x: number; y: number } | undefined
+  ;(c.annotations ??= []).push({ id: newId(), x: p?.x ?? 0, y: p?.y ?? 0, text: t('chart.noteText'), arrow: true, dx: 40, dy: -40 })
+  notesOpen.value = true
+}
+function setNoteNumber(n: { x: number; y: number }, key: 'x' | 'y', e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  if (v !== null) n[key] = v
+}
+const NOTE_PLACES: { key: string; dx: number; dy: number }[] = [
+  { key: 'ne', dx: 40, dy: -40 },
+  { key: 'nw', dx: -40, dy: -40 },
+  { key: 'se', dx: 40, dy: 40 },
+  { key: 'sw', dx: -40, dy: 40 },
+  { key: 'n', dx: 0, dy: -45 },
+  { key: 's', dx: 0, dy: 45 },
+]
+
+// Stijl overnemen
+const others = computed(() => (store.current.value?.charts ?? []).filter((c) => c.id !== props.chart.id))
+function takeStyle(e: Event) {
+  const id = (e.target as HTMLSelectElement).value
+  const src = others.value.find((c) => c.id === id)
+  if (src) copyStyle(props.chart, src)
+  ;(e.target as HTMLSelectElement).value = ''
+}
+
+// Reeksen uit andere datasets
+const otherDatasets = computed(() => (store.current.value?.datasets ?? []).filter((d) => d.id !== props.dataset.id))
+function addExtra(e: Event) {
+  const id = (e.target as HTMLSelectElement).value
+  ;(e.target as HTMLSelectElement).value = ''
+  const other = otherDatasets.value.find((d) => d.id === id)
+  if (!other) return
+  const n = newChart(other, 'scatter', '')
+  if (!n.x || !n.y[0]) return
+  ;(props.chart.extra ??= []).push({ datasetId: other.id, x: n.x, y: n.y[0] })
+}
+const datasetOf = (id: string) => store.current.value?.datasets.find((d) => d.id === id)
 const autoBins = computed(() => {
   const ref = resolveRef(props.dataset, props.chart.y[0])
   if (!ref) return 1
@@ -143,7 +275,7 @@ function setBins(e: Event) {
 
 <template>
   <div class="editor">
-    <div class="row">
+    <div class="row" data-part="type" :class="{ flash: flash === 'type' }">
       <div role="group" :aria-label="$t('chart.type')" class="seg">
         <button v-for="type in TYPES" :key="type" :aria-pressed="chart.type === type" @click="setType(type)">{{ $t(`chart.types.${type}`) }}</button>
       </div>
@@ -178,13 +310,13 @@ function setBins(e: Event) {
       </div>
     </div>
 
-    <div class="row" role="group" :aria-label="$t('chart.parts')">
+    <div class="row" role="group" :aria-label="$t('chart.parts')" data-part="parts" :class="{ flash: flash === 'parts' }">
       <button v-for="key in toggles" :key="key" class="chip" :class="{ on: chart.show[key] }" :aria-pressed="chart.show[key]" :disabled="key === 'equation' && !chart.show.trendline" @click="toggle(key)">
         {{ $t(`chart.toggles.${key}`) }}
       </button>
     </div>
     <p v-if="toggles.includes('significance') && chart.show.significance" class="hint">{{ $t('chart.significanceHint') }}</p>
-    <div class="row">
+    <div class="row" data-part="trend" :class="{ flash: flash === 'trend' }">
       <label v-if="toggles.includes('errorBars') && chart.show.errorBars" class="inline">
         {{ $t('chart.errorBars') }}
         <select v-model="chart.errorBars" class="in small">
@@ -234,11 +366,18 @@ function setBins(e: Event) {
     </div>
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
-      <ChartView v-else :spec="spec" :locale="loc.numbers" :label="describeChart(dataset, chart)" />
+      <ChartView v-else :spec="spec" :locale="loc.numbers" :label="describeChart(dataset, chart)" editable @pick="onPick" />
+      <p class="hint dbl">{{ $t('chart.dblHint') }}</p>
       <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
     </div>
 
     <OutputLanguage :target="chart" />
+
+    <Teleport to="body">
+      <form v-if="inline" class="inline-edit" :style="{ left: inlineLeft + 'px', top: inline.top - 18 + 'px' }" @submit.prevent="commitInline">
+        <input v-model="inline.value" v-focus class="in" type="text" :aria-label="$t(`chart.${inline.key}`)" @keydown.esc="inline = null" @blur="commitInline" />
+      </form>
+    </Teleport>
 
     <div class="row export" role="group" :aria-label="$t('chart.export')">
       <span class="label">{{ $t('chart.export') }}</span>
@@ -261,11 +400,11 @@ function setBins(e: Event) {
     <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
     <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>
 
-    <details class="texts">
+    <details class="texts" :open="axesOpen" @toggle="axesOpen = ($event.target as HTMLDetailsElement).open">
       <summary>{{ $t('chart.axes') }}</summary>
       <div class="axes-grid">
         <template v-for="key in (numericX ? ['x', 'y'] : ['y']) as ('x' | 'y')[]" :key="key">
-          <span class="axis-name">{{ key === 'x' ? $t('chart.x') : $t('chart.y') }}</span>
+          <span class="axis-name" :data-part="`axis-${key}`" :class="{ flash: flash === `axis-${key}` }">{{ key === 'x' ? $t('chart.x') : $t('chart.y') }}</span>
           <label class="fl">{{ $t('chart.min') }}<input class="in" type="text" inputmode="decimal" :value="chart.axes[key].min ?? ''" :placeholder="$t('chart.auto')" @change="setAxis(chart.axes[key], 'min', $event)" /></label>
           <label class="fl">{{ $t('chart.max') }}<input class="in" type="text" inputmode="decimal" :value="chart.axes[key].max ?? ''" :placeholder="$t('chart.auto')" @change="setAxis(chart.axes[key], 'max', $event)" /></label>
           <label class="inline check"><input v-model="chart.axes[key].log" type="checkbox" />{{ $t('chart.log') }}</label>
@@ -274,7 +413,43 @@ function setBins(e: Event) {
       <p class="hint">{{ $t('chart.logHint') }}</p>
     </details>
 
-    <details class="texts">
+    <details v-if="numericX" class="texts" :open="notesOpen" @toggle="notesOpen = ($event.target as HTMLDetailsElement).open">
+      <summary>{{ $t('chart.notes') }}</summary>
+      <div class="notes">
+        <div v-for="(n, i) in chart.annotations ?? []" :key="n.id" class="note" :data-part="`note-${n.id}`" :class="{ flash: flash === `note-${n.id}` }">
+          <input v-model="n.text" class="in grow" type="text" :aria-label="$t('chart.noteText')" />
+          <label class="inline">x<input class="in small num" type="text" inputmode="decimal" :value="String(n.x).replace('.', loc.numbers === 'nl' ? ',' : '.')" @change="setNoteNumber(n, 'x', $event)" /></label>
+          <label class="inline">y<input class="in small num" type="text" inputmode="decimal" :value="String(n.y).replace('.', loc.numbers === 'nl' ? ',' : '.')" @change="setNoteNumber(n, 'y', $event)" /></label>
+          <select class="in small" :aria-label="$t('chart.notePlace')" :value="NOTE_PLACES.find((p) => p.dx === n.dx && p.dy === n.dy)?.key ?? ''" @change="setPlace(n, ($event.target as HTMLSelectElement).value)">
+            <option v-for="p in NOTE_PLACES" :key="p.key" :value="p.key">{{ $t(`chart.places.${p.key}`) }}</option>
+          </select>
+          <label class="inline check"><input v-model="n.arrow" type="checkbox" />{{ $t('chart.arrow') }}</label>
+          <button class="btn quiet" :aria-label="$t('chart.removeNote')" @click="chart.annotations!.splice(i, 1)">✕</button>
+        </div>
+        <button class="btn" @click="addNote">{{ $t('chart.addNote') }}</button>
+      </div>
+    </details>
+
+    <details v-if="numericX && otherDatasets.length" class="texts">
+      <summary>{{ $t('chart.extra') }}</summary>
+      <div class="notes">
+        <div v-for="(e, i) in chart.extra ?? []" :key="i" class="note">
+          <b class="dsname">{{ datasetOf(e.datasetId)?.name }}</b>
+          <template v-if="datasetOf(e.datasetId)">
+            <label class="inline">x<select v-model="e.x" class="in small"><option v-for="o in seriesOptions(datasetOf(e.datasetId)!).filter((o) => o.kind === 'number')" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
+            <label class="inline">y<select v-model="e.y" class="in small"><option v-for="o in seriesOptions(datasetOf(e.datasetId)!).filter((o) => o.kind === 'number')" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
+          </template>
+          <button class="btn quiet" :aria-label="$t('chart.removeExtra')" @click="chart.extra!.splice(i, 1)">✕</button>
+        </div>
+        <select class="in small" :aria-label="$t('chart.addExtra')" value="" @change="addExtra">
+          <option value="" disabled>{{ $t('chart.addExtra') }}</option>
+          <option v-for="d in otherDatasets" :key="d.id" :value="d.id">{{ d.name }}</option>
+        </select>
+      </div>
+      <p class="hint">{{ $t('chart.extraHint') }}</p>
+    </details>
+
+    <details class="texts" :open="textsOpen" @toggle="textsOpen = ($event.target as HTMLDetailsElement).open">
       <summary>{{ $t('chart.texts') }}</summary>
       <div class="grid">
         <label class="fl">{{ $t('chart.title') }}<input v-model="chart.title" class="in" type="text" /></label>
@@ -291,6 +466,14 @@ function setBins(e: Event) {
       </div>
       <p class="hint">{{ $t('chart.autoTitles') }}</p>
     </details>
+
+    <label v-if="others.length" class="inline">
+      {{ $t('chart.takeStyle') }}
+      <select class="in small" value="" @change="takeStyle">
+        <option value="" disabled>{{ $t('chart.choose') }}</option>
+        <option v-for="o in others" :key="o.id" :value="o.id">{{ o.name }}</option>
+      </select>
+    </label>
 
     <div class="foot">
       <template v-if="confirming">
@@ -334,6 +517,15 @@ function setBins(e: Event) {
 .label { font-size: 13px; color: var(--text-2); }
 .error { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--danger-light); color: #7F1D1D; font-size: 13px; }
 .btn.save { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
+.flash { animation: flash 1.6s ease-out; border-radius: 8px; }
+@keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px #FBBF24; background: #FFFBEB; } 100% { box-shadow: 0 0 0 3px transparent; } }
+.notes { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+.note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grow { flex: 1 1 140px; }
+.dsname { font-size: 13px; }
+.dbl { margin-top: 6px; }
+.inline-edit { position: fixed; z-index: 50; }
+.inline-edit .in { width: 280px; box-shadow: 0 4px 16px rgba(17, 24, 39, .18); }
 .foot { display: flex; align-items: center; gap: 8px; }
 .warn { flex: 1; font-size: 13px; color: #7F1D1D; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
