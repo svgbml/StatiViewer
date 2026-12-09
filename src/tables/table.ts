@@ -1,11 +1,12 @@
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
 import { decimalsOf, fixed } from '../format'
+import type { OutputSettings } from '../output'
 import { describe, groupValues, rowStats } from '../stats/stats'
 
 export type TableKind = 'data' | 'means' | 'summary'
 
 /** Een tabel hoort bij precies één dataset. */
-export interface TableOut {
+export interface TableOut extends OutputSettings {
   id: string
   datasetId: string
   name: string

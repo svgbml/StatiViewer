@@ -1,6 +1,7 @@
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
 import { significant } from '../format'
+import type { OutputSettings } from '../output'
 import { type SeriesRef, groupValues, regression, resolveRef, rowStats } from '../stats/stats'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
@@ -26,7 +27,7 @@ export interface AxisSettings {
 }
 
 /** Een grafiek hoort bij precies één dataset. Reeksen zijn `c:<kolom-id>` of `g:<groep-id>`. */
-export interface Chart {
+export interface Chart extends OutputSettings {
   id: string
   datasetId: string
   name: string

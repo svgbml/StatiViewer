@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups } from '../data/dataset'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const emit = defineEmits<{ close: [] }>()
+const { t } = useI18n()
 
 const root = ref<HTMLElement>()
 const col = computed(() => props.dataset.columns[props.index]!)
@@ -22,7 +24,7 @@ function setGroup(e: Event) {
 }
 
 function insert(at: number) {
-  insertColumn(props.dataset, at)
+  insertColumn(props.dataset, at, t('dataset.column'))
   emit('close')
 }
 function remove() {

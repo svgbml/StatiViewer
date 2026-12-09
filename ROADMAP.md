@@ -84,6 +84,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: de hele site in beide talen werkt en een Engelse grafiek een decimale punt heeft terwijl de site Nederlands is.
 
+**Klaar**: de site is volledig in het Engels vertaald (een test controleert dat geen tekst ontbreekt), de taalknop onthoudt de keuze, en elke grafiek en tabel heeft een eigen uitvoertaal en decimaalteken.
+
 ### v0.9.0: Testronde
 - Jij maakt minstens één echt verslag met StatiViewer
 - Gevonden bugs worden opgelost (als v0.9.1, v0.9.2, ...)

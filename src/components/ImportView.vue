@@ -30,7 +30,7 @@ const rows = computed(() => {
   if (source.value === 'paste') return parseTable(pasteText.value)
   return tidy(sheets.value[sheetIndex.value]?.rows ?? [])
 })
-const preview = computed(() => datasetFromRows(name.value, rows.value, headerRow.value))
+const preview = computed(() => datasetFromRows(name.value, rows.value, headerRow.value, t('dataset.column')))
 const counts = computed(() => {
   const numeric = preview.value.columns.map((c) => c.kind === 'number')
   const cells = preview.value.rows.flatMap((r) => r.filter((c, i) => numeric[i] && c.trim() !== ''))
@@ -64,7 +64,7 @@ function back() {
   error.value = ''
 }
 function typeOwn() {
-  emit('create', emptyDataset(defaultName()))
+  emit('create', emptyDataset(defaultName(), t('dataset.column')))
 }
 
 function decode(buffer: ArrayBuffer) {
@@ -115,7 +115,7 @@ function sheetMeta(s: Sheet) {
 
 function create() {
   if (!rows.value.length || !name.value.trim()) return
-  emit('create', datasetFromRows(name.value.trim(), rows.value, headerRow.value))
+  emit('create', datasetFromRows(name.value.trim(), rows.value, headerRow.value, t('dataset.column')))
 }
 
 const PREVIEW_ROWS = 30

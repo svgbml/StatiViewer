@@ -137,22 +137,22 @@ function suggestGroups(columns: Column[]): Group[] {
   return groups
 }
 
-export function datasetFromRows(name: string, rows: string[][], headerRow: boolean): Dataset {
+export function datasetFromRows(name: string, rows: string[][], headerRow: boolean, columnWord = 'Kolom'): Dataset {
   rows = tidy(rows)
   const width = rows[0]?.length ?? 0
   const body = headerRow ? rows.slice(1) : rows
   const columns = Array.from({ length: width }, (_, i) => {
     const head = headerRow ? splitHeader(rows[0]![i]!) : { name: '', unit: '' }
-    return newColumn(head.name || `Kolom ${i + 1}`, head.unit, detectKind(body.map((r) => r[i]!)))
+    return newColumn(head.name || `${columnWord} ${i + 1}`, head.unit, detectKind(body.map((r) => r[i]!)))
   })
   return { id: newId(), name, columns, groups: suggestGroups(columns), rows: body }
 }
 
-export function emptyDataset(name: string, columns = 3, rows = 5): Dataset {
+export function emptyDataset(name: string, columnWord = 'Kolom', columns = 3, rows = 5): Dataset {
   return {
     id: newId(),
     name,
-    columns: Array.from({ length: columns }, (_, i) => newColumn(`Kolom ${i + 1}`)),
+    columns: Array.from({ length: columns }, (_, i) => newColumn(`${columnWord} ${i + 1}`)),
     groups: [],
     rows: Array.from({ length: rows }, () => Array<string>(columns).fill('')),
   }
@@ -189,8 +189,8 @@ export function toCsv(ds: Dataset) {
   return '' + lines.map((l) => l + '\r\n').join('')
 }
 
-export function insertColumn(ds: Dataset, index: number) {
-  ds.columns.splice(index, 0, newColumn(`Kolom ${ds.columns.length + 1}`))
+export function insertColumn(ds: Dataset, index: number, columnWord = 'Kolom') {
+  ds.columns.splice(index, 0, newColumn(`${columnWord} ${ds.columns.length + 1}`))
   for (const r of ds.rows) r.splice(index, 0, '')
 }
 
@@ -205,9 +205,9 @@ export function removeEmptyGroups(ds: Dataset) {
 }
 
 /** Plakt een blok cellen vanaf (row, col) en vult de dataset aan waar nodig. */
-export function pasteBlock(ds: Dataset, row: number, col: number, block: string[][]) {
+export function pasteBlock(ds: Dataset, row: number, col: number, block: string[][], columnWord = 'Kolom') {
   const width = Math.max(...block.map((r) => r.length))
-  while (ds.columns.length < col + width) insertColumn(ds, ds.columns.length)
+  while (ds.columns.length < col + width) insertColumn(ds, ds.columns.length, columnWord)
   while (ds.rows.length < row + block.length) ds.rows.push(Array<string>(ds.columns.length).fill(''))
   block.forEach((r, i) => r.forEach((cell, j) => (ds.rows[row + i]![col + j] = cell)))
 }

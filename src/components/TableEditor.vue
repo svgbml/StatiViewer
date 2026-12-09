@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Dataset } from '../data/dataset'
 import { download, fileName } from '../data/download'
+import { outputLocales } from '../output'
+import OutputLanguage from './OutputLanguage.vue'
 import { type TableKind, type TableOut, type Words, buildTable, tableColumns, toHtml, toPlainText, toTableCsv } from '../tables/table'
 
 const props = defineProps<{ dataset: Dataset; table: TableOut; number: number }>()
@@ -13,18 +15,22 @@ const KINDS: TableKind[] = ['means', 'data', 'summary']
 const confirming = ref(false)
 const copied = ref(false)
 
-const words = computed<Words>(() => ({
-  mean: t('stats.mean'),
-  sd: t('stats.sd'),
-  n: t('stats.n'),
-  median: t('stats.median'),
-  min: t('stats.min'),
-  max: t('stats.max'),
-  allReplicates: t('stats.allReplicates', { name: '{name}' }),
-}))
+const loc = computed(() => outputLocales(locale.value, props.table))
+const words = computed<Words>(() => {
+  const o = { locale: loc.value.words }
+  return {
+    mean: t('stats.mean', {}, o),
+    sd: t('stats.sd', {}, o),
+    n: t('stats.n', {}, o),
+    median: t('stats.median', {}, o),
+    min: t('stats.min', {}, o),
+    max: t('stats.max', {}, o),
+    allReplicates: t('stats.allReplicates', { name: '{name}' }, o),
+  }
+})
 const columns = computed(() => tableColumns(props.dataset, props.table.kind, words.value))
-const built = computed(() => buildTable(props.dataset, props.table, locale.value, words.value))
-const prefix = computed(() => t('table.prefix', { n: props.number }))
+const built = computed(() => buildTable(props.dataset, props.table, loc.value.numbers, words.value))
+const prefix = computed(() => t('table.prefix', { n: props.number }, { locale: loc.value.words }))
 
 function setKind(e: Event) {
   props.table.kind = (e.target as HTMLSelectElement).value as TableKind
@@ -108,6 +114,7 @@ async function exportExcel() {
     </div>
 
     <label class="fl">{{ $t('chart.caption') }}<input v-model="table.caption" class="in" type="text" /></label>
+    <OutputLanguage :target="table" />
 
     <div class="row">
       <button class="btn-primary" @click="copy">{{ copied ? $t('table.copied') : $t('table.copy') }}</button>

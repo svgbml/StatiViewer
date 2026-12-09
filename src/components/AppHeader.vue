@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProjectMenu from './ProjectMenu.vue'
+import { setSiteLanguage } from '../i18n'
 import { store } from '../store'
 </script>
 
@@ -15,8 +16,8 @@ import { store } from '../store'
     </template>
     <div class="right">
       <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">
-        <button aria-pressed="true">NL</button>
-        <button aria-pressed="false" disabled :title="$t('header.englishLater')">EN</button>
+        <button :aria-pressed="$i18n.locale === 'nl'" lang="nl" @click="setSiteLanguage('nl')">NL</button>
+        <button :aria-pressed="$i18n.locale === 'en'" lang="en" @click="setSiteLanguage('en')">EN</button>
       </div>
     </div>
   </header>

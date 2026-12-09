@@ -15,7 +15,7 @@ const confirming = ref(false)
 const editing = ref<{ index: number; top: number; left: number } | null>(null)
 
 const ds = computed(() => props.dataset)
-const { locale } = useI18n()
+const { t, locale } = useI18n()
 const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number' ? columnValues(ds.value, i) : null)))
 
 /** Na de laatste kolom van elke groep komen Gem. en SD, als die aan staan. */
@@ -68,7 +68,7 @@ function onPaste(e: ClipboardEvent, r: number, c: number) {
   const text = e.clipboardData?.getData('text/plain') ?? ''
   if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return
   e.preventDefault()
-  pasteBlock(ds.value, r, c, parseTable(text))
+  pasteBlock(ds.value, r, c, parseTable(text), t('dataset.column'))
 }
 
 async function addRow(e: Event, c: number) {

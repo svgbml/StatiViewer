@@ -6,7 +6,9 @@ import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { download, fileName } from '../data/download'
+import { outputLocales } from '../output'
 import ChartView from './ChartView.vue'
+import OutputLanguage from './OutputLanguage.vue'
 
 const props = defineProps<{ dataset: Dataset; chart: Chart }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -48,7 +50,7 @@ async function save() {
   saving.value = true
   try {
     const { exportChart } = await import('../charts/render')
-    const blob = await exportChart(spec.value, locale.value, format.value, widthCm.value, dpi.value)
+    const blob = await exportChart(spec.value, loc.value.numbers, format.value, widthCm.value, dpi.value)
     download(blob, fileName(props.chart.title || props.chart.name, format.value), blob.type)
   } finally {
     saving.value = false
@@ -59,7 +61,13 @@ function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
   axis[key] = parseNumber((e.target as HTMLInputElement).value)
 }
 
-const spec = computed(() => buildSpec(props.dataset, props.chart, { locale: locale.value, words: { count: t('chart.count'), value: t('chart.value') } }))
+const loc = computed(() => outputLocales(locale.value, props.chart))
+const spec = computed(() =>
+  buildSpec(props.dataset, props.chart, {
+    locale: loc.value.numbers,
+    words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+  }),
+)
 const autoBins = computed(() => {
   const ref = resolveRef(props.dataset, props.chart.y[0])
   if (!ref) return 1
@@ -146,9 +154,11 @@ function setBins(e: Event) {
 
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
-      <ChartView v-else :spec="spec" :locale="locale" :label="describeChart(dataset, chart)" />
+      <ChartView v-else :spec="spec" :locale="loc.numbers" :label="describeChart(dataset, chart)" />
       <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
     </div>
+
+    <OutputLanguage :target="chart" />
 
     <div class="row export" role="group" :aria-label="$t('chart.export')">
       <span class="label">{{ $t('chart.export') }}</span>
