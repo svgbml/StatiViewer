@@ -1,5 +1,5 @@
 import type { TopLevelSpec } from 'vega-lite'
-import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
+import { type Dataset, cellValue, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
 import { isGrowthCurve, refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
@@ -23,8 +23,10 @@ export interface Toggles {
   equation: boolean
   /** Sterretjes boven staven: elke staaf vergeleken met de eerste. */
   significance: boolean
+  /** Uitgesloten punten grijs en open tonen (ze tellen nergens mee). */
+  excluded: boolean
 }
-export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance']
+export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance', 'excluded']
 
 export interface AxisSettings {
   min: number | null
@@ -79,7 +81,7 @@ const DASHES = [[1, 0], [6, 3], [2, 2], [8, 3, 2, 3], [4, 4], [10, 2]]
 
 export function styleDefaults(style: StyleName, type: ChartType): Toggles {
   const trend = type === 'scatter'
-  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend, significance: false }
+  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend, significance: false, excluded: true }
 }
 
 /** Een stijl kiezen zet de vakjes terug naar de standaard van die stijl. */
@@ -103,6 +105,7 @@ export function normalizeChart(chart: Chart) {
     delete old.equation
   }
   chart.show.significance ??= false
+  chart.show.excluded ??= true
   if (old.errorBars !== 'sd' && old.errorBars !== 'sem' && old.errorBars !== 'ci95') old.errorBars = 'sd'
   chart.axes ??= { x: noAxis(), y: noAxis() }
   chart.trend ??= { type: 'linear', degree: 2, period: 2 }
@@ -214,6 +217,25 @@ function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, l
   return out
 }
 
+/** Uitgesloten waarden van kolommen op de y-as (of rijen met een uitgesloten x), om grijs te tonen. */
+function excludedPoints(ds: Dataset, chart: Chart, xRef: SeriesRef): { x: number; y: number }[] {
+  if (!('column' in xRef)) return []
+  const out: { x: number; y: number }[] = []
+  for (const value of chart.y) {
+    const ref = resolveRef(ds, value)
+    if (!ref || !('column' in ref)) continue
+    ds.rows.forEach((r) => {
+      const xc = r[xRef.column] ?? ''
+      const yc = r[ref.column] ?? ''
+      if (!isExcluded(xc) && !isExcluded(yc)) return
+      const x = cellValue(xc)
+      const y = cellValue(yc)
+      if (x !== null && y !== null) out.push({ x, y })
+    })
+  }
+  return out
+}
+
 function values(ds: Dataset, value: string): number[] {
   const ref = resolveRef(ds, value)
   if (!ref) return []
@@ -312,6 +334,19 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   }
   if (chart.type === 'scatter' || chart.type === 'line') {
     layer.push({ mark: { type: 'point', filled: true, size: st.point, opacity: 1, clip }, encoding: { x: xEnc, y: yEnc, color, ...shape } })
+  }
+
+  if (show.excluded && numericX && xRef) {
+    let ex = excludedPoints(ds, chart, xRef)
+    if (chart.axes.y.log) ex = ex.filter((p) => p.y > 0)
+    if (chart.axes.x.log) ex = ex.filter((p) => p.x > 0)
+    if (ex.length) {
+      layer.push({
+        data: { values: ex },
+        mark: { type: 'point', filled: false, shape: 'circle', size: st.point, color: '#9CA3AF', strokeWidth: 1.2, clip },
+        encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' } },
+      })
+    }
   }
 
   if (show.errorBars && data.some((p) => p.lo !== undefined)) {

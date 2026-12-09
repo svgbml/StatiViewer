@@ -7,6 +7,7 @@ import { TREND_TYPES, fitTrend, inverseTrend } from '../stats/fit'
 import { coefficients, trendFormula } from '../stats/formula-view'
 import CalibrationCard from './CalibrationCard.vue'
 import GrowthCard from './GrowthCard.vue'
+import OutliersCard from './OutliersCard.vue'
 import { isGrowthCurve } from '../data/quantity'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 
@@ -140,6 +141,8 @@ async function copyText(key: string, text: string) {
     </div>
     <p v-else class="hint">{{ $t('stats.noNumbers') }}</p>
     <p class="hint">{{ $t('stats.sdNote') }}</p>
+
+    <OutliersCard :dataset="dataset" />
 
     <h2>{{ $t('stats.regression') }}</h2>
     <p v-if="options.length < 2" class="hint">{{ $t('stats.needTwo') }}</p>

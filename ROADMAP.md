@@ -177,6 +177,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: een uitgesloten punt overal (statistiek, trendlijn, toetsen, grafiek) op dezelfde manier telt.
 
+**Klaar**: een cel uitsluiten kan met de knop Uitsluiten, met Ctrl+Shift+E of vanuit de kaart Uitschieters. De waarde blijft bewaard, is doorgestreept en telt nergens mee, omdat het uitsluitteken in de cel zelf staat. In grafieken staat hij grijs en open, met een vakje om hem te verbergen. De site wijst opvallende waarden aan met een oranje stip: Dixons Q-toets per rij herhalingen of per kolom (3 tot 10 waarden), anders de Grubbs-toets, getest tegen SciPy 1.18.1 en de tabel van Rorabacher. Keuzes in [ADR 0010](docs/adr/0010-uitsluiten-met-een-teken-in-de-cel.md).
+
 ### v0.18.0: Werken in de grafiek
 - Dubbelklikken op een as, titel, legenda, punt of trendlijn opent de instellingen daarvan
 - Kolommen en rijen in de tabel selecteren en naar de x- of y-as sturen; rijen en kolommen omwisselen

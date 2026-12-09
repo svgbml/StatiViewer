@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, columnValues, insertColumn, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
+import { type Dataset, EXCLUDED, cellText, columnValues, insertColumn, isExcluded, isInvalid, parseTable, pasteBlock, setExcluded, toCsv } from '../data/dataset'
+import { findSuspects } from '../stats/suspects'
 import { download, fileName } from '../data/download'
 import { recompute } from '../data/formula'
 import { nextInSeries } from '../data/quantity'
@@ -57,6 +58,36 @@ const segments = computed(() => {
 const groupName = (id: string | null) => ds.value.groups.find((g) => g.id === id)?.name ?? ''
 const groupSize = (id: string | null) => ds.value.columns.filter((c) => c.group === id).length
 
+/** De laatst gekozen cel, voor de knop Uitsluiten. */
+const focused = ref<{ r: number; c: number } | null>(null)
+const focusedCell = computed(() => {
+  const f = focused.value
+  if (!f) return null
+  const col = ds.value.columns[f.c]
+  const cell = ds.value.rows[f.r]?.[f.c]
+  if (!col || cell === undefined || col.kind !== 'number' || col.formula || !cellText(cell).trim()) return null
+  return { ...f, excluded: isExcluded(cell) }
+})
+function toggleExcluded() {
+  const f = focusedCell.value
+  if (!f) return
+  setExcluded(ds.value.rows[f.r]!, f.c, !f.excluded)
+  focusCell(f.r, f.c)
+}
+/** Typen in een uitgesloten cel houdt hem uitgesloten. */
+function setCell(r: number, c: number, e: Event) {
+  const value = (e.target as HTMLInputElement).value
+  const row = ds.value.rows[r]!
+  row[c] = isExcluded(row[c] ?? '') && value.trim() ? EXCLUDED + value : value
+}
+
+const suspects = computed(() => new Map(findSuspects(ds.value).map((s) => [`${s.row}:${s.column}`, s])))
+function suspectTitle(r: number, c: number) {
+  const s = suspects.value.get(`${r}:${c}`)
+  if (!s) return undefined
+  return t(`outliers.title.${s.test}`, { stat: s.stat.toFixed(3), crit: s.critical.toFixed(3), n: s.n }) + ' ' + t(`outliers.among.${s.among}`)
+}
+
 function focusCell(r: number, c: number) {
   const el = table.value?.querySelector<HTMLInputElement>(`[data-r="${r}"][data-c="${c}"]`)
   el?.focus()
@@ -64,7 +95,10 @@ function focusCell(r: number, c: number) {
 }
 
 function onKey(e: KeyboardEvent, r: number, c: number) {
-  if (e.key === 'Enter' || e.key === 'ArrowDown') {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
+    e.preventDefault()
+    toggleExcluded()
+  } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
     e.preventDefault()
     focusCell(r + 1, c)
   } else if (e.key === 'ArrowUp') {
@@ -168,6 +202,7 @@ function exportCsv() {
       <button v-if="dataset.groups.length" class="btn toggle" :aria-pressed="!!dataset.showStats" @click="dataset.showStats = !dataset.showStats">
         <span class="sw"><span /></span>{{ $t('dataset.showStats') }}
       </button>
+      <button class="btn" :disabled="!focusedCell" :title="$t('outliers.shortcut')" @click="toggleExcluded">{{ focusedCell?.excluded ? $t('outliers.include') : $t('outliers.exclude') }}</button>
       <span class="spacer" />
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
       <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
@@ -225,9 +260,14 @@ function exportCsv() {
               </button>
             </td>
             <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <td :class="{ num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
+              <td
+                :class="{ num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula, ex: isExcluded(row[c] ?? ''), suspect: suspects.has(`${r}:${c}`) }"
+                :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : isExcluded(row[c] ?? '') ? $t('outliers.excludedCell') : suspectTitle(r, c)"
+              >
                 <input
-                  v-model="row[c]"
+                  :value="cellText(row[c] ?? '')"
+                  @input="setCell(r, c, $event)"
+                  @focus="focused = { r, c }"
                   :readonly="!!col.formula"
                   :data-r="r"
                   :data-c="c"
@@ -278,6 +318,7 @@ function exportCsv() {
                 <template v-if="stats[c]">
                   <span :title="$t('dataset.nTitle', stats[c]!.n)">{{ stats[c]!.n }}</span>
                   <span v-if="stats[c]!.invalid" class="skipped"> · {{ $t('dataset.skipped', { n: stats[c]!.invalid }) }}</span>
+                  <span v-if="stats[c]!.excluded" class="exn"> · {{ $t('outliers.excludedN', { n: stats[c]!.excluded }) }}</span>
                 </template>
               </td>
               <td v-if="calcAfter[c]" colspan="2" />
@@ -349,6 +390,12 @@ td input { width: 100%; height: 33px; min-width: 80px; box-sizing: border-box; b
 td.num input { text-align: right; }
 td input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); background: #FFFFFF; }
 td.bad { background: #FFF7ED; }
+td.ex { background: #F3F4F6; }
+td.ex input { color: #9CA3AF; text-decoration: line-through; }
+td.suspect { position: relative; }
+td.suspect::after { content: ''; position: absolute; top: 4px; left: 4px; width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; pointer-events: none; }
+.exn { margin-left: 6px; color: #6B7280; }
+.btn:disabled { opacity: .45; }
 td.bad input { color: #9A3412; text-decoration: underline wavy #FDBA74; }
 .ghost td { background: #FCFCFD; }
 td input::placeholder { color: #B6BCC6; }

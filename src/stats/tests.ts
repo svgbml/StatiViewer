@@ -1,13 +1,4 @@
-import jStatModule from 'jstat'
-
-// jStat levert de kansverdelingen (t, F, chi-kwadraat); de toetsgrootheden rekenen we zelf.
-const { jStat } = jStatModule as unknown as { jStat: JStat }
-
-interface JStat {
-  studentt: { cdf(x: number, df: number): number; inv(p: number, df: number): number }
-  centralF: { cdf(x: number, df1: number, df2: number): number }
-  chisquare: { cdf(x: number, df: number): number }
-}
+import { jStat } from './dist'
 
 function mean(v: number[]) {
   return v.reduce((s, x) => s + x, 0) / v.length

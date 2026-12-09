@@ -38,6 +38,7 @@ const toggles = computed(() =>
     if (key === 'errorBars') return hasGroups.value && (numericX.value || type === 'bar')
     if (key === 'dataLabels') return type !== 'boxplot'
     if (key === 'trendline' || key === 'equation') return numericX.value
+    if (key === 'excluded') return numericX.value && props.dataset.rows.some((r) => r.some((c) => c.startsWith('⊘')))
     if (key === 'significance') return type === 'bar' && props.chart.y.length === 1 && props.chart.y[0]!.startsWith('g:')
     return true
   }),

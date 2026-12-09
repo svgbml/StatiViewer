@@ -35,6 +35,21 @@ export interface Dataset {
   currentOutput?: string
 }
 
+/**
+ * Een uitgesloten cel begint met dit teken. Elke berekening leest cellen met parseNumber, en die geeft
+ * hier null: zo telt een uitgesloten waarde overal niet mee, terwijl hij bewaard blijft (ADR 0010).
+ */
+export const EXCLUDED = '⊘'
+export const isExcluded = (cell: string) => cell.startsWith(EXCLUDED)
+/** De cel zonder het uitsluitteken: wat de gebruiker ziet en typt. */
+export const cellText = (cell: string) => (isExcluded(cell) ? cell.slice(EXCLUDED.length) : cell)
+/** Een getal, ook als de cel is uitgesloten (voor het tonen ervan). */
+export const cellValue = (cell: string) => parseNumber(cellText(cell))
+export function setExcluded(row: string[], index: number, excluded: boolean) {
+  const text = cellText(row[index] ?? '')
+  row[index] = excluded && text.trim() ? EXCLUDED + text : text
+}
+
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
 
 /** Leest een getal met decimale komma of punt. Geeft null als de cel geen getal is. */
@@ -188,20 +203,22 @@ export function columnValues(ds: Dataset, index: number) {
   const values: number[] = []
   let invalid = 0
   let empty = 0
+  let excluded = 0
   for (const row of ds.rows) {
     const cell = row[index] ?? ''
-    if (cell.trim() === '') empty++
+    if (isExcluded(cell)) excluded++
+    else if (cell.trim() === '') empty++
     else {
       const v = parseNumber(cell)
       if (v === null) invalid++
       else values.push(v)
     }
   }
-  return { values, n: values.length, invalid, empty }
+  return { values, n: values.length, invalid, empty, excluded }
 }
 
 export function isInvalid(col: Column, cell: string) {
-  return col.kind === 'number' && cell.trim() !== '' && parseNumber(cell) === null
+  return col.kind === 'number' && cell.trim() !== '' && !isExcluded(cell) && parseNumber(cell) === null
 }
 
 function csvCell(text: string) {
@@ -210,7 +227,8 @@ function csvCell(text: string) {
 
 /** CSV met puntkomma en BOM, zodat Nederlandse Excel hem goed opent. */
 export function toCsv(ds: Dataset) {
-  const lines = [ds.columns.map(headerLabel), ...ds.rows].map((r) => r.map(csvCell).join(';'))
+  // Een uitgesloten waarde gaat als gewoon getal mee: Excel kent het uitsluitteken niet.
+  const lines = [ds.columns.map(headerLabel), ...ds.rows.map((r) => r.map(cellText))].map((r) => r.map(csvCell).join(';'))
   return BOM + lines.map((l) => l + '\r\n').join('')
 }
 
@@ -219,7 +237,7 @@ export function sortRows(ds: Dataset, index: number, direction: 1 | -1) {
   const col = ds.columns[index]
   if (!col) return
   const key = (row: string[]) => {
-    const cell = (row[index] ?? '').trim()
+    const cell = cellText(row[index] ?? '').trim()
     return col.kind === 'number' ? parseNumber(cell) : cell || null
   }
   const keyed = ds.rows.map((row) => ({ row, k: key(row) }))

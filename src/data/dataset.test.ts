@@ -146,7 +146,7 @@ describe('dataset maken', () => {
 describe('waarden van een kolom', () => {
   it('slaat lege en foute cellen over en telt wat meetelt', () => {
     const ds = datasetFromRows('d', [['A'], ['1,5'], [''], ['x'], ['2']], true)
-    expect(columnValues(ds, 0)).toEqual({ values: [1.5, 2], n: 2, invalid: 1, empty: 1 })
+    expect(columnValues(ds, 0)).toEqual({ values: [1.5, 2], n: 2, invalid: 1, empty: 1, excluded: 0 })
   })
 })
 

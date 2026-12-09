@@ -233,7 +233,8 @@
       "dataLabels": "Data labels",
       "trendline": "Trendline",
       "equation": "Equation",
-      "significance": "Significance"
+      "significance": "Significance",
+      "excluded": "Excluded points"
     },
     "axes": "Axes",
     "min": "Start",
@@ -495,5 +496,25 @@
     "allPoints": "over all points",
     "noGrowth": "The line goes down: there is no growth, so no doubling time.",
     "sentence": "In the exponential phase ({phase}; n = {n}) the growth rate was μ = {mu} (R² = {r2} on the ln scale), giving a doubling time of t_d = ln 2 / μ = {td}."
+  },
+  "outliers": {
+    "heading": "Outliers",
+    "exclude": "Exclude",
+    "include": "Include again",
+    "shortcut": "Exclude the chosen cell, or include it again (Ctrl+Shift+E). The value is kept.",
+    "excludedCell": "Excluded: counts nowhere (statistics, trendline, tests, chart).",
+    "excludedN": "{n} excluded",
+    "excludedHeading": "Excluded values",
+    "where": "row {row}, {column}",
+    "none": "No notable values found.",
+    "title": {
+      "dixon": "Dixon’s Q test: Q = {stat} > Q(95%, n = {n}) = {crit}.",
+      "grubbs": "Grubbs test: G = {stat} > G(95%, n = {n}) = {crit}."
+    },
+    "among": {
+      "replicates": "Compared with the other replicates in this row.",
+      "column": "Compared with the whole column."
+    },
+    "explain": "The site points out notable values with Dixon’s Q test (3 to 10 values) or the Grubbs test (more than 10), but never excludes anything itself. Only exclude a value for a reason, such as a pipetting error, and mention it in your report."
   }
 }

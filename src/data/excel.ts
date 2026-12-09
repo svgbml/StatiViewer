@@ -1,5 +1,5 @@
 import { type CellObject, SSF, read, utils, write } from 'xlsx'
-import { type Dataset, headerLabel, parseNumber } from './dataset'
+import { type Dataset, cellText as visibleText, headerLabel, parseNumber } from './dataset'
 
 export interface Sheet {
   name: string
@@ -70,7 +70,9 @@ export function writeDatasetsWorkbook(datasets: Dataset[]): ArrayBuffer {
 
 function sheetFor(ds: Dataset) {
   const body = ds.rows.map((r) =>
-    r.map((cell, i) => {
+    r.map((raw, i) => {
+      // Uitgesloten waarden gaan als gewoon getal mee: Excel kent het uitsluitteken niet.
+      const cell = visibleText(raw)
       if (cell.trim() === '') return null
       if (ds.columns[i]?.kind === 'number') return parseNumber(cell) ?? cell
       return cell

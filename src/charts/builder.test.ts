@@ -122,7 +122,7 @@ describe('geldige Vega-Lite', () => {
     expect(() => compile(buildSpec(ds, chart, opts))).not.toThrow()
     expect(() => compile(buildSpec(ds, newChart(ds, type, 'Grafiek 1'), opts))).not.toThrow()
     for (const style of ['report', 'presentation', 'screen'] as const) {
-      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true } }
+      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true, excluded: true } }
       expect(() => compile(buildSpec(ds, { ...alles, axes: { x: { min: 1, max: null, log: false }, y: { min: null, max: null, log: true } } }, opts))).not.toThrow()
     }
   })
@@ -367,5 +367,21 @@ describe('groeicurve (v0.16.0)', () => {
     expect(Math.max(...xs)).toBe(3)
     // Precies verdubbelen per 0,5 h: b = ln 2 / 0,5 = 1,386.
     expect(layers(s).find((l) => l.mark.type === 'text').encoding.text.value[0]).toBe('y = 0,01·e^(1,386x)')
+  })
+})
+
+describe('uitgesloten punten (v0.17.0)', () => {
+  it('telt in de grafiek en de trendlijn niet mee, maar staat er grijs en open bij', async () => {
+    const { setExcluded } = await import('../data/dataset')
+    const rows = [['c (mg/L)', 'Abs'], ['0', '0,01'], ['1', '0,11'], ['2', '0,40'], ['3', '0,31'], ['4', '0,41']]
+    const met = datasetFromRows('d', rows, true)
+    setExcluded(met.rows[2]!, 1, true)
+    const zonder = datasetFromRows('d', rows.filter((_, i) => i !== 3), true)
+    const eq = (d: typeof met) => layers(buildSpec(d, newChart(d, 'scatter', 'G'), opts) as Spec).find((l) => l.mark.type === 'text').encoding.text.value
+    expect(eq(met)).toEqual(eq(zonder))
+    const s: Spec = buildSpec(met, newChart(met, 'scatter', 'G'), opts)
+    expect(s.data.values.map((v: { x: number }) => v.x)).toEqual([0, 1, 3, 4])
+    const grey = layers(s).find((l) => l.mark.type === 'point' && l.mark.filled === false)
+    expect(grey.data.values).toEqual([{ x: 2, y: 0.4 }])
   })
 })

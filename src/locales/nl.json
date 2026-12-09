@@ -233,7 +233,8 @@
       "dataLabels": "Datalabels",
       "trendline": "Trendlijn",
       "equation": "Vergelijking",
-      "significance": "Significantie"
+      "significance": "Significantie",
+      "excluded": "Uitgesloten punten"
     },
     "axes": "Assen",
     "min": "Begin",
@@ -495,5 +496,25 @@
     "allPoints": "over alle punten",
     "noGrowth": "De lijn daalt: er is geen groei, dus ook geen verdubbelingstijd.",
     "sentence": "In de exponentiële fase ({phase}; n = {n}) was de groeisnelheid μ = {mu} (R² = {r2} op ln-schaal), wat een verdubbelingstijd geeft van t_d = ln 2 / μ = {td}."
+  },
+  "outliers": {
+    "heading": "Uitschieters",
+    "exclude": "Uitsluiten",
+    "include": "Weer meetellen",
+    "shortcut": "Sluit de gekozen cel uit, of tel hem weer mee (Ctrl+Shift+E). De waarde blijft bewaard.",
+    "excludedCell": "Uitgesloten: telt nergens mee (statistiek, trendlijn, toetsen, grafiek).",
+    "excludedN": "{n} uitgesloten",
+    "excludedHeading": "Uitgesloten waarden",
+    "where": "rij {row}, {column}",
+    "none": "Geen opvallende waarden gevonden.",
+    "title": {
+      "dixon": "Dixons Q-toets: Q = {stat} > Q(95%, n = {n}) = {crit}.",
+      "grubbs": "Grubbs-toets: G = {stat} > G(95%, n = {n}) = {crit}."
+    },
+    "among": {
+      "replicates": "Vergeleken met de andere herhalingen in deze rij.",
+      "column": "Vergeleken met de hele kolom."
+    },
+    "explain": "De site wijst opvallende waarden aan met Dixons Q-toets (3 tot 10 waarden) of de Grubbs-toets (meer dan 10), maar sluit nooit zelf iets uit. Sluit een waarde alleen uit met een reden, zoals een pipetteerfout, en noem dat in je verslag."
   }
 }
