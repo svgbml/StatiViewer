@@ -23,6 +23,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: je op https://svgbml.github.io/StatiViewer/ een project kunt maken dat er na herladen nog is.
 
+**Klaar**: projecten maken, hernoemen en verwijderen werkt en wordt bewaard in IndexedDB. De taalknop staat er, maar Engels is nog uitgeschakeld.
+
 ### v0.3.0: Datasets
 - Invoer: plakken uit Excel of Google Sheets, CSV openen, Excelbestand openen (met tabbladkeuze), zelf typen
 - Meerdere datasets per project

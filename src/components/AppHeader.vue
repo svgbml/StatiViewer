@@ -1,0 +1,40 @@
+<script setup lang="ts">
+import ProjectMenu from './ProjectMenu.vue'
+import { store } from '../store'
+</script>
+
+<template>
+  <header class="header">
+    <span class="logo">Stati<span>Viewer</span></span>
+    <template v-if="store.current.value">
+      <span class="divider" />
+      <ProjectMenu />
+      <span class="status" :class="store.state.status" role="status">
+        <span class="dot" />{{ $t(`header.${store.state.status}`) }}
+      </span>
+    </template>
+    <div class="right">
+      <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">
+        <button aria-pressed="true">NL</button>
+        <button aria-pressed="false" disabled :title="$t('header.englishLater')">EN</button>
+      </div>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.header { height: 60px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid var(--border); flex: none; }
+.logo { font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.logo span { color: var(--accent); }
+.divider { width: 1px; height: 24px; background: var(--border); }
+.status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.status.saving .dot { background: var(--border-strong); }
+.status.error { color: var(--danger); }
+.status.error .dot { background: var(--danger); }
+.right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.seg { display: flex; gap: 2px; padding: 3px; background: #F3F4F6; border-radius: 9px; }
+.seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 13px; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
+.seg button:disabled { color: #9CA3AF; }
+</style>

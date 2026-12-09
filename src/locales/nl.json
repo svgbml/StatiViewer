@@ -1,0 +1,45 @@
+{
+  "app": {
+    "localOnly": "Je werk staat alleen in deze browser"
+  },
+  "header": {
+    "saved": "Bewaard in deze browser",
+    "saving": "Bezig met bewaren…",
+    "error": "Niet bewaard: deze browser staat opslaan niet toe",
+    "siteLanguage": "Taal van de site",
+    "englishLater": "Engels komt in een latere versie"
+  },
+  "welcome": {
+    "title": "Maak tabellen en grafieken van je eigen data",
+    "intro": "Voor je verslag, je presentatie of om zelf te bekijken. Met eenheden, foutbalken en de juiste decimale komma.",
+    "label": "Begin met een project",
+    "placeholder": "Bijvoorbeeld: Practicum spectrofotometrie",
+    "create": "Project maken",
+    "hint": "Eén project per practicum of onderzoek houdt je werk overzichtelijk.",
+    "privacy": "Geen account nodig. Je data blijft in deze browser en gaat nergens heen.",
+    "caption": "Links je data, rechts je grafiek. Ze veranderen samen."
+  },
+  "projects": {
+    "menu": "Projecten",
+    "heading": "Je projecten · {n}",
+    "localOnly": "Alleen in deze browser",
+    "datasets": "geen datasets | 1 dataset | {n} datasets",
+    "changed": "gewijzigd {date}",
+    "rename": "{name} hernoemen",
+    "newName": "Nieuwe naam",
+    "saveName": "Naam opslaan",
+    "remove": "{name} verwijderen",
+    "confirmRemove": "{name} verwijderen?",
+    "removeWarning": "Het project en alles erin gaan weg. Dit kun je niet terugdraaien.",
+    "cancel": "Annuleren",
+    "confirm": "Verwijderen",
+    "new": "Nieuw project",
+    "newProjectName": "Naam van het nieuwe project",
+    "make": "Maken"
+  },
+  "workspace": {
+    "datasets": "Datasets",
+    "empty": "Nog geen datasets",
+    "emptyHint": "Data plakken uit Excel, een CSV- of Excelbestand openen en zelf typen komen in de volgende versie."
+  }
+}
