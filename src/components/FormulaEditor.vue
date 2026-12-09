@@ -9,7 +9,7 @@ import { suggestFormula } from '../data/suggest'
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const { t } = useI18n()
 
-const OPS: FormulaOp[] = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u']
+const OPS: FormulaOp[] = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u', 'backCalc']
 const col = computed(() => props.dataset.columns[props.index]!)
 const suggestion = computed(() => (col.value.formula ? null : suggestFormula(props.dataset, props.index)))
 const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && o.value !== `c:${col.value.id}`))
@@ -26,24 +26,27 @@ function describe(f: Formula) {
       return t(`formula.${f.op}`, { of, k: f.by ? label(f.by) : String(f.factor ?? '').replace('.', ',') })
     case 'convert':
       return t('formula.convert', { of, from: f.from, to: f.to })
+    case 'backCalc':
+      return t('formula.backCalc', { of, x: label(f.x) })
     default:
       return t(`formula.${f.op}`, { of })
   }
 }
 
 const editing = ref(false)
-const draft = reactive({ op: 'mean' as FormulaOp, of: '', factor: '', by: '', blank: '', from: '', to: '', molarMass: '' })
+const draft = reactive({ op: 'mean' as FormulaOp, of: '', factor: '', by: '', blank: '', from: '', to: '', molarMass: '', x: '', y: '' })
 const sources = computed(() => (draft.op === 'mean' || draft.op === 'sd' ? options.value.filter((o) => o.value.startsWith('g:')) : options.value))
 
 function startEdit() {
   const f = col.value.formula ?? suggestion.value
-  Object.assign(draft, { op: 'mean', of: '', factor: '', by: '', blank: '', from: '', to: col.value.unit, molarMass: '' })
+  Object.assign(draft, { op: 'mean', of: '', factor: '', by: '', blank: '', from: '', to: col.value.unit, molarMass: '', x: '', y: '' })
   if (f) {
     Object.assign(draft, { op: f.op, of: f.of })
     if ('factor' in f && f.factor !== undefined) draft.factor = String(f.factor).replace('.', ',')
     if ('by' in f && f.by) draft.by = f.by
     if ('blank' in f && f.blank) draft.blank = f.blank
     if (f.op === 'convert') Object.assign(draft, { from: f.from, to: f.to, molarMass: f.molarMass ? String(f.molarMass).replace('.', ',') : '' })
+    if (f.op === 'backCalc') Object.assign(draft, { x: f.x, y: f.y })
   }
   editing.value = true
 }
@@ -76,6 +79,7 @@ const built = computed((): Formula | null => {
     return blankRows(props.dataset).length ? { op, of } : null
   }
   if (op === 'percent') return controlRows(props.dataset).length ? { op, of } : null
+  if (op === 'backCalc') return draft.x && draft.y && draft.x !== draft.y ? { op, of, x: draft.x, y: draft.y } : null
   if (op === 'convert') {
     const m = parseNumber(draft.molarMass) ?? undefined
     if (conversionFactor(draft.from, draft.to, m) === null) return null
@@ -92,6 +96,7 @@ const problem = computed(() => {
   if (draft.op === 'percent' && !controlRows(props.dataset).length) return t('formula.noControl')
   if (draft.op === 'convert') return needsMolarMass.value ? t('formula.needMolarMass') : t('formula.badUnits')
   if (draft.op === 'times' || draft.op === 'divide') return t('formula.needFactor')
+  if (draft.op === 'backCalc') return t('formula.needCurve')
   return ''
 })
 
@@ -103,7 +108,7 @@ function apply(f: Formula) {
     c.group = null
     removeEmptyGroups(props.dataset)
   }
-  if (!c.unit) c.unit = f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : unitOf(f.of)
+  if (!c.unit) c.unit = f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : f.op === 'backCalc' ? unitOf(f.x) : unitOf(f.of)
   editing.value = false
 }
 function removeFormula() {
@@ -153,6 +158,16 @@ function removeFormula() {
         <span>→</span>
         <input v-model="draft.to" class="in grow" type="text" :placeholder="$t('formula.to')" :aria-label="$t('formula.to')" />
       </div>
+      <template v-if="draft.op === 'backCalc'">
+        <select v-model="draft.x" class="in" :aria-label="$t('formula.curveX')">
+          <option value="" disabled>{{ $t('formula.curveX') }}</option>
+          <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+        <select v-model="draft.y" class="in" :aria-label="$t('formula.curveY')">
+          <option value="" disabled>{{ $t('formula.curveY') }}</option>
+          <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </template>
       <label v-if="draft.op === 'convert' && needsMolarMass" class="inline">
         {{ $t('formula.molarMass') }}<input v-model="draft.molarMass" class="in num" type="text" inputmode="decimal" /> g/mol
       </label>

@@ -1,6 +1,6 @@
 import type { Dataset } from './dataset'
 import { type Formula, blankRows, concentrationUnit, controlRows } from './formula'
-import { isIndependent, quantityOf } from './quantity'
+import { isIndependent, quantityOf, xPriority } from './quantity'
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -30,6 +30,22 @@ function nearestLeft(ds: Dataset, index: number, accept: (ref: string, i: number
 const measured = (ds: Dataset) => (ref: string, i: number) => ref.startsWith('g:') || !!ds.columns[i]!.formula || !isIndependent(quantityOf(ds.columns[i]!))
 
 const RULES: { test: RegExp; make: (ds: Dataset, i: number, name: string) => Formula | null }[] = [
+  {
+    // `Concentratie berekend`, `c teruggerekend`: terugrekenen met de standaardreeks.
+    test: /teruggerekend|berekend|back.?calc|calculated|gevonden|found|^c\s*monster|sample conc/i,
+    make: (ds, i, name) => {
+      const xs = ds.columns
+        .filter((c, j) => j !== i && c.kind === 'number' && !c.formula && isIndependent(quantityOf(c)))
+        .map((c) => `c:${c.id}`)
+        .sort((a, b) => xPriority(ds, a) - xPriority(ds, b))
+      const x = xs[0]
+      if (!x) return null
+      // `BSA berekend` noemt de concentratie zelf; dan is het signaal de dichtstbijzijnde meting links.
+      const named = mentioned(ds, i, name)
+      const y = (named !== x ? named : null) ?? nearestLeft(ds, i, (r, j) => measured(ds)(r, j) && r !== x)
+      return y ? { op: 'backCalc', of: y, x, y } : null
+    },
+  },
   {
     test: /^(gem\.?|gemiddeld[e]?|mean|average|avg)(\s|$|[^\p{L}])/iu,
     make: (ds, i, name) => {

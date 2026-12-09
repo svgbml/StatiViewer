@@ -1,4 +1,5 @@
 import { fixed } from '../format'
+import { backCalculate, calibrate } from '../stats/calibration'
 import { describe, resolveRef, rowValues } from '../stats/stats'
 import { type Column, type Dataset, parseNumber } from './dataset'
 import { isIndependent, quantityOf } from './quantity'
@@ -15,6 +16,8 @@ export type Formula =
   | { op: 'percent'; of: string }
   | { op: 'convert'; of: string; from: string; to: string; molarMass?: number }
   | { op: 'u'; of: string }
+  /** Terugrekenen met de standaardreeks: x = concentratie, y = signaal van de standaarden; `of` is het gemeten signaal. */
+  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean }
 
 export type FormulaOp = Formula['op']
 
@@ -181,6 +184,22 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
       const c = over(x, controlRows(ds))
       if (!c || c.v === 0) return none
       return { ...map((v, u) => [(100 * v) / c.v, u === null ? null : Math.abs((100 * u) / c.v)]), decimals: 1 }
+    }
+    case 'backCalc': {
+      const xr = resolveRef(ds, f.x)
+      const yr = resolveRef(ds, f.y)
+      const cal = xr && yr ? calibrate(ds, xr, yr, f.origin ?? false) : null
+      if (!cal) return none
+      // Een monster met herhalingen: m = het aantal herhalingen in die rij.
+      const ofRef = resolveRef(ds, f.of)
+      const m = (i: number) => (ofRef && 'group' in ofRef ? Math.max(1, rowValues(ds, ds.rows[i]!, ofRef.group).length) : 1)
+      return {
+        ...map((v, _u, i) => {
+          const r = backCalculate(cal, v, m(i))
+          return r ? [r.x, r.se] : [null, null]
+        }),
+        decimals: Math.max(decimalsIn(ds, f.x), 2),
+      }
     }
     case 'convert': {
       const k = conversionFactor(f.from, f.to, f.molarMass)

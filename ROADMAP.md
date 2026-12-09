@@ -159,6 +159,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: een Bradford- of spectrofotometriereeks van begin tot eind zonder Excel kan.
 
+**Klaar**: bij een lineaire lijn in de statistiek staat de kaart Standaardreeks met σ, LOD (3,3·σ/a), LOQ (10·σ/a) en het meetbereik. Rijen met een signaal maar zonder concentratie worden teruggerekend met hun standaardfout, en krijgen een waarschuwing buiten het meetbereik of onder de LOQ. Eén knop zet de teruggerekende concentraties in een berekende kolom (ook voorgesteld bij een kolom als `BSA berekend`). Een residuenplot en een kopieerbare zin voor het verslag. Getest tegen SciPy 1.18.1. Keuzes in [ADR 0008](docs/adr/0008-standaardreeks-lod-loq.md).
+
 ### v0.16.0: Groeicurve
 - Exponentiële lijn als standaard, log-as voorgesteld
 - Groeisnelheid en verdubbelingstijd, met de formule erbij

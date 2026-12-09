@@ -5,6 +5,7 @@ import { type Dataset, headerLabel, parseNumber } from '../data/dataset'
 import { fixed, maxDecimals, significant } from '../format'
 import { TREND_TYPES, fitTrend, inverseTrend } from '../stats/fit'
 import { coefficients, trendFormula } from '../stats/formula-view'
+import CalibrationCard from './CalibrationCard.vue'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -189,6 +190,7 @@ async function copyText(key: string, text: string) {
       </template>
       <p v-else class="hint">{{ $t('stats.noFit') }}</p>
     </div>
+    <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" />
   </section>
 </template>
 

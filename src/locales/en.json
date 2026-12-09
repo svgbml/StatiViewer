@@ -398,9 +398,14 @@
       "divide": "Divide",
       "percent": "Percent of control",
       "convert": "Convert unit",
-      "u": "Uncertainty (error propagation)"
+      "u": "Uncertainty (error propagation)",
+      "backCalc": "Back-calculate with the standard curve"
     },
-    "calculated": "Calculated: {what}"
+    "calculated": "Calculated: {what}",
+    "backCalc": "{of} back-calculated to {x} with the standard curve",
+    "curveX": "Concentration of the standards",
+    "curveY": "Signal of the standards",
+    "needCurve": "Choose the concentration and signal of the standards."
   },
   "trend": {
     "type": "Trendline",
@@ -439,5 +444,29 @@
     "r2Log": "R² is calculated on the logarithmic scale, as in Excel.",
     "noRoot": "No solution: this y does not occur on the line.",
     "abc": "Quadratic formula: {roots}. The site picks the solution within the measured range."
+  },
+  "calibration": {
+    "title": "Standard curve",
+    "sy": "σ (standard error of the residuals)",
+    "lod": "LOD (3.3·σ/a)",
+    "loq": "LOQ (10·σ/a)",
+    "range": "Range",
+    "lodNote": "σ is s(y/x) = √(Σ residual² / (n − 2)) and a the slope. Below the LOQ a concentration can be detected but not reliably quantified.",
+    "unknowns": "Unknown samples",
+    "noUnknowns": "Rows with a signal but no concentration are back-calculated here. There are none yet.",
+    "sample": "Sample",
+    "row": "Row {n}",
+    "outside": "Outside the range",
+    "belowLoq": "Below the LOQ",
+    "outsideHint": "A sample outside the range of the standards is not reliable: dilute the sample or extend the standard curve.",
+    "addColumn": "Put the back-calculated concentrations in a new column",
+    "added": "Column added",
+    "columnName": "{name} calculated",
+    "residuals": "Residual plot",
+    "residual": "Residual",
+    "residualHint": "If the residuals lie randomly around zero, a straight line fits. An arc or funnel points to a non-linear relation.",
+    "report": "For your report",
+    "sentence": "The standard curve ({n} standards, {lo} to {hi}) gave {eq} (R² = {r2}). The limit of detection (LOD = 3.3·σ/a) is {lod} and the limit of quantification (LOQ = 10·σ/a) {loq}, with σ = {sy} the standard error of the residuals.",
+    "sentenceOutside": "{k} of the {m} samples fell outside the range of the standard curve."
   }
 }

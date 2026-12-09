@@ -398,9 +398,14 @@
       "divide": "Delen",
       "percent": "Procent van de controle",
       "convert": "Eenheid omrekenen",
-      "u": "Onzekerheid (foutenvoortplanting)"
+      "u": "Onzekerheid (foutenvoortplanting)",
+      "backCalc": "Terugrekenen met de standaardreeks"
     },
-    "calculated": "Berekend: {what}"
+    "calculated": "Berekend: {what}",
+    "backCalc": "{of} teruggerekend naar {x} met de standaardreeks",
+    "curveX": "Concentratie van de standaarden",
+    "curveY": "Signaal van de standaarden",
+    "needCurve": "Kies de concentratie en het signaal van de standaarden."
   },
   "trend": {
     "type": "Trendlijn",
@@ -439,5 +444,29 @@
     "r2Log": "R² is berekend op de logaritmische schaal, net als in Excel.",
     "noRoot": "Geen oplossing: deze y komt niet voor op de lijn.",
     "abc": "Abc-formule: {roots}. De site kiest de oplossing binnen het meetbereik."
+  },
+  "calibration": {
+    "title": "Standaardreeks",
+    "sy": "σ (standaardfout van de residuen)",
+    "lod": "LOD (3,3·σ/a)",
+    "loq": "LOQ (10·σ/a)",
+    "range": "Meetbereik",
+    "lodNote": "σ is s(y/x) = √(Σ residu² / (n − 2)) en a de helling. Onder de LOQ is een concentratie wel aan te tonen, maar niet betrouwbaar te bepalen.",
+    "unknowns": "Onbekende monsters",
+    "noUnknowns": "Rijen met een signaal maar zonder concentratie worden hier teruggerekend. Die zijn er nu niet.",
+    "sample": "Monster",
+    "row": "Rij {n}",
+    "outside": "Buiten het meetbereik",
+    "belowLoq": "Onder de LOQ",
+    "outsideHint": "Een monster buiten het meetbereik van de standaarden is niet betrouwbaar: verdun het monster of breid de standaardreeks uit.",
+    "addColumn": "Zet de teruggerekende concentraties in een nieuwe kolom",
+    "added": "Kolom toegevoegd",
+    "columnName": "{name} berekend",
+    "residuals": "Residuenplot",
+    "residual": "Residu",
+    "residualHint": "Liggen de residuen willekeurig rond nul, dan past een rechte lijn. Een boog of trechter wijst op een niet-lineair verband.",
+    "report": "Voor je verslag",
+    "sentence": "De standaardreeks ({n} standaarden, {lo} tot {hi}) gaf {eq} (R² = {r2}). De detectiegrens (LOD = 3,3·σ/a) is {lod} en de bepalingsgrens (LOQ = 10·σ/a) {loq}, met σ = {sy} de standaardfout van de residuen.",
+    "sentenceOutside": "{k} van de {m} monsters viel buiten het meetbereik van de standaardreeks. | {k} van de {m} monsters vielen buiten het meetbereik van de standaardreeks."
   }
 }
