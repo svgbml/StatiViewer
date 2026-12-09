@@ -11,6 +11,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: jij het ontwerp hebt goedgekeurd. Er is nog geen code.
 
+**Klaar**: ontwerp 2, het gesplitste werkblad, is goedgekeurd. Zie [docs/ONTWERP.md](docs/ONTWERP.md).
+
 ### v0.2.0: Basis
 - Vue 3, TypeScript en Vite opgezet volgens het goedgekeurde ontwerp
 - Een GitHub Actions-workflow bouwt en publiceert de site op GitHub Pages
