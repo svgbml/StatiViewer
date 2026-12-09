@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups } from '../data/dataset'
+
+const props = defineProps<{ dataset: Dataset; index: number }>()
+const emit = defineEmits<{ close: [] }>()
+
+const root = ref<HTMLElement>()
+const col = computed(() => props.dataset.columns[props.index]!)
+const group = computed(() => props.dataset.groups.find((g) => g.id === col.value.group))
+const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
+
+function setGroup(e: Event) {
+  const value = (e.target as HTMLSelectElement).value
+  if (value === '__new') {
+    const g = { id: newId(), name: col.value.name.replace(/\s*\d+$/, '') || col.value.name }
+    props.dataset.groups.push(g)
+    col.value.group = g.id
+  } else col.value.group = value || null
+  if (col.value.group) col.value.kind = 'number'
+  removeEmptyGroups(props.dataset)
+}
+
+function insert(at: number) {
+  insertColumn(props.dataset, at)
+  emit('close')
+}
+function remove() {
+  removeColumn(props.dataset, props.index)
+  emit('close')
+}
+
+function onPointerDown(e: PointerEvent) {
+  const target = e.target as HTMLElement
+  if (root.value?.contains(target) || target.closest('.mn')) return
+  emit('close')
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') emit('close')
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', onPointerDown)
+  document.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onPointerDown)
+  document.removeEventListener('keydown', onKey)
+})
+</script>
+
+<template>
+  <div ref="root" role="dialog" :aria-label="$t('dataset.editColumn', { name: col.name })" class="dialog">
+    <div class="row">
+      <label class="fl">{{ $t('column.name') }}<input v-model="col.name" v-focus class="in" type="text" /></label>
+      <label class="fl unit">{{ $t('column.unit') }}<input v-model="col.unit" class="in" type="text" :placeholder="$t('column.unitNone')" /></label>
+    </div>
+    <div class="fl">
+      {{ $t('column.kind') }}
+      <div role="group" :aria-label="$t('column.kind')" class="seg">
+        <button :aria-pressed="col.kind === 'number'" @click="col.kind = 'number'">{{ $t('column.number') }}</button>
+        <button :aria-pressed="col.kind === 'text'" :disabled="!!col.group" @click="col.kind = 'text'">{{ $t('column.text') }}</button>
+      </div>
+    </div>
+    <label class="fl">
+      {{ $t('column.replicateOf') }}
+      <select class="in" :value="col.group ?? ''" @change="setGroup">
+        <option value="">{{ $t('column.noGroup') }}</option>
+        <option v-for="g in dataset.groups" :key="g.id" :value="g.id">
+          {{ $t('column.groupOption', { name: g.name, n: dataset.columns.filter((c) => c.group === g.id).length }) }}
+        </option>
+        <option value="__new">{{ $t('column.newGroup') }}</option>
+      </select>
+    </label>
+    <label v-if="group" class="fl">{{ $t('column.groupName') }}<input v-model="group.name" class="in" type="text" /></label>
+    <div class="sep" />
+    <div class="menu">
+      <button class="mi" @click="insert(index)">{{ $t('column.insertLeft') }}</button>
+      <button class="mi" @click="insert(index + 1)">{{ $t('column.insertRight') }}</button>
+      <button class="mi danger" :disabled="dataset.columns.length < 2" @click="remove">{{ $t('column.remove') }}</button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.dialog { position: fixed; z-index: 20; width: 320px; display: flex; flex-direction: column; gap: 12px; padding: 14px; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); }
+.row { display: flex; gap: 8px; }
+.row .fl:first-child { flex: 1.4; }
+.row .fl.unit { flex: 1; }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 0; }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; font-size: 14px; font-weight: 400; color: var(--text); background: #FFFFFF; min-width: 0; }
+.in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.seg { display: flex; gap: 2px; padding: 3px; background: #F3F4F6; border-radius: 9px; align-self: flex-start; }
+.seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 13px; font-weight: 400; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
+.seg button:disabled { color: #9CA3AF; }
+.sep { height: 1px; background: #F3F4F6; }
+.menu { display: flex; flex-direction: column; }
+.mi { height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 14px; text-align: left; }
+.mi:hover:not(:disabled) { background: var(--subtle); }
+.mi.danger { color: var(--danger); }
+.mi:disabled { opacity: .4; }
+</style>

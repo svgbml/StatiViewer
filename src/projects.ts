@@ -1,12 +1,14 @@
 import { computed, nextTick, reactive, watch } from 'vue'
 import { get, set } from 'idb-keyval'
+import type { Dataset } from './data/dataset'
 
 export interface Project {
   id: string
   name: string
   createdAt: number
   updatedAt: number
-  datasets: unknown[]
+  datasets: Dataset[]
+  currentDatasetId?: string | null
 }
 
 interface Saved {

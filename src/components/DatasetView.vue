@@ -1,0 +1,229 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { type Dataset, columnValues, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
+import { download, fileName } from '../data/download'
+import ColumnDialog from './ColumnDialog.vue'
+
+const props = defineProps<{ dataset: Dataset }>()
+const emit = defineEmits<{ rename: []; remove: [] }>()
+
+const table = ref<HTMLTableElement>()
+const confirming = ref(false)
+const editing = ref<{ index: number; top: number; left: number } | null>(null)
+
+const ds = computed(() => props.dataset)
+const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number' ? columnValues(ds.value, i) : null)))
+
+/** Naast elkaar staande kolommen van dezelfde groep krijgen samen één kop. */
+const segments = computed(() => {
+  const out: { group: string | null; span: number }[] = []
+  for (const c of ds.value.columns) {
+    const last = out[out.length - 1]
+    if (last && c.group && last.group === c.group) last.span++
+    else out.push({ group: c.group, span: 1 })
+  }
+  return out
+})
+const groupName = (id: string | null) => ds.value.groups.find((g) => g.id === id)?.name ?? ''
+const groupSize = (id: string | null) => ds.value.columns.filter((c) => c.group === id).length
+
+function focusCell(r: number, c: number) {
+  const el = table.value?.querySelector<HTMLInputElement>(`[data-r="${r}"][data-c="${c}"]`)
+  el?.focus()
+  return el
+}
+
+function onKey(e: KeyboardEvent, r: number, c: number) {
+  if (e.key === 'Enter' || e.key === 'ArrowDown') {
+    e.preventDefault()
+    focusCell(r + 1, c)
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    focusCell(r - 1, c)
+  }
+}
+
+function onPaste(e: ClipboardEvent, r: number, c: number) {
+  const text = e.clipboardData?.getData('text/plain') ?? ''
+  if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return
+  e.preventDefault()
+  pasteBlock(ds.value, r, c, parseTable(text))
+}
+
+async function addRow(e: Event, c: number) {
+  const value = (e.target as HTMLInputElement).value
+  ;(e.target as HTMLInputElement).value = ''
+  const row = Array<string>(ds.value.columns.length).fill('')
+  row[c] = value
+  ds.value.rows.push(row)
+  await nextTick()
+  const el = focusCell(ds.value.rows.length - 1, c)
+  el?.setSelectionRange(value.length, value.length)
+}
+
+function removeRow(r: number) {
+  ds.value.rows.splice(r, 1)
+}
+
+function openColumn(index: number, e: MouseEvent) {
+  const th = (e.currentTarget as HTMLElement).closest('th')!.getBoundingClientRect()
+  editing.value = editing.value?.index === index ? null : { index, top: th.bottom + 4, left: Math.min(th.left, window.innerWidth - 340) }
+}
+
+async function exportExcel() {
+  const { writeWorkbook } = await import('../data/excel')
+  download(writeWorkbook(ds.value), fileName(ds.value.name, 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+}
+function exportCsv() {
+  download(toCsv(ds.value), fileName(ds.value.name, 'csv'), 'text/csv;charset=utf-8')
+}
+</script>
+
+<template>
+  <section class="data" :aria-label="dataset.name">
+    <div class="toolbar">
+      <span class="label">{{ $t('dataset.export') }}</span>
+      <button class="btn" @click="exportCsv">{{ $t('dataset.csv') }}</button>
+      <button class="btn" @click="exportExcel">{{ $t('dataset.excel') }}</button>
+      <span class="spacer" />
+      <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
+      <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
+    </div>
+    <div v-if="confirming" class="confirm" role="alert">
+      <span>{{ $t('dataset.confirmRemove', { name: dataset.name }) }}</span>
+      <button class="btn" @click="confirming = false">{{ $t('dataset.cancel') }}</button>
+      <button class="btn danger" @click="emit('remove')">{{ $t('dataset.confirm') }}</button>
+    </div>
+
+    <div class="scroll">
+      <table ref="table" class="g">
+        <thead>
+          <tr v-if="dataset.groups.length" class="groups">
+            <th class="rn" />
+            <th v-for="(s, i) in segments" :key="i" :colspan="s.span">
+              <div v-if="s.group" class="group">
+                <span class="bracket" />{{ $t('dataset.replicates', { name: groupName(s.group), n: groupSize(s.group) }) }}<span class="bracket" />
+              </div>
+            </th>
+          </tr>
+          <tr>
+            <th class="rn" />
+            <th v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number' }">
+              <div class="hd">
+                <span class="hd-name">{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
+                <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c" @click="openColumn(c, $event)">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                </button>
+              </div>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, r) in dataset.rows" :key="r">
+            <td class="rn">
+              <span class="rn-n">{{ r + 1 }}</span>
+              <button class="rn-x" :aria-label="$t('dataset.removeRow', { row: r + 1 })" tabindex="-1" @click="removeRow(r)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+            </td>
+            <td v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number', bad: isInvalid(col, row[c] ?? '') }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
+              <input
+                v-model="row[c]"
+                :data-r="r"
+                :data-c="c"
+                :aria-label="$t('dataset.cell', { row: r + 1, column: col.name })"
+                spellcheck="false"
+                @keydown="onKey($event, r, c)"
+                @paste="onPaste($event, r, c)"
+              />
+            </td>
+          </tr>
+          <tr class="ghost">
+            <td class="rn">+</td>
+            <td v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number' }">
+              <input
+                :data-r="dataset.rows.length"
+                :data-c="c"
+                :aria-label="$t('dataset.cell', { row: dataset.rows.length + 1, column: col.name })"
+                spellcheck="false"
+                @input="addRow($event, c)"
+                @keydown="onKey($event, dataset.rows.length, c)"
+                @paste="onPaste($event, dataset.rows.length, c)"
+              />
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <th class="rn">{{ $t('dataset.n') }}</th>
+            <td v-for="(col, c) in dataset.columns" :key="col.id" class="num">
+              <template v-if="stats[c]">
+                <span :title="$t('dataset.nTitle', stats[c]!.n)">{{ stats[c]!.n }}</span>
+                <span v-if="stats[c]!.invalid" class="skipped"> · {{ $t('dataset.skipped', { n: stats[c]!.invalid }) }}</span>
+              </template>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="hint">{{ $t('dataset.newRowHint') }}</p>
+
+    <ColumnDialog
+      v-if="editing && dataset.columns[editing.index]"
+      :key="dataset.columns[editing.index]!.id"
+      :dataset="dataset"
+      :index="editing.index"
+      :style="{ top: editing.top + 'px', left: editing.left + 'px' }"
+      @close="editing = null"
+    />
+  </section>
+</template>
+
+<style scoped>
+.data { flex: 3 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; box-sizing: border-box; border-right: 1px solid var(--border); }
+.toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.label { font-size: 13px; color: var(--muted); margin-right: 2px; }
+.spacer { flex: 1; }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
+.btn:hover { background: var(--subtle); }
+.btn.quiet { border-color: transparent; background: none; color: var(--text-2); }
+.btn.quiet:hover { background: var(--subtle); }
+.btn.danger { border: 0; background: var(--danger); color: #FFFFFF; font-weight: 600; }
+.confirm { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--danger-light); color: #7F1D1D; font-size: 13px; }
+.confirm span { flex: 1; }
+.scroll { overflow: auto; max-height: calc(100vh - 230px); border: 1px solid var(--border); border-radius: 8px; }
+.g { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 100%; }
+.g th, .g td { border: 1px solid var(--border); padding: 0; height: 34px; text-align: left; }
+.g tr > :first-child { border-left: 0; }
+.g tr > :last-child { border-right: 0; }
+.g thead tr:first-child th { border-top: 0; }
+.g tfoot tr th, .g tfoot tr td { border-bottom: 0; }
+.g thead th { background: var(--subtle); font-weight: 600; position: sticky; top: 0; z-index: 1; }
+.g thead tr.groups + tr th { top: 30px; }
+.groups th { height: 30px; font-weight: 500; }
+.group { display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 12px; color: var(--accent-dark); white-space: nowrap; }
+.bracket { flex: 1; height: 6px; border-top: 1.5px solid var(--accent); min-width: 8px; }
+.bracket:first-child { border-left: 1.5px solid var(--accent); }
+.bracket:last-child { border-right: 1.5px solid var(--accent); }
+.hd { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 10px; min-width: 96px; }
+.hd-name { flex: 1; white-space: nowrap; }
+.num .hd-name { text-align: right; }
+.unit { font-weight: 400; color: var(--muted); }
+.mn { width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.mn:hover, .mn[aria-expanded="true"] { background: var(--border); color: var(--text); }
+.rn { width: 40px; min-width: 40px; background: var(--subtle); color: var(--muted); font-size: 12px; font-weight: 400; text-align: center !important; position: relative; }
+.rn-x { display: none; position: absolute; inset: 4px 6px; border: 0; border-radius: 6px; background: var(--danger-light); color: var(--danger); align-items: center; justify-content: center; }
+tr:hover .rn-x { display: flex; }
+tr:hover .rn-n { visibility: hidden; }
+td input { width: 100%; height: 33px; min-width: 80px; box-sizing: border-box; border: 0; background: transparent; padding: 0 10px; font: inherit; font-variant-numeric: tabular-nums; }
+td.num input { text-align: right; }
+td input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); background: #FFFFFF; }
+td.bad { background: #FFF7ED; }
+td.bad input { color: #9A3412; text-decoration: underline wavy #FDBA74; }
+.ghost td { background: #FCFCFD; }
+.ghost .rn { font-size: 14px; }
+tfoot th, tfoot td { background: var(--subtle); color: var(--muted); font-size: 12px; position: sticky; bottom: 0; }
+tfoot td { padding: 0 10px !important; text-align: right !important; white-space: nowrap; }
+.skipped { margin-left: 6px; color: #9A3412; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+</style>

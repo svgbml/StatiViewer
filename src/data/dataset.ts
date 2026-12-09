@@ -1,0 +1,207 @@
+export interface Column {
+  id: string
+  name: string
+  unit: string
+  kind: 'number' | 'text'
+  /** Id van de groep herhalingen waar deze kolom bij hoort. */
+  group: string | null
+}
+
+export interface Group {
+  id: string
+  name: string
+}
+
+/** Cellen staan als tekst, precies zoals de gebruiker ze invoerde. */
+export interface Dataset {
+  id: string
+  name: string
+  columns: Column[]
+  groups: Group[]
+  rows: string[][]
+}
+
+const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
+
+/** Leest een getal met decimale komma of punt. Geeft null als de cel geen getal is. */
+export function parseNumber(text: string): number | null {
+  let s = text.trim().replace(/[\s  ]/g, '').replace(/−/g, '-')
+  if (!s) return null
+  const comma = s.lastIndexOf(',')
+  const dot = s.lastIndexOf('.')
+  if (comma >= 0 && dot >= 0) {
+    // Het laatste teken is het decimaalteken, het andere scheidt duizendtallen.
+    s = comma > dot ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+  } else if (comma >= 0) {
+    if (s.indexOf(',') !== comma) return null
+    s = s.replace(',', '.')
+  }
+  return NUMBER.test(s) ? Number(s) : null
+}
+
+/** Splitst `Concentratie (mg/L)` in naam en eenheid. */
+export function splitHeader(text: string): { name: string; unit: string } {
+  const m = text.trim().match(/^(.*?)\s*\(([^()]*)\)$/)
+  if (m && m[1]) return { name: m[1], unit: m[2]!.trim() }
+  return { name: text.trim(), unit: '' }
+}
+
+export function headerLabel(col: { name: string; unit: string }) {
+  return col.unit ? `${col.name} (${col.unit})` : col.name
+}
+
+/** Leest geplakte cellen (tabs) of een CSV-bestand (puntkomma of komma). */
+export function parseTable(text: string): string[][] {
+  text = text.replace(/^/, '')
+  const firstLine = text.split(/\r?\n/, 1)[0] ?? ''
+  const sep = text.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
+
+  const rows: string[][] = []
+  let row: string[] = []
+  let cell = ''
+  let quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"'
+        i++
+      } else if (ch === '"') quoted = false
+      else cell += ch
+    } else if (ch === '"' && cell === '') quoted = true
+    else if (ch === sep) {
+      row.push(cell)
+      cell = ''
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++
+      row.push(cell)
+      rows.push(row)
+      row = []
+      cell = ''
+    } else cell += ch
+  }
+  if (cell !== '' || row.length) {
+    row.push(cell)
+    rows.push(row)
+  }
+  return tidy(rows)
+}
+
+/** Maakt rijen even lang en haalt lege rijen en kolommen aan het eind weg. */
+export function tidy(rows: string[][]): string[][] {
+  const filled = (r: string[]) => r.some((c) => c.trim() !== '')
+  let end = rows.length
+  while (end > 0 && !filled(rows[end - 1]!)) end--
+  const kept = rows.slice(0, end)
+  let width = 0
+  for (const r of kept) r.forEach((c, i) => c.trim() !== '' && (width = Math.max(width, i + 1)))
+  return kept.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''))
+}
+
+export function newId() {
+  return crypto.randomUUID()
+}
+
+export function newColumn(name: string, unit = '', kind: Column['kind'] = 'number'): Column {
+  return { id: newId(), name, unit, kind, group: null }
+}
+
+function detectKind(cells: string[]): Column['kind'] {
+  const filled = cells.filter((c) => c.trim() !== '')
+  const numbers = filled.filter((c) => parseNumber(c) !== null).length
+  return filled.length === 0 || numbers * 2 >= filled.length ? 'number' : 'text'
+}
+
+/** Stelt groepen herhalingen voor: naast elkaar staande kolommen als `Meting 1`, `Meting 2`. */
+function suggestGroups(columns: Column[]): Group[] {
+  const groups: Group[] = []
+  const base = (c: Column) => (c.kind === 'number' ? c.name.match(/^(.*\S)\s*\d+$/)?.[1] : undefined)
+  let i = 0
+  while (i < columns.length) {
+    const b = base(columns[i]!)
+    let j = i + 1
+    while (b && j < columns.length && base(columns[j]!) === b && columns[j]!.unit === columns[i]!.unit) j++
+    if (b && j - i >= 2) {
+      const group = { id: newId(), name: b }
+      groups.push(group)
+      for (let k = i; k < j; k++) columns[k]!.group = group.id
+    }
+    i = j
+  }
+  return groups
+}
+
+export function datasetFromRows(name: string, rows: string[][], headerRow: boolean): Dataset {
+  rows = tidy(rows)
+  const width = rows[0]?.length ?? 0
+  const body = headerRow ? rows.slice(1) : rows
+  const columns = Array.from({ length: width }, (_, i) => {
+    const head = headerRow ? splitHeader(rows[0]![i]!) : { name: '', unit: '' }
+    return newColumn(head.name || `Kolom ${i + 1}`, head.unit, detectKind(body.map((r) => r[i]!)))
+  })
+  return { id: newId(), name, columns, groups: suggestGroups(columns), rows: body }
+}
+
+export function emptyDataset(name: string, columns = 3, rows = 5): Dataset {
+  return {
+    id: newId(),
+    name,
+    columns: Array.from({ length: columns }, (_, i) => newColumn(`Kolom ${i + 1}`)),
+    groups: [],
+    rows: Array.from({ length: rows }, () => Array<string>(columns).fill('')),
+  }
+}
+
+/** De getallen in een kolom. Lege cellen en tekst tellen niet mee. */
+export function columnValues(ds: Dataset, index: number) {
+  const values: number[] = []
+  let invalid = 0
+  let empty = 0
+  for (const row of ds.rows) {
+    const cell = row[index] ?? ''
+    if (cell.trim() === '') empty++
+    else {
+      const v = parseNumber(cell)
+      if (v === null) invalid++
+      else values.push(v)
+    }
+  }
+  return { values, n: values.length, invalid, empty }
+}
+
+export function isInvalid(col: Column, cell: string) {
+  return col.kind === 'number' && cell.trim() !== '' && parseNumber(cell) === null
+}
+
+function csvCell(text: string) {
+  return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+/** CSV met puntkomma en BOM, zodat Nederlandse Excel hem goed opent. */
+export function toCsv(ds: Dataset) {
+  const lines = [ds.columns.map(headerLabel), ...ds.rows].map((r) => r.map(csvCell).join(';'))
+  return '' + lines.map((l) => l + '\r\n').join('')
+}
+
+export function insertColumn(ds: Dataset, index: number) {
+  ds.columns.splice(index, 0, newColumn(`Kolom ${ds.columns.length + 1}`))
+  for (const r of ds.rows) r.splice(index, 0, '')
+}
+
+export function removeColumn(ds: Dataset, index: number) {
+  ds.columns.splice(index, 1)
+  for (const r of ds.rows) r.splice(index, 1)
+  removeEmptyGroups(ds)
+}
+
+export function removeEmptyGroups(ds: Dataset) {
+  ds.groups = ds.groups.filter((g) => ds.columns.some((c) => c.group === g.id))
+}
+
+/** Plakt een blok cellen vanaf (row, col) en vult de dataset aan waar nodig. */
+export function pasteBlock(ds: Dataset, row: number, col: number, block: string[][]) {
+  const width = Math.max(...block.map((r) => r.length))
+  while (ds.columns.length < col + width) insertColumn(ds, ds.columns.length)
+  while (ds.rows.length < row + block.length) ds.rows.push(Array<string>(ds.columns.length).fill(''))
+  block.forEach((r, i) => r.forEach((cell, j) => (ds.rows[row + i]![col + j] = cell)))
+}

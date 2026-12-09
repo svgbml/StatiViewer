@@ -36,6 +36,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: de tests voor de datasetinvoer slagen en je een echte dataset uit Excel kunt plakken, aanpassen en weer exporteren.
 
+**Klaar**: plakken, CSV, Excel met tabbladkeuze en zelf typen werken. Genummerde kolommen als `Meting 1`, `Meting 2` worden voorgesteld als herhalingen. Plakken in een cel vult de tabel aan zoals in Excel.
+
 ### v0.4.0: Statistiek
 - Gemiddelde, SD, mediaan, minimum, maximum en n, per kolom en per groep herhalingen
 - Lineaire regressie met vergelijking en R²
