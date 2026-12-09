@@ -257,6 +257,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: je een dataset zonder muis kunt invoeren en bewerken.
 
+**Klaar**: een blok cellen kiezen met Shift, slepen of Shift+klik, en kopiëren, knippen, plakken en wissen. Vulgreepje en Ctrl+D trekken getallenreeksen (ook verdunningen) en genummerde tekst door. Zoeken en vervangen (Ctrl+F, Ctrl+H). Rijen en kolommen verbergen (tellen wel mee), kolommen verslepen of met Alt+Shift+pijl verplaatsen. Opmerking (Shift+F2) en kleur per cel, die meeschuiven bij sorteren en verwijderen. Pijltjes naar links en rechts, rij invoegen en verwijderen met het toetsenbord, en een overzicht van alle sneltoetsen (F1). Zie ADR 0016.
+
 ### v0.25.0: Datasets combineren en ordenen
 - Dataset dupliceren (6) en datasets samenvoegen, onder of naast elkaar (7)
 - Breed naar lang en terug (8)

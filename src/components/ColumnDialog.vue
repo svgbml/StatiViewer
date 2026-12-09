@@ -49,7 +49,16 @@ function sort(direction: 1 | -1) {
   emit('close')
 }
 function remove() {
+  // Opmerkingen bij deze kolom gaan mee weg.
+  const id = `:${col.value.id}`
   removeColumn(props.dataset, props.index)
+  if (props.dataset.cells) props.dataset.cells = Object.fromEntries(Object.entries(props.dataset.cells).filter(([k]) => !k.endsWith(id)))
+  emit('close')
+}
+/** Verbergen; minstens één kolom blijft zichtbaar. */
+const canHide = computed(() => props.dataset.columns.filter((c) => !c.hidden).length > 1)
+function hide() {
+  props.dataset.columns[props.index]!.hidden = true
   emit('close')
 }
 
@@ -118,6 +127,7 @@ onBeforeUnmount(() => {
       <div class="sep" />
       <button class="mi" @click="insert(index)">{{ $t('column.insertLeft') }}</button>
       <button class="mi" @click="insert(index + 1)">{{ $t('column.insertRight') }}</button>
+      <button class="mi" :disabled="!canHide" @click="hide">{{ $t('grid.hideColumn') }}</button>
       <button class="mi danger" :disabled="dataset.columns.length < 2" @click="remove">{{ $t('column.remove') }}</button>
     </div>
   </div>

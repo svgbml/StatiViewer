@@ -14,6 +14,8 @@ export interface Column {
   quantity?: Quantity
   /** Berekende kolom: de cellen worden uit andere kolommen berekend en zijn niet zelf te typen. */
   formula?: Formula
+  /** Verborgen in de tabel; telt gewoon mee in de berekeningen (ADR 0016). */
+  hidden?: boolean
 }
 
 export interface Group {
@@ -36,6 +38,10 @@ export interface Dataset {
   currentOutput?: string
   /** Eigen notities bij deze dataset (werkwijze, bijzonderheden). */
   notes?: string
+  /** Opmerking en kleur per cel, met als sleutel `rij:kolom-id` (zie grid.ts). */
+  cells?: Record<string, { note?: string; color?: 'yellow' | 'green' | 'red' | 'blue' }>
+  /** Verborgen rijen (indexen); ze tellen gewoon mee in de berekeningen. */
+  hiddenRows?: number[]
 }
 
 /**
@@ -243,13 +249,17 @@ export function sortRows(ds: Dataset, index: number, direction: 1 | -1) {
     const cell = cellText(row[index] ?? '').trim()
     return col.kind === 'number' ? parseNumber(cell) : cell || null
   }
-  const keyed = ds.rows.map((row) => ({ row, k: key(row) }))
+  const keyed = ds.rows.map((row, i) => ({ row, i, k: key(row) }))
   keyed.sort((a, b) => {
     if (a.k === null || b.k === null) return a.k === null ? (b.k === null ? 0 : 1) : -1
     const d = typeof a.k === 'number' ? a.k - (b.k as number) : String(a.k).localeCompare(String(b.k), undefined, { numeric: true })
     return d * direction
   })
   ds.rows = keyed.map((x) => x.row)
+  // Opmerkingen, kleuren en verborgen rijen gaan mee met hun rij.
+  const to = new Map(keyed.map((x, j) => [x.i, j]))
+  if (ds.cells) ds.cells = Object.fromEntries(Object.entries(ds.cells).map(([k, v]) => [`${to.get(Number(k.slice(0, k.indexOf(':'))))}${k.slice(k.indexOf(':'))}`, v]))
+  if (ds.hiddenRows) ds.hiddenRows = ds.hiddenRows.map((r) => to.get(r)!).sort((a, b) => a - b)
 }
 
 export function insertColumn(ds: Dataset, index: number, columnWord = 'Kolom') {
@@ -297,4 +307,6 @@ export function transposeDataset(ds: Dataset, columnWord = 'Kolom') {
   ds.groups = next.groups
   ds.rows = next.rows
   delete ds.regression
+  delete ds.cells
+  delete ds.hiddenRows
 }

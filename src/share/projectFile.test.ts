@@ -58,6 +58,21 @@ describe('projectbestand', () => {
     expect(d.columns[1]!.group).toBeNull()
   })
 
+  it('houdt van opmerkingen, kleuren en verborgen rijen alleen wat klopt (v0.24.0)', () => {
+    const raw = JSON.parse(serializeProject(project))
+    const d0 = raw.project.datasets[0]
+    const col = d0.columns[0].id
+    d0.cells = { [`0:${col}`]: { note: 'x'.repeat(3000), color: 'red' }, [`1:${col}`]: { color: 'url(javascript:alert(1))' }, [`99:${col}`]: { note: 'weg' }, 'a:b': { note: 'weg' } }
+    d0.hiddenRows = [0, 0, -1, 'x', 99]
+    d0.columns[1].hidden = 'ja'
+    const d = parseProject(JSON.stringify(raw)).datasets[0]!
+    expect(Object.keys(d.cells!)).toEqual([`0:${col}`])
+    expect(d.cells![`0:${col}`]!.note).toHaveLength(2000)
+    expect(d.cells![`0:${col}`]!.color).toBe('red')
+    expect(d.hiddenRows).toEqual([0])
+    expect(d.columns[1]!.hidden).toBeUndefined()
+  })
+
   it('haalt __proto__-sleutels weg', () => {
     const text = serializeProject(project).replace('"name":"Proef"', '"name":"Proef","__proto__":{"polluted":true}')
     const back = parseProject(text) as unknown as Record<string, unknown>

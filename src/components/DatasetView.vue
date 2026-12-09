@@ -12,6 +12,8 @@ import { nextInSeries } from '../data/quantity'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
+import ShortcutsDialog from './ShortcutsDialog.vue'
+import { CELL_COLORS, type CellColor, type Range, cellMeta, clearRange, fillDown, findCells, insertRow, moveColumn, normalize, rangeText, removeRows, replaceCells, setCellMeta, setRowsHidden } from '../data/grid'
 
 const props = defineProps<{ dataset: Dataset }>()
 const emit = defineEmits<{ rename: []; remove: [] }>()
@@ -32,10 +34,15 @@ watch(
 
 const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number' ? columnValues(ds.value, i) : null)))
 
-/** Na de laatste kolom van elke groep komen Gem. en SD, als die aan staan. */
+/** Zichtbare kolommen (verborgen kolommen tellen mee in de berekeningen, maar staan niet in de tabel). */
+const visible = computed(() => ds.value.columns.flatMap((col, c) => (col.hidden ? [] : [{ col, c }])))
+const hiddenRowSet = computed(() => new Set(ds.value.hiddenRows ?? []))
+const hiddenColumns = computed(() => ds.value.columns.filter((c) => c.hidden).length)
+
+/** Na de laatste zichtbare kolom van elke groep komen Gem. en SD, als die aan staan. */
 const calcAfter = computed(() =>
   ds.value.columns.map((c, i) =>
-    ds.value.showStats && c.group && !ds.value.columns.slice(i + 1).some((d) => d.group === c.group) ? c.group : null,
+    ds.value.showStats && !c.hidden && c.group && !ds.value.columns.slice(i + 1).some((d) => d.group === c.group && !d.hidden) ? c.group : null,
   ),
 )
 const groupRows = computed(() => {
@@ -51,12 +58,12 @@ const groupRows = computed(() => {
 /** Naast elkaar staande kolommen van dezelfde groep krijgen samen één kop. */
 const segments = computed(() => {
   const out: { group: string | null; span: number; calc: boolean }[] = []
-  ds.value.columns.forEach((c, i) => {
+  for (const { col: c, c: i } of visible.value) {
     const last = out[out.length - 1]
     if (last && c.group && last.group === c.group) last.span++
     else out.push({ group: c.group, span: 1, calc: false })
     if (calcAfter.value[i]) out[out.length - 1]!.calc = true
-  })
+  }
   return out
 })
 const groupName = (id: string | null) => ds.value.groups.find((g) => g.id === id)?.name ?? ''
@@ -108,18 +115,273 @@ watch(cellRequest, async (req) => {
   el?.select()
 })
 
+// ---- Een blok cellen kiezen, kopiëren, wissen en doortrekken (v0.24.0, ADR 0016) ----
+const anchorCell = ref<{ r: number; c: number } | null>(null)
+const range = ref<Range | null>(null)
+/** Een blok van meer dan één cel. */
+const block = computed(() => (range.value && (range.value.r0 !== range.value.r1 || range.value.c0 !== range.value.c1) ? range.value : null))
+const inRange = (r: number, c: number) => !!block.value && r >= block.value.r0 && r <= block.value.r1 && c >= block.value.c0 && c <= block.value.c1
+/** Het vulgreepje staat rechtsonder in het blok, of in de gekozen cel. */
+const handleAt = computed(() => (range.value ? { r: range.value.r1, c: range.value.c1 } : focused.value))
+
+function select(r: number, c: number, extend: boolean) {
+  if (!extend || !anchorCell.value) anchorCell.value = { r, c }
+  range.value = normalize(anchorCell.value, { r, c })
+}
+function onCellDown(e: MouseEvent, r: number, c: number) {
+  if (e.button !== 0) return
+  if (e.shiftKey && anchorCell.value) {
+    e.preventDefault()
+    select(r, c, true)
+    focusCell(r, c)
+  } else select(r, c, false)
+}
+function onCellEnter(e: MouseEvent, r: number, c: number) {
+  if (filling.value) {
+    filling.value.to = Math.max(filling.value.from, r)
+    return
+  }
+  if (e.buttons === 1 && anchorCell.value) select(r, c, true)
+}
+
+/** Volgende zichtbare rij in een richting. */
+function nextRow(r: number, d: number) {
+  let n = r + d
+  while (n >= 0 && n < ds.value.rows.length && hiddenRowSet.value.has(n)) n += d
+  return n
+}
+function nextCol(c: number, d: number) {
+  let n = c + d
+  while (n >= 0 && n < ds.value.columns.length && ds.value.columns[n]!.hidden) n += d
+  return n
+}
+
 function onKey(e: KeyboardEvent, r: number, c: number) {
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') {
+  const ctrl = e.ctrlKey || e.metaKey
+  const input = e.target as HTMLInputElement
+  const key = e.key.toLowerCase()
+  const move = (nr: number, nc: number, extend = false) => {
+    e.preventDefault()
+    if (nr < 0 || nc < 0 || nc >= ds.value.columns.length) return
+    select(nr, nc, extend)
+    focusCell(nr, nc)
+  }
+  if (ctrl && e.shiftKey && key === 'e') {
     e.preventDefault()
     toggleExcluded()
+  } else if (e.altKey && e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault()
+    const to = c + (e.key === 'ArrowLeft' ? -1 : 1)
+    if (to < 0 || to >= ds.value.columns.length) return
+    moveColumn(ds.value, c, to)
+    nextTick(() => move(r, to))
+  } else if (e.shiftKey && !ctrl && e.key.startsWith('Arrow')) {
+    const f = range.value && anchorCell.value ? { r: anchorCell.value.r === range.value.r0 ? range.value.r1 : range.value.r0, c: anchorCell.value.c === range.value.c0 ? range.value.c1 : range.value.c0 } : { r, c }
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]!
+    if (!anchorCell.value) anchorCell.value = { r, c }
+    const nr = d[0] ? nextRow(f.r, d[0]) : f.r
+    const nc = d[1] ? nextCol(f.c, d[1]) : f.c
+    e.preventDefault()
+    if (nr < 0 || nr >= ds.value.rows.length || nc < 0 || nc >= ds.value.columns.length) return
+    range.value = normalize(anchorCell.value, { r: nr, c: nc })
   } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-    e.preventDefault()
-    focusCell(r + 1, c)
+    move(nextRow(r, 1), c)
   } else if (e.key === 'ArrowUp') {
+    move(nextRow(r, -1), c)
+  } else if (e.key === 'ArrowLeft' && input.selectionStart === 0 && input.selectionEnd === 0) {
+    move(r, nextCol(c, -1))
+  } else if (e.key === 'ArrowRight' && input.selectionStart === input.value.length && input.selectionEnd === input.value.length) {
+    move(r, nextCol(c, 1))
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && block.value) {
     e.preventDefault()
-    focusCell(r - 1, c)
+    clearRange(ds.value, block.value)
+  } else if (e.key === 'Escape' && block.value) {
+    range.value = null
+  } else if (ctrl && key === 'd') {
+    e.preventDefault()
+    fillBlock()
+  } else if (ctrl && (key === 'f' || key === 'h')) {
+    e.preventDefault()
+    openFind(key === 'h')
+  } else if (e.shiftKey && e.key === 'F2') {
+    e.preventDefault()
+    openNote(r, c)
+  } else if (ctrl && !e.shiftKey && e.key === '9') {
+    e.preventDefault()
+    hideRows()
+  } else if (ctrl && !e.shiftKey && e.key === '0') {
+    e.preventDefault()
+    hideColumns()
+  } else if (ctrl && e.shiftKey && (e.key === '9' || e.key === '(' || e.key === '0' || e.key === ')')) {
+    e.preventDefault()
+    showAll()
+  } else if (ctrl && (e.key === '+' || e.key === '=') && e.shiftKey) {
+    e.preventDefault()
+    insertRow(ds.value, r)
+    nextTick(() => focusCell(r, c))
+  } else if (ctrl && e.key === '-') {
+    e.preventDefault()
+    const rows = block.value ? Array.from({ length: block.value.r1 - block.value.r0 + 1 }, (_, i) => block.value!.r0 + i) : [r]
+    removeRows(ds.value, rows)
+    range.value = null
+    nextTick(() => focusCell(Math.min(r, ds.value.rows.length - 1), c))
+  } else if (e.key === 'F1' || (ctrl && e.key === '/')) {
+    e.preventDefault()
+    shortcutsOpen.value = true
   }
 }
+
+/** Ctrl+D: de gevulde cellen bovenin het blok bepalen de reeks, de rest van het blok wordt gevuld. */
+function fillBlock() {
+  const g = block.value
+  if (!g || g.r1 === g.r0) return
+  for (let c = g.c0; c <= g.c1; c++) {
+    if (ds.value.columns[c]?.hidden) continue
+    const rows = Array.from({ length: g.r1 - g.r0 + 1 }, (_, i) => g.r0 + i).filter((r) => !hiddenRowSet.value.has(r))
+    let k = 0
+    while (k < rows.length && cellText(ds.value.rows[rows[k]!]?.[c] ?? '').trim()) k++
+    if (k === 0 || k === rows.length) continue
+    fillDown(ds.value, c, rows.slice(0, k), rows.slice(k))
+  }
+}
+
+// Het vulgreepje: slepen naar beneden trekt elke kolom van het blok door.
+const filling = ref<{ from: number; to: number } | null>(null)
+function startFill(e: PointerEvent) {
+  const g = range.value ?? (focused.value ? normalize(focused.value, focused.value) : null)
+  if (!g) return
+  e.preventDefault()
+  range.value = g
+  filling.value = { from: g.r1, to: g.r1 }
+  const onMove = (ev: PointerEvent) => {
+    const td = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest('td')
+    const input = td?.querySelector<HTMLInputElement>('input[data-r]')
+    if (input && filling.value) filling.value.to = Math.max(filling.value.from, Number(input.dataset.r))
+  }
+  const onUp = () => {
+    document.removeEventListener('pointermove', onMove)
+    document.removeEventListener('pointerup', onUp)
+    const f = filling.value
+    filling.value = null
+    if (!f || f.to <= f.from) return
+    const rows = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i).filter((r) => !hiddenRowSet.value.has(r))
+    for (let c = g.c0; c <= g.c1; c++) if (!ds.value.columns[c]?.hidden) fillDown(ds.value, c, rows(g.r0, g.r1), rows(g.r1 + 1, f.to))
+    range.value = { ...g, r1: f.to }
+  }
+  document.addEventListener('pointermove', onMove)
+  document.addEventListener('pointerup', onUp)
+}
+const inFill = (r: number, c: number) => !!filling.value && !!range.value && r > filling.value.from && r <= filling.value.to && c >= range.value.c0 && c <= range.value.c1
+
+function onCopy(e: ClipboardEvent, cut = false) {
+  if (!block.value) return
+  e.preventDefault()
+  e.clipboardData?.setData('text/plain', rangeText(ds.value, block.value))
+  if (cut) clearRange(ds.value, block.value)
+}
+
+// ---- Verbergen ----
+function selectedRows() {
+  const g = range.value ?? (focused.value ? normalize(focused.value, focused.value) : null)
+  return g ? Array.from({ length: g.r1 - g.r0 + 1 }, (_, i) => g.r0 + i).filter((r) => r < ds.value.rows.length) : []
+}
+function hideRows() {
+  const rows = selectedRows()
+  if (!rows.length) return
+  setRowsHidden(ds.value, rows, true)
+  range.value = null
+}
+function hideColumns() {
+  const g = range.value ?? (focused.value ? normalize(focused.value, focused.value) : null)
+  if (!g) return
+  // Minstens één kolom blijft zichtbaar.
+  for (let c = g.c0; c <= g.c1 && visible.value.length > 1; c++) ds.value.columns[c]!.hidden = true
+  range.value = null
+}
+function showAll() {
+  delete ds.value.hiddenRows
+  for (const c of ds.value.columns) delete c.hidden
+}
+
+// ---- Kolommen verslepen ----
+const dragFrom = ref<number | null>(null)
+const dragOver = ref<number | null>(null)
+function onDragStart(e: DragEvent, c: number) {
+  dragFrom.value = c
+  e.dataTransfer?.setData('text/plain', ds.value.columns[c]!.name)
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function onDrop(c: number) {
+  if (dragFrom.value !== null) moveColumn(ds.value, dragFrom.value, c)
+  dragFrom.value = dragOver.value = null
+  selected.value = []
+}
+
+// ---- Opmerking en kleur per cel ----
+const note = ref<{ r: number; c: number; text: string } | null>(null)
+function openNote(r: number, c: number) {
+  const col = ds.value.columns[c]
+  if (!col || r >= ds.value.rows.length) return
+  note.value = { r, c, text: cellMeta(ds.value, r, col.id)?.note ?? '' }
+}
+function saveNote() {
+  const n = note.value
+  if (!n) return
+  const id = ds.value.columns[n.c]!.id
+  setCellMeta(ds.value, n.r, id, { ...cellMeta(ds.value, n.r, id), note: n.text })
+  note.value = null
+  focusCell(n.r, n.c)
+}
+function colorCells(color: CellColor | null) {
+  const g = range.value ?? (focused.value ? normalize(focused.value, focused.value) : null)
+  if (!g) return
+  for (let r = g.r0; r <= Math.min(g.r1, ds.value.rows.length - 1); r++)
+    for (let c = g.c0; c <= g.c1; c++) {
+      const id = ds.value.columns[c]!.id
+      setCellMeta(ds.value, r, id, { ...cellMeta(ds.value, r, id), color: color ?? undefined })
+    }
+}
+const metaOf = (r: number, c: number) => cellMeta(ds.value, r, ds.value.columns[c]!.id)
+const noteCell = computed(() => (note.value ? t('dataset.cell', { row: note.value.r + 1, column: ds.value.columns[note.value.c]?.name ?? '' }) : ''))
+
+// ---- Zoeken en vervangen ----
+const find = ref<{ query: string; replace: string; matchCase: boolean; whole: boolean; withReplace: boolean; at: number; done: number | null } | null>(null)
+const findInput = ref<HTMLInputElement>()
+const hits = computed(() => (find.value ? findCells(ds.value, find.value.query, find.value) : []))
+const hitSet = computed(() => new Set(hits.value.map((h) => `${h.r}:${h.c}`)))
+async function openFind(withReplace = false) {
+  find.value = { query: find.value?.query ?? '', replace: find.value?.replace ?? '', matchCase: false, whole: false, withReplace, at: -1, done: null }
+  await nextTick()
+  findInput.value?.focus()
+  findInput.value?.select()
+}
+async function goHit(d: number) {
+  const f = find.value
+  if (!f || !hits.value.length) return
+  f.at = (f.at + d + hits.value.length) % hits.value.length
+  const h = hits.value[f.at]!
+  if (hiddenRowSet.value.has(h.r)) setRowsHidden(ds.value, [h.r], false)
+  if (ds.value.columns[h.c]?.hidden) delete ds.value.columns[h.c]!.hidden
+  await nextTick()
+  const el = table.value?.querySelector<HTMLInputElement>(`[data-r="${h.r}"][data-c="${h.c}"]`)
+  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  select(h.r, h.c, false)
+}
+function replaceOne() {
+  const f = find.value
+  if (!f || !hits.value.length) return
+  const h = hits.value[Math.max(0, f.at)]!
+  f.done = replaceCells(ds.value, f.query, f.replace, f, [h])
+  f.at = Math.max(-1, f.at - 1)
+  goHit(1)
+}
+function replaceAll() {
+  const f = find.value
+  if (!f) return
+  f.done = replaceCells(ds.value, f.query, f.replace, f)
+}
+
+const shortcutsOpen = ref(false)
 
 function onPaste(e: ClipboardEvent, r: number, c: number) {
   const text = e.clipboardData?.getData('text/plain') ?? ''
@@ -170,7 +432,7 @@ async function onCellKey(e: KeyboardEvent, r: number, c: number) {
 }
 
 function removeRow(r: number) {
-  ds.value.rows.splice(r, 1)
+  removeRows(ds.value, [r])
 }
 
 // ---- Kolommen kiezen en naar een as sturen (v0.18.0) ----
@@ -281,7 +543,10 @@ function exportCsv() {
         <span class="sw"><span /></span>{{ $t('dataset.showStats') }}
       </button>
       <button class="btn" :disabled="!focusedCell" :title="$t('outliers.shortcut')" @click="toggleExcluded">{{ focusedCell?.excluded ? $t('outliers.include') : $t('outliers.exclude') }}</button>
+      <button class="btn" :title="$t('grid.findKey')" @click="openFind(false)">{{ $t('grid.find') }}</button>
       <span class="spacer" />
+      <button v-if="dataset.hiddenRows?.length || hiddenColumns" class="btn hidden-n" @click="showAll">{{ [dataset.hiddenRows?.length ? $t('grid.hiddenRows', { n: dataset.hiddenRows.length }, dataset.hiddenRows.length) : '', hiddenColumns ? $t('grid.hiddenColumns', { n: hiddenColumns }, hiddenColumns) : ''].filter(Boolean).join(', ') }} · {{ $t('grid.showAll') }}</button>
+      <button class="btn quiet" :aria-label="$t('grid.shortcuts')" :title="$t('grid.shortcuts')" @click="shortcutsOpen = true">⌨</button>
       <button class="btn quiet" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">{{ $t('dataset.notes') }}<span v-if="dataset.notes?.trim()" class="dotmark" aria-hidden="true" /></button>
       <button class="btn quiet" :title="$t('dataset.transposeHint')" @click="transpose">{{ $t('dataset.transpose') }}</button>
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
@@ -291,6 +556,42 @@ function exportCsv() {
       <span>{{ $t('dataset.notesLabel') }}</span>
       <textarea v-model="dataset.notes" rows="3" :placeholder="$t('dataset.notesPlaceholder')" />
     </label>
+    <div v-if="find" class="findbar" role="search" :aria-label="$t('grid.find')">
+      <input ref="findInput" v-model="find.query" class="fin" type="search" :placeholder="$t('grid.findPlaceholder')" :aria-label="$t('grid.findPlaceholder')" @input="find.at = -1; find.done = null" @keydown.enter.prevent="goHit($event.shiftKey ? -1 : 1)" @keydown.esc="find = null" />
+      <span class="count" aria-live="polite">{{ !find.query ? '' : find.at >= 0 && hits.length ? $t('grid.hits', { at: find.at + 1, n: hits.length }) : $t('grid.found', { n: hits.length }, hits.length) }}</span>
+      <button class="btn" :disabled="!hits.length" :aria-label="$t('grid.prev')" @click="goHit(-1)">↑</button>
+      <button class="btn" :disabled="!hits.length" :aria-label="$t('grid.next')" @click="goHit(1)">↓</button>
+      <label class="ck"><input v-model="find.matchCase" type="checkbox" />{{ $t('grid.matchCase') }}</label>
+      <label class="ck"><input v-model="find.whole" type="checkbox" />{{ $t('grid.whole') }}</label>
+      <button v-if="!find.withReplace" class="btn quiet" @click="find.withReplace = true">{{ $t('grid.replace') }}…</button>
+      <template v-else>
+        <input v-model="find.replace" class="fin" type="text" :placeholder="$t('grid.replaceWith')" :aria-label="$t('grid.replaceWith')" />
+        <button class="btn" :disabled="!hits.length" @click="replaceOne">{{ $t('grid.replace') }}</button>
+        <button class="btn" :disabled="!hits.length" @click="replaceAll">{{ $t('grid.replaceAll') }}</button>
+      </template>
+      <span v-if="find.done !== null" class="count" role="status">{{ $t('grid.replaced', { n: find.done }, find.done) }}</span>
+      <button class="btn quiet" :aria-label="$t('grid.close')" @click="find = null">✕</button>
+    </div>
+    <div v-if="focused || block" class="cellbar" role="toolbar" :aria-label="$t('grid.cellTools')">
+      <span class="where">{{ block ? $t('grid.blockSize', { rows: block.r1 - block.r0 + 1, columns: block.c1 - block.c0 + 1 }) : focused ? $t('dataset.cell', { row: focused.r + 1, column: dataset.columns[focused.c]?.name ?? '' }) : '' }}</span>
+      <button class="btn" :disabled="!focused || focused.r >= dataset.rows.length" :title="'Shift+F2'" @click="focused && openNote(focused.r, focused.c)">{{ $t('grid.note') }}</button>
+      <span class="swatches" role="group" :aria-label="$t('grid.color')">
+        <button v-for="col in CELL_COLORS" :key="col" class="sw-c" :class="col" :aria-label="$t(`grid.colors.${col}`)" :title="$t(`grid.colors.${col}`)" @click="colorCells(col)" />
+        <button class="sw-c none" :aria-label="$t('grid.noColor')" :title="$t('grid.noColor')" @click="colorCells(null)">✕</button>
+      </span>
+      <button class="btn quiet" :title="'Ctrl+9'" @click="hideRows">{{ $t('grid.hideRows') }}</button>
+      <button class="btn quiet" :title="'Ctrl+0'" @click="hideColumns">{{ $t('grid.hideColumns') }}</button>
+      <button v-if="block && block.r1 > block.r0" class="btn quiet" :title="'Ctrl+D'" @click="fillBlock">{{ $t('grid.fillDown') }}</button>
+      <button v-if="block" class="btn quiet" :title="$t('grid.clearKey')" @click="clearRange(dataset, block)">{{ $t('grid.clear') }}</button>
+    </div>
+    <div v-if="note" class="notebar">
+      <label>
+        <span>{{ $t('grid.noteFor', { cell: noteCell }) }}</span>
+        <textarea v-model="note.text" rows="2" maxlength="2000" @keydown.enter.ctrl.prevent="saveNote" @keydown.esc="note = null" />
+      </label>
+      <button class="btn" @click="saveNote">{{ $t('grid.save') }}</button>
+      <button class="btn quiet" @click="note = null">{{ $t('dataset.cancel') }}</button>
+    </div>
     <div v-if="selected.length" class="selbar" role="toolbar" :aria-label="$t('dataset.selection', { n: selected.length }, selected.length)">
       <span>{{ $t('dataset.selection', { n: selected.length }, selected.length) }}</span>
       <button class="btn" @click="sendTo('x')">{{ openChart ? $t('dataset.toX', { name: openChart.name }) : $t('dataset.toXNew') }}</button>
@@ -321,8 +622,18 @@ function exportCsv() {
           </tr>
           <tr>
             <th class="rn" />
-            <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <th :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula, sel: selected.includes(c) }" :data-col="c" :aria-selected="selected.includes(c)">
+            <template v-for="{ col, c } in visible" :key="col.id">
+              <th
+                :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula, sel: selected.includes(c), drop: dragOver === c && dragFrom !== c }"
+                :data-col="c"
+                :aria-selected="selected.includes(c)"
+                draggable="true"
+                @dragstart="onDragStart($event, c)"
+                @dragover.prevent="dragOver = c"
+                @dragleave="dragOver = dragOver === c ? null : dragOver"
+                @drop.prevent="onDrop(c)"
+                @dragend="dragFrom = dragOver = null"
+              >
                 <div class="hd" @click="onHeader(c, $event)">
                   <span class="hd-name"><i v-if="col.formula" class="fx-mark" aria-hidden="true">ƒ</i>{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
                   <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c">
@@ -343,17 +654,22 @@ function exportCsv() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, r) in dataset.rows" :key="r">
+          <tr v-for="(row, r) in dataset.rows" v-show="!hiddenRowSet.has(r)" :key="r">
             <td class="rn">
               <span class="rn-n">{{ r + 1 }}</span>
               <button class="rn-x" :aria-label="$t('dataset.removeRow', { row: r + 1 })" tabindex="-1" @click="removeRow(r)">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </td>
-            <template v-for="(col, c) in dataset.columns" :key="col.id">
+            <template v-for="{ col, c } in visible" :key="col.id">
               <td
-                :class="{ num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula, ex: isExcluded(row[c] ?? ''), suspect: suspects.has(`${r}:${c}`) }"
-                :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : isExcluded(row[c] ?? '') ? $t('outliers.excludedCell') : suspectTitle(r, c)"
+                :class="[
+                  { num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula, ex: isExcluded(row[c] ?? ''), suspect: suspects.has(`${r}:${c}`), insel: inRange(r, c), infill: inFill(r, c), hit: hitSet.has(`${r}:${c}`), noted: !!metaOf(r, c)?.note },
+                  metaOf(r, c)?.color ? `mark-${metaOf(r, c)!.color}` : '',
+                ]"
+                :title="[metaOf(r, c)?.note, isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : isExcluded(row[c] ?? '') ? $t('outliers.excludedCell') : suspectTitle(r, c)].filter(Boolean).join(' · ') || undefined"
+                @mousedown="onCellDown($event, r, c)"
+                @mouseenter="onCellEnter($event, r, c)"
               >
                 <input
                   :value="cellText(row[c] ?? '')"
@@ -368,7 +684,10 @@ function exportCsv() {
                   spellcheck="false"
                   @keydown="onCellKey($event, r, c)"
                   @paste="onPaste($event, r, c)"
+                  @copy="onCopy($event)"
+                  @cut="onCopy($event, true)"
                 />
+                <span v-if="handleAt && handleAt.r === r && handleAt.c === c && !col.formula" class="fill" :title="$t('grid.fillHandle')" @pointerdown="startFill" />
               </td>
               <template v-if="calcAfter[c]">
                 <td class="calc">{{ groupRows[calcAfter[c]!]?.[r]?.mean }}</td>
@@ -381,8 +700,8 @@ function exportCsv() {
           </tr>
           <tr class="ghost">
             <td class="rn">+</td>
-            <template v-for="(col, c) in dataset.columns" :key="col.id">
-            <td :class="{ num: col.kind === 'number' }">
+            <template v-for="{ col, c } in visible" :key="col.id">
+            <td :class="{ num: col.kind === 'number', infill: inFill(dataset.rows.length, c) }" @mouseenter="onCellEnter($event, dataset.rows.length, c)">
               <input
                 :data-r="dataset.rows.length"
                 :data-c="c"
@@ -404,7 +723,7 @@ function exportCsv() {
         <tfoot>
           <tr>
             <th class="rn">{{ $t('dataset.n') }}</th>
-            <template v-for="(col, c) in dataset.columns" :key="col.id">
+            <template v-for="{ c } in visible" :key="dataset.columns[c]!.id">
               <td class="num">
                 <template v-if="stats[c]">
                   <span :title="$t('dataset.nTitle', stats[c]!.n)">{{ stats[c]!.n }}</span>
@@ -421,6 +740,7 @@ function exportCsv() {
     </div>
     <p class="hint">{{ $t('dataset.newRowHint') }}</p>
 
+    <ShortcutsDialog v-if="shortcutsOpen" @close="shortcutsOpen = false" />
     <ColumnDialog
       v-if="editing && dataset.columns[editing.index]"
       :key="dataset.columns[editing.index]!.id"
@@ -510,4 +830,28 @@ tfoot td { padding: 0 10px !important; text-align: right !important; white-space
 .toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark); }
 .toggle[aria-pressed="true"] .sw { background: var(--accent); }
 .toggle[aria-pressed="true"] .sw span { transform: translateX(10px); }
+.findbar, .cellbar, .notebar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; }
+.cellbar { background: var(--subtle); border-color: transparent; padding: 4px 8px; }
+.cellbar .where { color: var(--text-2); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.fin { height: 32px; min-width: 160px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; }
+.fin:focus, .notebar textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ck { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); }
+.notebar label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.notebar textarea { resize: vertical; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; }
+.swatches { display: inline-flex; gap: 4px; margin: 0 4px; }
+.sw-c { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-strong); padding: 0; font-size: 11px; line-height: 1; color: var(--muted); background: #FFFFFF; }
+.sw-c.yellow, td.mark-yellow { background: #FEF3C7; }
+.sw-c.green, td.mark-green { background: #DCFCE7; }
+.sw-c.red, td.mark-red { background: #FEE2E2; }
+.sw-c.blue, td.mark-blue { background: #DBEAFE; }
+.hidden-n { border-color: #FCD34D; background: #FFFBEB; color: #92400E; }
+td.insel { background: var(--accent-light) !important; }
+td.infill { box-shadow: inset 0 0 0 1px var(--accent); background: #F0FDFA; }
+td.hit { box-shadow: inset 0 0 0 2px #F59E0B; }
+td { position: relative; }
+td.noted::before { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 7px 7px 0; border-color: transparent #DC2626 transparent transparent; pointer-events: none; z-index: 1; }
+.fill { position: absolute; right: -4px; bottom: -4px; width: 8px; height: 8px; background: var(--accent); border: 1.5px solid #FFFFFF; border-radius: 2px; cursor: crosshair; z-index: 2; touch-action: none; }
+.g thead th.drop { box-shadow: inset 3px 0 0 var(--accent); }
+.g thead th[draggable="true"] { cursor: grab; }
 </style>

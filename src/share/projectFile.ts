@@ -1,3 +1,4 @@
+import { CELL_COLORS } from '../data/grid'
 import type { Project } from '../projects'
 
 /**
@@ -65,7 +66,31 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
   const width = fixed.length
   // Elke cel wordt tekst; rijen krijgen precies zoveel cellen als er kolommen zijn.
   const rows = v.rows.filter(Array.isArray).map((r) => Array.from({ length: width }, (_, i) => (typeof r[i] === 'string' ? r[i] : typeof r[i] === 'number' ? String(r[i]) : '')))
-  return { ...(v as Obj), id: v.id, name: str(v.name, 'Dataset'), columns: fixed, groups, rows, notes: typeof v.notes === 'string' ? v.notes : undefined } as Project['datasets'][number]
+  // Opmerkingen en kleuren per cel: alleen bekende kleuren, tekst ingekort, sleutels `rij:kolom-id`.
+  const colIds = new Set(fixed.map((c) => c.id))
+  const cells: Record<string, { note?: string; color?: (typeof CELL_COLORS)[number] }> = {}
+  if (isObj(v.cells))
+    for (const [k, m] of Object.entries(v.cells)) {
+      const at = k.indexOf(':')
+      const r = Number(k.slice(0, at))
+      if (!isObj(m) || at < 1 || !Number.isInteger(r) || r < 0 || r >= rows.length || !colIds.has(k.slice(at + 1))) continue
+      const note = typeof m.note === 'string' ? m.note.slice(0, 2000) : undefined
+      const color = CELL_COLORS.find((c) => c === m.color)
+      if (note || color) cells[k] = { ...(note ? { note } : {}), ...(color ? { color } : {}) }
+    }
+  const hiddenRows = Array.isArray(v.hiddenRows) ? [...new Set(v.hiddenRows.filter((r): r is number => Number.isInteger(r) && (r as number) >= 0 && (r as number) < rows.length))].sort((a, b) => a - b) : []
+  const columnsOut = fixed.map((c) => ({ ...c, hidden: (c as Obj).hidden === true ? true : undefined }))
+  return {
+    ...(v as Obj),
+    id: v.id,
+    name: str(v.name, 'Dataset'),
+    columns: columnsOut,
+    groups,
+    rows,
+    notes: typeof v.notes === 'string' ? v.notes : undefined,
+    cells: Object.keys(cells).length ? cells : undefined,
+    hiddenRows: hiddenRows.length ? hiddenRows : undefined,
+  } as Project['datasets'][number]
 }
 
 /** Leest een projectbestand of de inhoud van een link. Gooit ProjectFileError bij iets onbruikbaars. */
