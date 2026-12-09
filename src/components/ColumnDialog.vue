@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups, sortRows } from '../data/dataset'
+import { QUANTITIES, type Quantity, detectQuantity, isIndependent, looksLikeSetting } from '../data/quantity'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const emit = defineEmits<{ close: [] }>()
@@ -10,6 +11,21 @@ const { t } = useI18n()
 const root = ref<HTMLElement>()
 const col = computed(() => props.dataset.columns[props.index]!)
 const group = computed(() => props.dataset.groups.find((g) => g.id === col.value.group))
+const detected = computed(() => detectQuantity(col.value))
+const autoLabel = computed(() =>
+  detected.value
+    ? t('column.quantityAuto', { name: t(`quantity.${detected.value}`) })
+    : looksLikeSetting(props.dataset, props.index)
+      ? t('column.quantitySetting')
+      : t('column.quantityUnknown'),
+)
+const setQuantities = QUANTITIES.filter((q) => isIndependent(q))
+const measuredQuantities = QUANTITIES.filter((q) => !isIndependent(q) && q !== 'label')
+function setQuantity(e: Event) {
+  const value = (e.target as HTMLSelectElement).value as Quantity | ''
+  if (value) col.value.quantity = value
+  else delete col.value.quantity
+}
 const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
 
 function setGroup(e: Event) {
@@ -67,6 +83,21 @@ onBeforeUnmount(() => {
         <button :aria-pressed="col.kind === 'text'" :disabled="!!col.group" @click="col.kind = 'text'">{{ $t('column.text') }}</button>
       </div>
     </div>
+    <label class="fl" :title="$t('column.quantityHint')">
+      {{ $t('column.quantity') }}
+      <select class="in" :value="col.quantity ?? ''" @change="setQuantity">
+        <option value="">{{ autoLabel }}</option>
+        <optgroup :label="$t('column.independent')">
+          <option v-for="q in setQuantities" :key="q" :value="q">{{ $t(`quantity.${q}`) }}</option>
+        </optgroup>
+        <optgroup :label="$t('column.dependent')">
+          <option v-for="q in measuredQuantities" :key="q" :value="q">{{ $t(`quantity.${q}`) }}</option>
+        </optgroup>
+        <optgroup :label="$t('column.textGroup')">
+          <option value="label">{{ $t('quantity.label') }}</option>
+        </optgroup>
+      </select>
+    </label>
     <label class="fl">
       {{ $t('column.replicateOf') }}
       <select class="in" :value="col.group ?? ''" @change="setGroup">

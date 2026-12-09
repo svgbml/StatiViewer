@@ -76,7 +76,16 @@
     "local": "Het bestand wordt niet gewijzigd en niet geüpload. Na het maken wijs je aan welke kolommen herhalingen zijn.",
     "cancel": "Annuleren",
     "create": "Dataset maken",
-    "defaultName": "Dataset {n}"
+    "defaultName": "Dataset {n}",
+    "templates": "Of begin met een sjabloon",
+    "template": {
+      "standard": "Standaardreeks",
+      "standardHint": "Concentratie en absorbantie in drievoud",
+      "growth": "Groeicurve",
+      "growthHint": "Tijd en OD600 in drievoud",
+      "groups": "Twee groepen vergelijken",
+      "groupsHint": "Controle en behandeld, met een staafdiagram"
+    }
   },
   "dataset": {
     "export": "Exporteren",
@@ -103,7 +112,8 @@
     "sdOf": "Standaarddeviatie van {name} per rij (n − 1)",
     "column": "Kolom",
     "addColumn": "Kolom toevoegen",
-    "newColumnCell": "Nieuwe kolom, rij {row}"
+    "newColumnCell": "Nieuwe kolom, rij {row}",
+    "suggestion": "Druk op Enter voor {value}"
   },
   "column": {
     "name": "Naam",
@@ -122,7 +132,15 @@
     "remove": "Kolom verwijderen",
     "close": "Sluiten",
     "sortAsc": "Sorteren: laag naar hoog",
-    "sortDesc": "Sorteren: hoog naar laag"
+    "sortDesc": "Sorteren: hoog naar laag",
+    "quantity": "Grootheid",
+    "quantityAuto": "Automatisch: {name}",
+    "quantityUnknown": "Automatisch: niet herkend",
+    "quantitySetting": "Automatisch: reeks die je instelt",
+    "independent": "Wat je instelt (x-as)",
+    "dependent": "Wat je meet (y-as)",
+    "textGroup": "Tekst",
+    "quantityHint": "Bepaalt de as in nieuwe grafieken en welke berekeningen de site voorstelt."
   },
   "stats": {
     "title": "Statistiek",
@@ -313,5 +331,27 @@
     "styleHint": "Elk paneel houdt zijn eigen stijl en vakjes; de letters en de lettergrootte komen van het eerste paneel.",
     "preview": "De figuur verschijnt hier zodra er een paneel in staat.",
     "remove": "Figuur verwijderen"
+  },
+  "quantity": {
+    "concentration": "Concentratie",
+    "dose": "Dosis",
+    "dilution": "Verdunning",
+    "time": "Tijd",
+    "volume": "Volume",
+    "wavelength": "Golflengte",
+    "temperature": "Temperatuur",
+    "distance": "Afstand",
+    "absorbance": "Absorbantie",
+    "od": "Optische dichtheid (OD)",
+    "fluorescence": "Fluorescentie",
+    "area": "Piekoppervlak",
+    "ph": "pH",
+    "mass": "Massa",
+    "count": "Aantal",
+    "percentage": "Percentage",
+    "rate": "Snelheid",
+    "size": "Grootte (bp, kDa)",
+    "signal": "Andere meting",
+    "label": "Naam of groep"
   }
 }

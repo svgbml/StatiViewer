@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { type ChartType, newChart } from '../charts/builder'
 import { newFigure } from '../charts/figure'
 import { store } from '../store'
 import type { Dataset } from '../data/dataset'
@@ -42,8 +43,14 @@ function select(id: string) {
   project.value.currentFigureId = null
   adding.value = false
 }
-function add(ds: Dataset) {
+function add(ds: Dataset, chartType?: ChartType) {
   project.value.datasets.push(ds)
+  if (chartType) {
+    // Een sjabloon begint meteen met de passende grafiek.
+    const chart = newChart(ds, chartType, t('chart.defaultName', { n: (project.value.charts?.length ?? 0) + 1 }))
+    ;(project.value.charts ??= []).push(chart)
+    ds.currentOutput = chart.id
+  }
   select(ds.id)
 }
 function cancelAdd() {

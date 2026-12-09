@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   columnValues,
   sortRows,
+  insertColumn,
   datasetFromRows,
   headerLabel,
   parseNumber,
@@ -202,5 +203,20 @@ describe('rijen sorteren', () => {
     ds.columns[1]!.kind = 'text'
     sortRows(ds, 1, 1)
     expect(ds.rows.map((r) => r[1])).toEqual(['a', 'b', 'c', 'monster 9', 'monster 10'])
+  })
+})
+
+describe('kolom invoegen', () => {
+  it('noemt de kolom na Meting 2 Meting 3, in dezelfde groep en met dezelfde eenheid', () => {
+    const ds = datasetFromRows('d', [['c', 'Meting 1 (AU)', 'Meting 2 (AU)'], ['1', '2', '3']], true)
+    insertColumn(ds, 3)
+    expect(ds.columns[3]).toMatchObject({ name: 'Meting 3', unit: 'AU', group: ds.columns[1]!.group })
+    expect(ds.rows[0]).toEqual(['1', '2', '3', ''])
+  })
+
+  it('kiest een gewone naam als het volgende nummer al bestaat', () => {
+    const ds = datasetFromRows('d', [['Meting 1', 'Meting 2'], ['1', '2']], true)
+    insertColumn(ds, 1)
+    expect(ds.columns[1]!.name).toBe('Kolom 3')
   })
 })

@@ -1,5 +1,6 @@
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
+import { refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
 import { type SeriesRef, groupValues, regression, resolveRef, rowStats, rowValues } from '../stats/stats'
@@ -127,9 +128,19 @@ export function refLabel(ds: Dataset, value: string | null, withUnit = true) {
 export function newChart(ds: Dataset, type: ChartType, name: string, style: StyleName = 'report'): Chart {
   const options = seriesOptions(ds)
   const numeric = options.filter((o) => o.kind === 'number').map((o) => o.value)
-  const y = numeric.find((v) => v.startsWith('g:')) ?? numeric[1] ?? numeric[0] ?? null
-  const text = options.find((o) => o.kind === 'text')?.value
-  const x = type === 'bar' && text ? text : (numeric.find((v) => v !== y) ?? null)
+  const role = new Map(numeric.map((v) => [v, refRole(ds, v)]))
+  // Wat je instelt (concentratie, tijd) op x; wat je meet op y. Onbekende kolommen vullen aan.
+  const settings = numeric.filter((v) => role.get(v) === 'independent').sort((a, b) => xPriority(ds, a) - xPriority(ds, b))
+  const x0 = settings[0] ?? null
+  const y =
+    numeric.find((v) => v !== x0 && role.get(v) === 'dependent') ??
+    numeric.find((v) => v !== x0 && v.startsWith('g:')) ??
+    numeric.find((v) => v !== x0 && role.get(v) === null && v !== numeric[0]) ??
+    numeric.find((v) => v !== x0) ??
+    null
+  const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
+  const text = texts.find((v) => refRole(ds, v) === 'label') ?? texts[0]
+  const x = type === 'bar' && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
   return {
     id: newId(),
     datasetId: ds.id,

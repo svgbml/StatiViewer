@@ -1,3 +1,5 @@
+import type { Quantity } from './quantity'
+
 export interface Column {
   id: string
   name: string
@@ -5,6 +7,8 @@ export interface Column {
   kind: 'number' | 'text'
   /** Id van de groep herhalingen waar deze kolom bij hoort. */
   group: string | null
+  /** Zelf gekozen grootheid; leeg betekent dat de site hem herkent uit naam, eenheid en waarden. */
+  quantity?: Quantity
 }
 
 export interface Group {
@@ -161,7 +165,8 @@ export function datasetFromRows(name: string, rows: string[][], headerRow: boole
     const head = headerRow ? splitHeader(rows[0]![i]!) : { name: '', unit: '' }
     return newColumn(head.name || `${columnWord} ${i + 1}`, head.unit, detectKind(body.map((r) => r[i]!)))
   })
-  return { id: newId(), name, columns, groups: suggestGroups(columns), rows: body }
+  // Zonder kopregel heten de kolommen Kolom 1, Kolom 2: dat zijn geen herhalingen.
+  return { id: newId(), name, columns, groups: headerRow ? suggestGroups(columns) : [], rows: body }
 }
 
 export function emptyDataset(name: string, columnWord = 'Kolom', columns = 3, rows = 5): Dataset {
@@ -223,7 +228,15 @@ export function sortRows(ds: Dataset, index: number, direction: 1 | -1) {
 }
 
 export function insertColumn(ds: Dataset, index: number, columnWord = 'Kolom') {
-  ds.columns.splice(index, 0, newColumn(`${columnWord} ${ds.columns.length + 1}`))
+  const col = newColumn(`${columnWord} ${ds.columns.length + 1}`)
+  // Rechts van `Meting 2` komt `Meting 3`, met dezelfde eenheid en in dezelfde groep herhalingen.
+  const left = ds.columns[index - 1]
+  const m = left?.name.match(/^(.*\S)\s*(\d+)$/)
+  if (left && m && m[1] !== columnWord) {
+    const name = `${m[1]} ${Number(m[2]) + 1}`
+    if (!ds.columns.some((c) => c.name === name)) Object.assign(col, { name, unit: left.unit, kind: left.kind, group: left.group })
+  }
+  ds.columns.splice(index, 0, col)
   for (const r of ds.rows) r.splice(index, 0, '')
 }
 

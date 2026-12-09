@@ -275,3 +275,24 @@ describe('x-as en y-reeksen', () => {
     expect(layerWith(s, 'point').encoding.y.title).toBe('Meting (AU)')
   })
 })
+
+describe('assen kiezen met grootheden', () => {
+  it('zet de concentratie op x, ook als de absorbantie eerst staat', () => {
+    const d = datasetFromRows('d', [['Abs', 'Concentratie (mg/L)'], ['0,1', '1'], ['0,2', '2'], ['0,31', '3']], true)
+    const chart = newChart(d, 'scatter', 'G')
+    expect(chart.x).toBe(`c:${d.columns[1]!.id}`)
+    expect(chart.y).toEqual([`c:${d.columns[0]!.id}`])
+  })
+
+  it('zet bij een reeks zonder namen de nette reeks op x (testronde)', () => {
+    const d = datasetFromRows('d', [['1,08', '1000'], ['1,06', '750'], ['1,05', '500'], ['1,03', '400']], false)
+    const chart = newChart(d, 'scatter', 'G')
+    expect(chart.x).toBe(`c:${d.columns[1]!.id}`)
+    expect(chart.y).toEqual([`c:${d.columns[0]!.id}`])
+  })
+
+  it('kiest de tijd boven de temperatuur als beide er zijn', () => {
+    const d = datasetFromRows('d', [['T (°C)', 'OD600', 'Tijd (h)'], ['30', '0,1', '0'], ['30', '0,2', '1'], ['30', '0,4', '2']], true)
+    expect(newChart(d, 'line', 'G').x).toBe(`c:${d.columns[2]!.id}`)
+  })
+})

@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, columnValues, insertColumn, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
 import { download, fileName } from '../data/download'
+import { nextInSeries } from '../data/quantity'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
@@ -80,6 +81,36 @@ async function addRow(e: Event, c: number) {
   await nextTick()
   const el = focusCell(ds.value.rows.length - 1, c)
   el?.setSelectionRange(value.length, value.length)
+}
+
+/** Volgende waarde van een reeks onderaan elke kolom (0, 50, 100 → 150), als voorstel in de lege rij. */
+// Het voorstel staat in de eerste lege cel onder de reeks; Enter neemt het over.
+const suggestions = computed(() =>
+  ds.value.columns.map((c, i) => {
+    if (c.kind !== 'number') return null
+    const cells = ds.value.rows.map((r) => r[i] ?? '')
+    const value = nextInSeries(cells)
+    if (!value) return null
+    let row = cells.length
+    while (row > 0 && !cells[row - 1]!.trim()) row--
+    return { row, value }
+  }),
+)
+const suggestionAt = (r: number, c: number) => (suggestions.value[c]?.row === r ? suggestions.value[c]!.value : undefined)
+
+async function acceptSuggestion(e: KeyboardEvent, r: number, c: number) {
+  const value = suggestionAt(r, c)
+  if (e.key !== 'Enter' || (e.target as HTMLInputElement).value || !value) return false
+  e.preventDefault()
+  if (r === ds.value.rows.length) ds.value.rows.push(Array<string>(ds.value.columns.length).fill(''))
+  ds.value.rows[r]![c] = value
+  await nextTick()
+  focusCell(r + 1, c)
+  return true
+}
+
+async function onCellKey(e: KeyboardEvent, r: number, c: number) {
+  if (!(await acceptSuggestion(e, r, c))) onKey(e, r, c)
 }
 
 function removeRow(r: number) {
@@ -192,8 +223,10 @@ function exportCsv() {
                   :data-r="r"
                   :data-c="c"
                   :aria-label="$t('dataset.cell', { row: r + 1, column: col.name })"
+                  :placeholder="suggestionAt(r, c)"
+                  :title="suggestionAt(r, c) ? $t('dataset.suggestion', { value: suggestionAt(r, c) }) : undefined"
                   spellcheck="false"
-                  @keydown="onKey($event, r, c)"
+                  @keydown="onCellKey($event, r, c)"
                   @paste="onPaste($event, r, c)"
                 />
               </td>
@@ -214,9 +247,11 @@ function exportCsv() {
                 :data-r="dataset.rows.length"
                 :data-c="c"
                 :aria-label="$t('dataset.cell', { row: dataset.rows.length + 1, column: col.name })"
+                :placeholder="suggestionAt(dataset.rows.length, c)"
+                :title="suggestionAt(dataset.rows.length, c) ? $t('dataset.suggestion', { value: suggestionAt(dataset.rows.length, c) }) : undefined"
                 spellcheck="false"
                 @input="addRow($event, c)"
-                @keydown="onKey($event, dataset.rows.length, c)"
+                @keydown="onCellKey($event, dataset.rows.length, c)"
                 @paste="onPaste($event, dataset.rows.length, c)"
               />
             </td>
@@ -303,6 +338,7 @@ td input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); backg
 td.bad { background: #FFF7ED; }
 td.bad input { color: #9A3412; text-decoration: underline wavy #FDBA74; }
 .ghost td { background: #FCFCFD; }
+td input::placeholder { color: #B6BCC6; }
 .ghost .rn { font-size: 14px; }
 tfoot th, tfoot td { background: var(--subtle); color: var(--muted); font-size: 12px; position: sticky; bottom: 0; }
 tfoot td { padding: 0 10px !important; text-align: right !important; white-space: nowrap; }

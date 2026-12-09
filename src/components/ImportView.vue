@@ -2,10 +2,12 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, datasetFromRows, emptyDataset, parseNumber, parseTable, tidy } from '../data/dataset'
+import { TEMPLATE_CHART, type TemplateId, templateDataset } from '../data/templates'
+import type { ChartType } from '../charts/builder'
 import type { Project } from '../projects'
 
 const props = defineProps<{ project: Project; canCancel: boolean }>()
-const emit = defineEmits<{ create: [Dataset]; cancel: [] }>()
+const emit = defineEmits<{ create: [Dataset, ChartType?]; cancel: [] }>()
 const { t, locale } = useI18n()
 
 type Source = 'paste' | 'csv' | 'excel'
@@ -63,6 +65,11 @@ function back() {
   pasteText.value = ''
   error.value = ''
 }
+const TEMPLATES: TemplateId[] = ['standard', 'growth', 'groups']
+function fromTemplate(id: TemplateId) {
+  emit('create', templateDataset(id, t(`import.template.${id}`), locale.value), TEMPLATE_CHART[id])
+}
+
 function typeOwn() {
   emit('create', emptyDataset(defaultName(), t('dataset.column')))
 }
@@ -143,6 +150,13 @@ const PREVIEW_ROWS = 30
         <button class="tile" @click="typeOwn">
           <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg></span>
           {{ $t('import.type') }}
+        </button>
+      </div>
+      <h2 class="sub">{{ $t('import.templates') }}</h2>
+      <div class="tiles">
+        <button v-for="id in TEMPLATES" :key="id" class="tile tpl" @click="fromTemplate(id)">
+          <span class="tpl-name">{{ $t(`import.template.${id}`) }}</span>
+          <span class="tpl-hint">{{ $t(`import.template.${id}Hint`) }}</span>
         </button>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -231,6 +245,10 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
 .choose { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 48px; text-align: center; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 220px)); gap: 10px; }
 .tile { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; font-size: 15px; font-weight: 600; text-align: left; }
+.sub { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.tile.tpl { flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 16px; }
+.tpl-name { font-size: 14px; }
+.tpl-hint { font-size: 12px; font-weight: 400; color: var(--muted); }
 .tile:hover { border-color: var(--accent); background: var(--accent-light); }
 .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
 .local { max-width: 440px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }

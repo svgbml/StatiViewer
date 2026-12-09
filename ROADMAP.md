@@ -129,6 +129,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: een geplakte standaardreeks zonder instellen de juiste assen en astitels krijgt.
 
+**Klaar**: 20 grootheden, herkend uit naam en eenheid (Nederlands en Engels, t is tijd en T temperatuur). Een kolom zonder naam die netjes op- of afloopt met ronde getallen telt als reeks die je instelt, zoals in de testronde. Nieuwe grafieken zetten wat je instelt op x en wat je meet op y. In het kolomvenster kies je de grootheid zelf. Na drie getallen in een reeks stelt de volgende lege cel het vervolg voor (Enter neemt het over), en rechts van Meting 2 komt Meting 3. Drie sjablonen met een passende grafiek. Zonder kopregel worden Kolom 1, Kolom 2 niet meer als herhalingen gezien.
+
 ### v0.13.0: Berekende kolommen
 - Kolommen met een formule: gemiddelde, SD, min de blanco, log, maal de verdunningsfactor, procent van de controle
 - Voorstellen op basis van de kolomnaam (`Gemiddelde`, `Abs - blanco`, ...), pas na Toepassen

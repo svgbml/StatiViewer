@@ -76,7 +76,16 @@
     "local": "The file is not changed and not uploaded. After creating the dataset you mark which columns are replicates.",
     "cancel": "Cancel",
     "create": "Create dataset",
-    "defaultName": "Dataset {n}"
+    "defaultName": "Dataset {n}",
+    "templates": "Or start from a template",
+    "template": {
+      "standard": "Standard curve",
+      "standardHint": "Concentration and absorbance in triplicate",
+      "growth": "Growth curve",
+      "growthHint": "Time and OD600 in triplicate",
+      "groups": "Compare two groups",
+      "groupsHint": "Control and treated, with a bar chart"
+    }
   },
   "dataset": {
     "export": "Export",
@@ -103,7 +112,8 @@
     "sdOf": "Standard deviation of {name} per row (n − 1)",
     "column": "Column",
     "addColumn": "Add column",
-    "newColumnCell": "New column, row {row}"
+    "newColumnCell": "New column, row {row}",
+    "suggestion": "Press Enter for {value}"
   },
   "column": {
     "name": "Name",
@@ -122,7 +132,15 @@
     "remove": "Delete column",
     "close": "Close",
     "sortAsc": "Sort: low to high",
-    "sortDesc": "Sort: high to low"
+    "sortDesc": "Sort: high to low",
+    "quantity": "Quantity",
+    "quantityAuto": "Automatic: {name}",
+    "quantityUnknown": "Automatic: not recognised",
+    "quantitySetting": "Automatic: a series you set",
+    "independent": "What you set (x-axis)",
+    "dependent": "What you measure (y-axis)",
+    "textGroup": "Text",
+    "quantityHint": "Decides the axis in new charts and which calculations the site suggests."
   },
   "stats": {
     "title": "Statistics",
@@ -313,5 +331,27 @@
     "styleHint": "Each panel keeps its own style and toggles; the letters and text size come from the first panel.",
     "preview": "The figure appears here once it has a panel.",
     "remove": "Delete figure"
+  },
+  "quantity": {
+    "concentration": "Concentration",
+    "dose": "Dose",
+    "dilution": "Dilution",
+    "time": "Time",
+    "volume": "Volume",
+    "wavelength": "Wavelength",
+    "temperature": "Temperature",
+    "distance": "Distance",
+    "absorbance": "Absorbance",
+    "od": "Optical density (OD)",
+    "fluorescence": "Fluorescence",
+    "area": "Peak area",
+    "ph": "pH",
+    "mass": "Mass",
+    "count": "Count",
+    "percentage": "Percentage",
+    "rate": "Rate",
+    "size": "Size (bp, kDa)",
+    "signal": "Other measurement",
+    "label": "Name or group"
   }
 }
