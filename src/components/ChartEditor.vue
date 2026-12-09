@@ -315,7 +315,16 @@ function setBins(e: Event) {
         {{ $t(`chart.toggles.${key}`) }}
       </button>
     </div>
-    <p v-if="toggles.includes('significance') && chart.show.significance" class="hint">{{ $t('chart.significanceHint') }}</p>
+    <div v-if="toggles.includes('significance') && chart.show.significance" class="row">
+      <label class="inline">
+        {{ $t('chart.starsMethod') }}
+        <select v-model="chart.starsMethod" class="in small">
+          <option value="welch">{{ $t('chart.starsWelch') }}</option>
+          <option value="tukey">{{ $t('chart.starsTukey') }}</option>
+        </select>
+      </label>
+      <p class="hint">{{ chart.starsMethod === 'tukey' ? $t('chart.significanceTukeyHint') : $t('chart.significanceHint') }}</p>
+    </div>
     <div class="row" data-part="trend" :class="{ flash: flash === 'trend' }">
       <label v-if="toggles.includes('errorBars') && chart.show.errorBars" class="inline">
         {{ $t('chart.errorBars') }}

@@ -6,6 +6,7 @@ import type { OutputSettings } from '../output'
 import { type TrendType, fitTrend, predict } from '../stats/fit'
 import { trendFormula } from '../stats/formula-view'
 import { type SeriesRef, groupValues, resolveRef, rowStats, rowValues } from '../stats/stats'
+import { tukeyHsd } from '../stats/nonparam'
 import { stars, tCritical, tTestIndependent } from '../stats/tests'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
@@ -51,6 +52,8 @@ export interface Chart extends OutputSettings {
   trend: { type: TrendType; degree: number; period: number; /** Alleen punten met x in dit bereik (bijvoorbeeld de log-fase). */ range?: [number, number] | null }
   /** Hoe e-machten in de vergelijking staan: e^(0,23x) of exp(0,23x). */
   expNotation: 'caret' | 'exp'
+  /** Sterretjes: Welch tegen de eerste staaf, of Tukey (gecorrigeerd voor alle paren). */
+  starsMethod?: 'welch' | 'tukey'
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
   bins: number | null
   axes: { x: AxisSettings; y: AxisSettings }
@@ -132,6 +135,7 @@ export function normalizeChart(chart: Chart) {
   chart.axes ??= { x: noAxis(), y: noAxis() }
   chart.trend ??= { type: 'linear', degree: 2, period: 2 }
   chart.expNotation ??= 'caret'
+  chart.starsMethod ??= 'welch'
   return chart
 }
 
@@ -397,13 +401,14 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     })
   }
 
-  // Sterretjes: elke staaf tegen de eerste (Welch t-toets op de herhalingen van die rijen, zonder correctie).
+  // Sterretjes: elke staaf tegen de eerste. Welch zonder correctie, of Tukey over alle staven (ADR 0004 en 0012).
   const group = chart.y.length === 1 && chart.y[0]!.startsWith('g:') ? chart.y[0]!.slice(2) : null
   if (show.significance && chart.type === 'bar' && group && data.length > 1) {
-    const first = rowValues(ds, ds.rows[data[0]!.row]!, group)
-    const marks = data.slice(1).flatMap((p) => {
-      const r = tTestIndependent(rowValues(ds, ds.rows[p.row]!, group), first, true)
-      return r ? [{ x: p.x, y: show.errorBars && p.hi !== undefined ? p.hi : p.y, stars: stars(r.p) }] : []
+    const groups = data.map((p) => rowValues(ds, ds.rows[p.row]!, group))
+    const hsd = chart.starsMethod === 'tukey' ? tukeyHsd(groups) : null
+    const marks = data.slice(1).flatMap((p, k) => {
+      const p0 = chart.starsMethod === 'tukey' ? hsd?.pairs.find((x) => x.i === 0 && x.j === k + 1)?.p : tTestIndependent(groups[k + 1]!, groups[0]!, true)?.p
+      return p0 !== undefined ? [{ x: p.x, y: show.errorBars && p.hi !== undefined ? p.hi : p.y, stars: stars(p0) }] : []
     })
     layer.push({
       data: { values: marks },
@@ -510,6 +515,7 @@ export function copyStyle(target: Chart, source: Chart) {
   target.origin = s.origin
   target.trend = { ...s.trend, range: null }
   target.expNotation = s.expNotation
+  target.starsMethod = s.starsMethod
   normalizeChart(target)
   target.axes.x.log = s.axes.x.log
   target.axes.y.log = s.axes.y.log

@@ -6,15 +6,16 @@ import type { Dataset } from '../data/dataset'
 import { outputLocales } from '../output'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
-import { type TestKind, type TestOut, type TestWords, runTest } from '../stats/testOut'
+import { fixed } from '../format'
+import { type TestKind, type TestOut, type TestWords, TEST_KINDS, TWO_SERIES, assumptions, formatP, runTest } from '../stats/testOut'
 import { toHtml, toPlainText } from '../tables/table'
 import OutputLanguage from './OutputLanguage.vue'
 
 const props = defineProps<{ dataset: Dataset; test: TestOut }>()
 const emit = defineEmits<{ remove: [] }>()
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 
-const KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'chisq']
+const KINDS = TEST_KINDS
 const confirming = ref(false)
 const copied = ref(false)
 
@@ -24,25 +25,57 @@ const words = computed<TestWords>(() => (loc.value.words === 'en' ? en : nl).tes
 /** Chi-kwadraat werkt op losse kolommen met tellingen; de andere toetsen ook op groepen herhalingen. */
 const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && (props.test.kind !== 'chisq' || o.value.startsWith('c:'))))
 const report = computed(() => runTest(props.dataset, props.test, loc.value.numbers, words.value))
+const checks = computed(() => assumptions(props.dataset, props.test))
+const num = (v: number) => fixed(v, 3, locale.value)
+const pUi = (p: number) => (p < 0.001 ? `p ${formatP(p, locale.value)}` : `p = ${formatP(p, locale.value)}`)
+/** Kleine groepen: de controle zegt dan weinig. */
+const few = computed(() => !!checks.value && checks.value.checks.some((c) => c.kind === 'normal' && c.n < 8))
 
-function setKind(e: Event) {
-  props.test.kind = (e.target as HTMLSelectElement).value as TestKind
+// Keuzehulp: drie vragen, daarna een advies. De site kiest nooit zelf.
+const goal = ref<'differ' | 'relate' | 'counts' | ''>('')
+const many = ref<'' | 'two' | 'more'>('')
+const paired = ref<'' | 'yes' | 'no'>('')
+const normal = ref<'' | 'yes' | 'no'>('')
+const advice = computed<TestKind | 'pairedMore' | null>(() => {
+  if (goal.value === 'counts') return 'chisq'
+  if (goal.value === 'relate') return normal.value === 'yes' ? 'pearson' : normal.value === 'no' ? 'spearman' : null
+  if (goal.value !== 'differ' || !many.value || !paired.value) return null
+  if (many.value === 'more' && paired.value === 'yes') return 'pairedMore'
+  if (!normal.value) return null
+  const table: Record<string, TestKind> = { 'two-yes-yes': 'paired', 'two-yes-no': 'wilcoxon', 'two-no-yes': 'ttest', 'two-no-no': 'mannwhitney', 'more-no-yes': 'anova', 'more-no-no': 'kruskal' }
+  return table[`${many.value}-${paired.value}-${normal.value}`] ?? null
+})
+function useKind(kind: TestKind) {
+  props.test.kind = kind
+  fitSeries()
+}
+
+function fitSeries() {
   const allowed = options.value.map((o) => o.value)
   props.test.series = props.test.series.filter((s) => allowed.includes(s))
-  if (props.test.kind !== 'anova' && props.test.kind !== 'chisq') props.test.series = props.test.series.slice(0, 2)
+  if (TWO_SERIES.includes(props.test.kind)) props.test.series = props.test.series.slice(0, 2)
+}
+function setKind(e: Event) {
+  props.test.kind = (e.target as HTMLSelectElement).value as TestKind
+  fitSeries()
 }
 function toggle(value: string) {
   const s = props.test.series
   if (s.includes(value)) props.test.series = s.filter((v) => v !== value)
-  else if ((props.test.kind === 'ttest' || props.test.kind === 'paired') && s.length >= 2) props.test.series = [s[1]!, value]
+  else if (TWO_SERIES.includes(props.test.kind) && s.length >= 2) props.test.series = [s[1]!, value]
   else props.test.series = [...s, value]
 }
 
 async function copy() {
   const r = report.value
   if (!r) return
-  const html = toHtml(r.table, props.test.caption, '') + `<p>${r.sentence.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`
-  const text = `${toPlainText(r.table)}\n\n${r.sentence}`
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  let html = toHtml(r.table, props.test.caption, '') + `<p>${esc(r.sentence)}</p>`
+  let text = `${toPlainText(r.table)}\n\n${r.sentence}`
+  if (r.posthoc) {
+    html += toHtml(r.posthoc.table, '', '') + `<p>${esc(r.posthoc.sentence)}</p>`
+    text += `\n\n${toPlainText(r.posthoc.table)}\n\n${r.posthoc.sentence}`
+  }
   try {
     await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })])
   } catch {
@@ -63,7 +96,35 @@ async function copy() {
         </select>
       </label>
       <label v-if="test.kind === 'ttest'" class="inline check"><input v-model="test.welch" type="checkbox" />{{ $t('test.welch') }}</label>
+      <label v-if="test.kind === 'anova' && test.series.length >= 3" class="inline check"><input :checked="test.posthoc !== false" type="checkbox" @change="test.posthoc = ($event.target as HTMLInputElement).checked" />{{ $t('test.posthoc') }}</label>
     </div>
+    <details class="chooser">
+      <summary>{{ $t('test.chooser.title') }}</summary>
+      <div class="qs">
+        <label class="fl">{{ $t('test.chooser.goal') }}
+          <select v-model="goal" class="in">
+            <option value="" disabled>…</option>
+            <option v-for="g in ['differ', 'relate', 'counts']" :key="g" :value="g">{{ $t(`test.chooser.goals.${g}`) }}</option>
+          </select>
+        </label>
+        <template v-if="goal === 'differ'">
+          <label class="fl">{{ $t('test.chooser.groups') }}
+            <select v-model="many" class="in"><option value="" disabled>…</option><option value="two">{{ $t('test.chooser.groupsTwo') }}</option><option value="more">{{ $t('test.chooser.groupsMore') }}</option></select>
+          </label>
+          <label class="fl">{{ $t('test.chooser.paired') }}
+            <select v-model="paired" class="in"><option value="" disabled>…</option><option value="yes">{{ $t('test.chooser.yes') }}</option><option value="no">{{ $t('test.chooser.no') }}</option></select>
+          </label>
+        </template>
+        <label v-if="goal === 'relate' || (goal === 'differ' && !(many === 'more' && paired === 'yes'))" class="fl">{{ $t('test.chooser.normal') }}
+          <select v-model="normal" class="in"><option value="" disabled>…</option><option value="yes">{{ $t('test.chooser.normalYes') }}</option><option value="no">{{ $t('test.chooser.normalNo') }}</option></select>
+        </label>
+      </div>
+      <p v-if="advice === 'pairedMore'" class="hint">{{ $t('test.chooser.pairedMore') }}</p>
+      <div v-else-if="advice" class="row">
+        <span class="advice">{{ $t('test.chooser.advice', { test: $t(`test.words.${advice}`) }) }}</span>
+        <button class="btn" :disabled="test.kind === advice" @click="useKind(advice)">{{ $t('test.chooser.use') }}</button>
+      </div>
+    </details>
     <p class="hint">{{ $t(`test.hints.${test.kind}`) }}</p>
     <div class="row" role="group" :aria-label="$t('test.series')">
       <span class="label">{{ $t('test.series') }}</span>
@@ -74,20 +135,38 @@ async function copy() {
 
     <div v-if="report" class="paper">
       <p v-if="test.caption" class="cap">{{ test.caption }}</p>
-      <table class="r">
-        <thead>
-          <tr class="head">
-            <th v-for="(h, i) in report.table.headers" :key="i" :class="report.table.align[i]">{{ h }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(r, i) in report.table.rows" :key="i">
-            <td v-for="(c, j) in r" :key="j" :class="report.table.align[j]">{{ c }}</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="sentence">{{ report.sentence }}</p>
+      <template v-for="(part, k) in [{ table: report.table, sentence: report.sentence }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
+        <table class="r">
+          <thead>
+            <tr class="head">
+              <th v-for="(h, i) in part.table.headers" :key="i" :class="part.table.align[i]">{{ h }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in part.table.rows" :key="i">
+              <td v-for="(c, j) in r" :key="j" :class="part.table.align[j]">{{ c }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="sentence">{{ part.sentence }}</p>
+      </template>
       <p v-if="report.warning" class="warn">{{ report.warning }}</p>
+    </div>
+    <div v-if="checks && (checks.checks.length || checks.tooSmall)" class="checks" :class="{ bad: checks.violated }">
+      <strong>{{ $t('test.assumptions') }}</strong>
+      <ul>
+        <li v-for="(c, i) in checks.checks" :key="i">
+          {{ c.kind === 'normal' ? $t('test.normalCheck', { name: c.name, W: num(c.stat), p: pUi(c.p), n: c.n }) : $t('test.varianceCheck', { W: num(c.stat), p: pUi(c.p) }) }}:
+          <span :class="c.p < 0.05 ? 'no' : 'yes'">{{ c.p < 0.05 ? $t('test.notOk') : $t('test.ok') }}</span>
+        </li>
+      </ul>
+      <p v-if="checks.tooSmall" class="hint">{{ $t('test.tooSmall') }}</p>
+      <div v-if="checks.violated && checks.alternative" class="row">
+        <span>{{ $t('test.violated', { alt: t(`test.words.${checks.alternative}`) }) }}</span>
+        <button class="btn" @click="useKind(checks.alternative)">{{ $t('test.useAlt', { alt: t(`test.words.${checks.alternative}`) }) }}</button>
+      </div>
+      <p v-else-if="checks.checks.length" class="hint">{{ $t('test.fine') }}</p>
+      <p v-if="few" class="hint">{{ $t('test.fewNote') }}</p>
     </div>
     <p v-else class="hint empty">{{ $t('test.cannot') }}</p>
 
@@ -133,6 +212,15 @@ async function copy() {
 .r .head th { font-weight: 400; border-top: 1.5px solid #111827; border-bottom: 1px solid #111827; }
 .r tbody tr:last-child td { border-bottom: 1.5px solid #111827; }
 .sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; line-height: 1.5; }
+.checks { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.checks.bad { border-color: #FDBA74; background: #FFF7ED; }
+.checks ul { margin: 0; padding-left: 18px; }
+.checks .yes { color: #047857; font-weight: 600; }
+.checks .no { color: #9A3412; font-weight: 600; }
+.chooser { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: #FFFFFF; font-size: 13px; }
+.chooser summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
+.qs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.advice { font-weight: 600; }
 .warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: #FFF7ED; color: #9A3412; font-size: 13px; }
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .empty { padding: 16px; border: 1px dashed var(--border-strong); border-radius: 12px; }

@@ -259,6 +259,22 @@ describe('95%-betrouwbaarheidsinterval en sterretjes (v0.9.0)', () => {
     expect(labels).toEqual(['B:***', 'C:***', 'D:***', 'E:***', 'F:***'])
   })
 
+  it('rekent sterretjes ook met Tukey over alle staven (v0.19.0)', () => {
+    // SciPy 1.18.1: Welch B tegen A p = 0,01183; tukey_hsd B tegen A p = 0,008326, C 0,4372, D 0,9672.
+    const d = datasetFromRows('s', [['Stam', 'R1', 'R2', 'R3'], ['A', '1,0', '1,2', '1,1'], ['B', '1,5', '1,35', '1,45'], ['C', '1,3', '1,1', '1,25'], ['D', '1,05', '1,15', '1,2']], true)
+    const g = { id: 'g1', name: 'OD' }
+    d.groups = [g]
+    d.columns.slice(1).forEach((c) => (c.group = g.id))
+    const chart = { ...newChart(d, 'bar', 'G'), x: `c:${d.columns[0]!.id}`, y: ['g:g1'] }
+    chart.show.significance = true
+    const labels = (m: 'welch' | 'tukey') => {
+      const s: Spec = buildSpec(d, { ...chart, starsMethod: m }, opts)
+      return layers(s).find((l) => l.encoding?.text?.field === 'stars').data.values.map((v: { x: string; stars: string }) => `${v.x}:${v.stars}`)
+    }
+    expect(labels('welch')).toEqual(['B:*', 'C:ns', 'D:ns'])
+    expect(labels('tukey')).toEqual(['B:**', 'C:ns', 'D:ns'])
+  })
+
   it('laat sterretjes weg als het vakje uit staat', () => {
     const chart = { ...newChart(ds, 'bar', 'G'), x: `c:${ds.columns[4]!.id}` }
     const s: Spec = buildSpec(ds, chart, opts)

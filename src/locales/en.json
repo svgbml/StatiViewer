@@ -287,7 +287,11 @@
     "addExtra": "Add a series from a dataset",
     "removeExtra": "Remove series",
     "extraHint": "An extra series has its own x and y and gets its dataset name in the legend.",
-    "takeStyle": "Copy style from"
+    "takeStyle": "Copy style from",
+    "starsMethod": "Stars from",
+    "starsWelch": "Welch t-test (against the first)",
+    "starsTukey": "Tukey (corrected)",
+    "significanceTukeyHint": "Stars compare each bar with the first, using the Tukey test p-value over all bars (corrected for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -315,13 +319,23 @@
       "ttest": "t-test (two groups)",
       "paired": "Paired t-test",
       "anova": "One-way ANOVA (more groups)",
-      "chisq": "Chi-square test (counts)"
+      "chisq": "Chi-square test (counts)",
+      "mannwhitney": "Mann-Whitney (two groups, ranks)",
+      "wilcoxon": "Wilcoxon (paired, ranks)",
+      "kruskal": "Kruskal-Wallis (more groups, ranks)",
+      "pearson": "Correlation (Pearson)",
+      "spearman": "Correlation (Spearman, ranks)"
     },
     "hints": {
       "ttest": "Compares the means of two independent groups. Choose two columns or replicate groups.",
       "paired": "Compares two measurements on the same rows, for example before and after. Only rows with both values count.",
       "anova": "Compares the means of two or more groups. Choose the columns or replicate groups.",
-      "chisq": "Choose the columns with counts. With one column it tests against an equal distribution over the rows; with more columns it tests whether the distribution differs per column (contingency table, without Yates correction)."
+      "chisq": "Choose the columns with counts. With one column it tests against an equal distribution over the rows; with more columns it tests whether the distribution differs per column (contingency table, without Yates correction).",
+      "mannwhitney": "Compares two independent groups without assuming a normal distribution. Uses ranks; exact with at most 8 values in a group and no ties.",
+      "wilcoxon": "Compares two measurements on the same rows without assuming a normal distribution. Rows with a difference of 0 are left out.",
+      "kruskal": "Compares two or more groups without assuming a normal distribution. Uses ranks.",
+      "pearson": "Measures how strongly two measurements on the same rows are linearly related (r between −1 and 1).",
+      "spearman": "Measures whether two measurements on the same rows rise or fall together, even when the relationship is not straight (ρ on the ranks)."
     },
     "welch": "Welch (equal variances not assumed)",
     "series": "Groups",
@@ -343,7 +357,56 @@
       "anovaSentence": "The means of {groups} differ {sig}: F({df1}, {df2}) = {F}, {p}.",
       "chisqSentence": "The distribution of the counts differs {sig} from what chance would give: χ²({df}) = {chi}, {p}.",
       "lowExpected": "Note: one or more expected counts are below 5, which makes the chi-square test less reliable.",
-      "and": "and"
+      "and": "and",
+      "mannwhitney": "Mann-Whitney U test",
+      "wilcoxon": "Wilcoxon signed-rank test",
+      "kruskal": "Kruskal-Wallis test",
+      "pearson": "Pearson correlation",
+      "spearman": "Spearman rank correlation",
+      "mwSentence": "The values of {a} (median {ma}; n = {na}) differ {sig} from those of {b} (median {mb}; n = {nb}): U = {U}, {p}.",
+      "wxSentence": "The difference between {a} and {b} (median difference {d}; n = {n} pairs) is {sig} different from zero: T = {T}, {p}.",
+      "kwSentence": "The values of {groups} differ {sig}: H({df}) = {H}, {p}.",
+      "corrSentence": "{a} and {b} show a {sig} {dir} relationship: {stat} = {r}, n = {n}, {p}.",
+      "positive": "positive",
+      "negative": "negative",
+      "tukey": "Tukey test",
+      "comparison": "Comparison",
+      "difference": "Difference",
+      "ci": "95% CI",
+      "tukeySome": "According to the Tukey test these pairs differ significantly (p < 0.05): {pairs}.",
+      "tukeyNone": "According to the Tukey test no pair differs significantly (p ≥ 0.05)."
+    },
+    "posthoc": "Pairwise comparisons (Tukey)",
+    "assumptions": "Assumptions",
+    "normalCheck": "{name} normally distributed? Shapiro-Wilk W = {W}, {p} (n = {n})",
+    "varianceCheck": "Equal variances? Levene W = {W}, {p}",
+    "ok": "fine",
+    "notOk": "doubtful",
+    "tooSmall": "A group has fewer than three values; normality cannot be tested.",
+    "violated": "An assumption seems not to hold (p < 0.05). The {alt} does not assume a normal distribution.",
+    "useAlt": "Use the {alt}",
+    "fine": "The assumptions seem to hold.",
+    "fewNote": "With few measurements this check says little: a small group easily looks normal.",
+    "chooser": {
+      "title": "Which test fits?",
+      "goal": "What do you want to know?",
+      "goals": {
+        "differ": "Do groups differ?",
+        "relate": "Are two measurements related?",
+        "counts": "Do counts differ from what is expected?"
+      },
+      "groups": "How many groups?",
+      "groupsTwo": "Two",
+      "groupsMore": "Three or more",
+      "paired": "Are they measurements on the same samples (for example before and after)?",
+      "yes": "Yes",
+      "no": "No",
+      "normal": "Can you assume a normal distribution?",
+      "normalYes": "Yes or not sure (the site checks it)",
+      "normalNo": "No, or they are ranks or scores",
+      "advice": "Advice: {test}.",
+      "use": "Use this test",
+      "pairedMore": "The site has no test yet for more than two paired measurements (repeated measures). Compare them two at a time with a paired test and mention that in your report."
     }
   },
   "figure": {

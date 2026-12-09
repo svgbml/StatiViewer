@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datasetFromRows } from '../data/dataset'
-import { DUTCH_TEST, formatP, newTest, runTest } from './testOut'
+import { DUTCH_TEST, assumptions, formatP, newTest, runTest } from './testOut'
 
 const ds = datasetFromRows(
   'Groei',
@@ -65,3 +65,41 @@ describe('woorden', () => {
     expect(nl.test.words).toEqual(DUTCH_TEST)
   })
 })
+
+describe('nieuwe toetsen in de uitvoer (v0.19.0)', () => {
+  // SciPy 1.18.1: tukey_hsd, mannwhitneyu, kruskal, pearsonr op dezelfde kolommen (scratch: ref_out19.py).
+  it('ANOVA met Tukey-tabel bij drie groepen', () => {
+    const test = { ...newTest(ds, 'anova', 'Toets 1'), series: [col(1), col(2), col(3)] }
+    const r = runTest(ds, test, 'nl', DUTCH_TEST)!
+    expect(r.posthoc).toBeDefined()
+    expect(r.posthoc!.table.rows.map((x) => x[0])).toEqual(['Licht − Donker', 'Licht − Half', 'Donker − Half'])
+    expect(r.posthoc!.table.rows.map((x) => x[3])).toEqual(REF.tukey)
+    expect(runTest(ds, { ...test, posthoc: false }, 'nl', DUTCH_TEST)!.posthoc).toBeUndefined()
+  })
+  it('Mann-Whitney, Kruskal-Wallis, Pearson en Spearman', () => {
+    const mw = runTest(ds, { ...newTest(ds, 'mannwhitney', 'T'), series: [col(1), col(2)] }, 'nl', DUTCH_TEST)!
+    expect(mw.table.rows[0]!.slice(1)).toEqual(REF.mw)
+    const kw = runTest(ds, { ...newTest(ds, 'kruskal', 'T'), series: [col(1), col(2), col(3)] }, 'nl', DUTCH_TEST)!
+    expect(kw.table.rows[0]!.slice(1)).toEqual(REF.kw)
+    const pe = runTest(ds, { ...newTest(ds, 'pearson', 'T'), series: [col(1), col(3)] }, 'nl', DUTCH_TEST)!
+    expect(pe.table.rows[0]!.slice(1)).toEqual(REF.pearson)
+    expect(pe.sentence).toContain('verband')
+  })
+  it('controleert de voorwaarden en stelt de rangtoets voor', () => {
+    const a = assumptions(ds, { ...newTest(ds, 'anova', 'T'), series: [col(1), col(2), col(3)] })!
+    expect(a.alternative).toBe('kruskal')
+    expect(a.checks.map((c) => c.kind)).toEqual(['normal', 'normal', 'normal', 'variance'])
+    // Welch neemt geen gelijke varianties aan: geen Levene.
+    const w = assumptions(ds, { ...newTest(ds, 'ttest', 'T'), series: [col(1), col(2)] })!
+    expect(w.checks.every((c) => c.kind === 'normal')).toBe(true)
+    expect(assumptions(ds, { ...newTest(ds, 'kruskal', 'T'), series: [col(1), col(2)] })).toBeNull()
+  })
+})
+
+// tukey 0,002005 / 0,001227 / 9,75e−7; U = 1, p = 0,008658; H = 14,4633, p = 0,000723; r = 0,19544, p = 0,71057.
+const REF = {
+  tukey: ['0,002', '0,001', '< 0,001'],
+  mw: ['U = 1', '', '0,009'],
+  kw: ['H = 14,46', '2', '< 0,001'],
+  pearson: ['r = 0,195', '4', '0,711'],
+}

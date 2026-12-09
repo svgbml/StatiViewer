@@ -287,7 +287,11 @@
     "addExtra": "Reeks uit een dataset toevoegen",
     "removeExtra": "Reeks weghalen",
     "extraHint": "Een extra reeks heeft een eigen x en y en krijgt de naam van zijn dataset in de legenda.",
-    "takeStyle": "Stijl overnemen van"
+    "takeStyle": "Stijl overnemen van",
+    "starsMethod": "Sterretjes met",
+    "starsWelch": "Welch t-toets (tegen de eerste)",
+    "starsTukey": "Tukey (gecorrigeerd)",
+    "significanceTukeyHint": "Sterretjes vergelijken elke staaf met de eerste, met de p-waarde van de Tukey-toets over alle staven (gecorrigeerd voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -315,13 +319,23 @@
       "ttest": "t-toets (twee groepen)",
       "paired": "Gepaarde t-toets",
       "anova": "One-way ANOVA (meer groepen)",
-      "chisq": "Chi-kwadraattoets (tellingen)"
+      "chisq": "Chi-kwadraattoets (tellingen)",
+      "mannwhitney": "Mann-Whitney (twee groepen, rangen)",
+      "wilcoxon": "Wilcoxon (gepaard, rangen)",
+      "kruskal": "Kruskal-Wallis (meer groepen, rangen)",
+      "pearson": "Correlatie (Pearson)",
+      "spearman": "Correlatie (Spearman, rangen)"
     },
     "hints": {
       "ttest": "Vergelijkt de gemiddelden van twee onafhankelijke groepen. Kies twee kolommen of groepen herhalingen.",
       "paired": "Vergelijkt twee metingen aan dezelfde rijen, bijvoorbeeld voor en na. Alleen rijen met beide waarden tellen mee.",
       "anova": "Vergelijkt de gemiddelden van twee of meer groepen. Kies de kolommen of groepen herhalingen.",
-      "chisq": "Kies de kolommen met tellingen. Met één kolom toetst hij tegen een gelijke verdeling over de rijen; met meer kolommen of de verdeling per kolom verschilt (kruistabel, zonder Yates-correctie)."
+      "chisq": "Kies de kolommen met tellingen. Met één kolom toetst hij tegen een gelijke verdeling over de rijen; met meer kolommen of de verdeling per kolom verschilt (kruistabel, zonder Yates-correctie).",
+      "mannwhitney": "Vergelijkt twee onafhankelijke groepen zonder normale verdeling aan te nemen. Werkt met rangen; bij hoogstens 8 waarden in een groep en geen gelijke waarden exact.",
+      "wilcoxon": "Vergelijkt twee metingen aan dezelfde rijen zonder normale verdeling aan te nemen. Rijen met verschil 0 tellen niet mee.",
+      "kruskal": "Vergelijkt twee of meer groepen zonder normale verdeling aan te nemen. Werkt met rangen.",
+      "pearson": "Meet hoe sterk twee metingen aan dezelfde rijen lineair samenhangen (r tussen −1 en 1).",
+      "spearman": "Meet of twee metingen aan dezelfde rijen samen stijgen of dalen, ook als het verband niet recht is (ρ op de rangen)."
     },
     "welch": "Welch (geen gelijke varianties aangenomen)",
     "series": "Groepen",
@@ -343,7 +357,56 @@
       "anovaSentence": "De gemiddelden van {groups} verschillen {sig}: F({df1}, {df2}) = {F}, {p}.",
       "chisqSentence": "De verdeling van de tellingen verschilt {sig} van wat bij toeval te verwachten is: χ²({df}) = {chi}, {p}.",
       "lowExpected": "Let op: een of meer verwachte aantallen zijn kleiner dan 5, dan is de chi-kwadraattoets minder betrouwbaar.",
-      "and": "en"
+      "and": "en",
+      "mannwhitney": "Mann-Whitney U-toets",
+      "wilcoxon": "Wilcoxon-rangtekentoets",
+      "kruskal": "Kruskal-Wallis-toets",
+      "pearson": "Pearson-correlatie",
+      "spearman": "Spearman-rangcorrelatie",
+      "mwSentence": "De waarden van {a} (mediaan {ma}; n = {na}) verschillen {sig} van die van {b} (mediaan {mb}; n = {nb}): U = {U}, {p}.",
+      "wxSentence": "Het verschil tussen {a} en {b} (mediaan van de verschillen {d}; n = {n} paren) is {sig}: T = {T}, {p}.",
+      "kwSentence": "De waarden van {groups} verschillen {sig}: H({df}) = {H}, {p}.",
+      "corrSentence": "Tussen {a} en {b} is een {sig} {dir} verband: {stat} = {r}, n = {n}, {p}.",
+      "positive": "positief",
+      "negative": "negatief",
+      "tukey": "Tukey-toets",
+      "comparison": "Vergelijking",
+      "difference": "Verschil",
+      "ci": "95%-BI",
+      "tukeySome": "Volgens de Tukey-toets verschillen deze paren significant (p < 0,05): {pairs}.",
+      "tukeyNone": "Volgens de Tukey-toets verschilt geen enkel paar significant (p ≥ 0,05)."
+    },
+    "posthoc": "Paarsgewijs vergelijken (Tukey)",
+    "assumptions": "Voorwaarden",
+    "normalCheck": "{name} normaal verdeeld? Shapiro-Wilk W = {W}, {p} (n = {n})",
+    "varianceCheck": "Gelijke varianties? Levene W = {W}, {p}",
+    "ok": "in orde",
+    "notOk": "twijfelachtig",
+    "tooSmall": "Een groep heeft minder dan drie waarden; normaliteit is dan niet te toetsen.",
+    "violated": "Een voorwaarde lijkt niet te kloppen (p < 0,05). De {alt} neemt geen normale verdeling aan.",
+    "useAlt": "Gebruik de {alt}",
+    "fine": "De voorwaarden lijken te kloppen.",
+    "fewNote": "Met weinig metingen zegt deze controle weinig: een kleine groep lijkt al snel normaal.",
+    "chooser": {
+      "title": "Welke toets past?",
+      "goal": "Wat wil je weten?",
+      "goals": {
+        "differ": "Verschillen groepen van elkaar?",
+        "relate": "Hangen twee metingen samen?",
+        "counts": "Wijken tellingen af van verwacht?"
+      },
+      "groups": "Hoeveel groepen?",
+      "groupsTwo": "Twee",
+      "groupsMore": "Drie of meer",
+      "paired": "Zijn het metingen aan dezelfde monsters (bijvoorbeeld voor en na)?",
+      "yes": "Ja",
+      "no": "Nee",
+      "normal": "Mag je een normale verdeling aannemen?",
+      "normalYes": "Ja of weet niet (de site controleert het)",
+      "normalNo": "Nee, of het zijn rangen of scores",
+      "advice": "Advies: {test}.",
+      "use": "Gebruik deze toets",
+      "pairedMore": "Voor meer dan twee gepaarde metingen (herhaalde metingen) heeft de site nog geen toets. Vergelijk ze twee aan twee met een gepaarde toets en noem dat in je verslag."
     }
   },
   "figure": {

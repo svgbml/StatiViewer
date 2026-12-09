@@ -198,6 +198,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: alle nieuwe toetsen getest zijn tegen SciPy.
 
+**Klaar**: keuzehulp (vier vragen, één advies), voorwaarden per toets (Shapiro-Wilk en Levene) met de rangtoets als voorstel, Mann-Whitney, Wilcoxon, Kruskal-Wallis, Tukey na de ANOVA en als keuze voor de sterretjes, Pearson en Spearman. Alles nagerekend met SciPy 1.18.1. Zie ADR 0012.
+
 ### v0.20.0: Verslag en delen
 - Een project als bestand delen, met grafieken, figuren en toetsen
 - Notities per dataset
