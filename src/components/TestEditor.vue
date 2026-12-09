@@ -66,14 +66,17 @@ function toggle(value: string) {
   else props.test.series = [...s, value]
 }
 
+/** Toetsuitkomsten staan altijd in de Practicum-stijl, net als nieuwe tabellen. */
+const PRACTICUM = { style: 'practicum' as const }
+
 async function copy() {
   const r = report.value
   if (!r) return
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  let html = toHtml(r.table, props.test.caption, '') + `<p>${esc(r.sentence)}</p>`
+  let html = toHtml(r.table, props.test.caption, '', PRACTICUM) + `<p>${esc(r.sentence)}</p>`
   let text = `${toPlainText(r.table)}\n\n${r.sentence}`
   if (r.posthoc) {
-    html += toHtml(r.posthoc.table, '', '') + `<p>${esc(r.posthoc.sentence)}</p>`
+    html += toHtml(r.posthoc.table, '', '', PRACTICUM) + `<p>${esc(r.posthoc.sentence)}</p>`
     text += `\n\n${toPlainText(r.posthoc.table)}\n\n${r.posthoc.sentence}`
   }
   try {
@@ -136,18 +139,9 @@ async function copy() {
     <div v-if="report" class="paper">
       <p v-if="test.caption" class="cap">{{ test.caption }}</p>
       <template v-for="(part, k) in [{ table: report.table, sentence: report.sentence }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
-        <table class="r">
-          <thead>
-            <tr class="head">
-              <th v-for="(h, i) in part.table.headers" :key="i" :class="part.table.align[i]">{{ h }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(r, i) in part.table.rows" :key="i">
-              <td v-for="(c, j) in r" :key="j" :class="part.table.align[j]">{{ c }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <div class="preview" v-html="toHtml(part.table, '', '', PRACTICUM)" />
         <p class="sentence">{{ part.sentence }}</p>
       </template>
       <p v-if="report.warning" class="warn">{{ report.warning }}</p>
@@ -192,6 +186,8 @@ async function copy() {
 </template>
 
 <style scoped>
+.preview { font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.preview :deep(td), .preview :deep(th) { white-space: nowrap; }
 .editor { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .label, .inline { font-size: 13px; color: var(--text-2); }
@@ -205,12 +201,6 @@ async function copy() {
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .paper { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
 .cap { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; }
-.r { border-collapse: collapse; font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; }
-.r th, .r td { padding: 5px 14px; white-space: nowrap; }
-.r .right { text-align: right; }
-.r .left { text-align: left; }
-.r .head th { font-weight: 400; border-top: 1.5px solid #111827; border-bottom: 1px solid #111827; }
-.r tbody tr:last-child td { border-bottom: 1.5px solid #111827; }
 .sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; line-height: 1.5; }
 .checks { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .checks.bad { border-color: #FDBA74; background: #FFF7ED; }

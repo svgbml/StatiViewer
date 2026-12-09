@@ -74,7 +74,7 @@ function remove(id: string) {
     </div>
     <div class="body">
       <TestEditor v-if="currentTest" :key="currentTest.id" :dataset="dataset" :test="currentTest" @remove="removeTest(currentTest.id)" />
-      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="dataset" :table="currentTable" :number="tableNumber" @remove="removeTable(currentTable.id)" />
+      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="dataset" :table="currentTable" :number="tableNumber" :tests="tests" @remove="removeTable(currentTable.id)" />
       <ChartEditor v-else-if="current" :key="current.id" :dataset="dataset" :chart="current" @remove="remove(current.id)" />
       <StatsPanel v-else :dataset="dataset" />
     </div>

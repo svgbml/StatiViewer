@@ -306,7 +306,8 @@
     "kinds": {
       "means": "Mean and SD per row",
       "data": "Dataset as entered",
-      "summary": "Summary per column"
+      "summary": "Summary per column",
+      "tests": "Results of the tests"
     },
     "columns": "Columns",
     "decimals": "Number of decimals",
@@ -316,7 +317,39 @@
     "copy": "Copy for Word",
     "copied": "Copied",
     "copyHint": "Pastes into Word as a real table that you can format there.",
-    "remove": "Delete table"
+    "remove": "Delete table",
+    "total": "Total",
+    "style": "Style",
+    "styles": {
+      "practicum": "Lab report (blue header, grey rows)",
+      "apa": "APA (three lines)",
+      "plain": "No lines"
+    },
+    "options": "Layout",
+    "opt": {
+      "total": "Total row",
+      "meanSd": "Mean ± SD in one cell",
+      "merge": "Merge equal cells in the first column",
+      "firstLine": "Line after the first column",
+      "unitsInCells": "Unit in the cells instead of the header"
+    },
+    "italic": "Italic (gene names)",
+    "spans": "Headings over columns",
+    "spansHint": "Without headings of your own, each group of replicates gets its name above its columns.",
+    "spanLabel": "Heading",
+    "spanFrom": "From",
+    "spanTo": "Through",
+    "addSpan": "Add heading",
+    "removeSpan": "Remove heading {label}",
+    "noSpans": "No headings",
+    "autoSpans": "Automatic",
+    "joinSplit": "Join or split columns",
+    "join": "Join",
+    "split": "Split on",
+    "separator": "Separator",
+    "undoJoin": "Separate {a} and {b} again",
+    "undoSplit": "Stop splitting {name}",
+    "noTests": "There are no tests for this dataset yet. Make a test first."
   },
   "test": {
     "defaultName": "Test {n}",

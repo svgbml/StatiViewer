@@ -1,7 +1,7 @@
 import { type Dataset, newId, parseNumber } from '../data/dataset'
 import { fixed, maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
-import type { BuiltTable } from '../tables/table'
+import type { BuiltTable, TestRow } from '../tables/table'
 import { groupValues, resolveRef, series as seriesValues } from './stats'
 import { kruskal, levene, mannWhitney, pearson, shapiroWilk, spearman, tukeyHsd, wilcoxon } from './nonparam'
 import { anova, chiSquare, tTestIndependent, tTestPaired } from './tests'
@@ -356,4 +356,15 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     sentence: fill(w.chisqSentence, { sig: sig(r.p), df: df(r.df), chi: f2(r.chi2), p: pText(r.p) }),
     warning: r.lowExpected ? w.lowExpected : null,
   }
+}
+
+/** Eén rij per toets voor de toetsentabel (v0.23.0): naam, wat vergeleken is, toetsgrootheid, df en p. */
+export function testRows(ds: Dataset, tests: TestOut[], locale: string, w: TestWords): TestRow[] {
+  return tests.flatMap((test) => {
+    const r = runTest(ds, test, locale, w)
+    const row = r?.table.rows[0]
+    if (!row) return []
+    const names = test.series.filter((v) => resolveRef(ds, v)).map((v) => seriesName(ds, v))
+    return [{ name: row[0]!, comparison: listNames(names, w.and), statistic: row[1]!, df: row[2]!, p: row[3]! }]
+  })
 }

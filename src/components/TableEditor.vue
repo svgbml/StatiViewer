@@ -3,39 +3,56 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Dataset } from '../data/dataset'
 import { download, fileName } from '../data/download'
+import en from '../locales/en.json'
+import nl from '../locales/nl.json'
 import { outputLocales } from '../output'
+import { type TestOut, testRows } from '../stats/testOut'
 import OutputLanguage from './OutputLanguage.vue'
-import { type TableKind, type TableOut, type Words, buildTable, tableColumns, toHtml, toPlainText, toTableCsv } from '../tables/table'
+import { type TableKind, type TableOut, type TableStyle, TABLE_STYLES, buildTable, tableColumns, toHtml, toPlainText, toTableCsv } from '../tables/table'
+import { tableWords } from '../tables/words'
 
-const props = defineProps<{ dataset: Dataset; table: TableOut; number: number }>()
+const props = defineProps<{ dataset: Dataset; table: TableOut; number: number; tests?: TestOut[] }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
-const KINDS: TableKind[] = ['means', 'data', 'summary']
+const KINDS: TableKind[] = ['means', 'data', 'summary', 'tests']
+const OPTIONS = ['total', 'meanSd', 'merge', 'firstLine', 'unitsInCells'] as const
 const confirming = ref(false)
 const copied = ref(false)
 
 const loc = computed(() => outputLocales(locale.value, props.table))
-const words = computed<Words>(() => {
-  const o = { locale: loc.value.words }
-  return {
-    mean: t('stats.mean', {}, o),
-    sd: t('stats.sd', {}, o),
-    n: t('stats.n', {}, o),
-    median: t('stats.median', {}, o),
-    min: t('stats.min', {}, o),
-    max: t('stats.max', {}, o),
-    allReplicates: t('stats.allReplicates', { name: '{name}' }, o),
-  }
-})
+const words = computed(() => tableWords(t, loc.value.words))
 const columns = computed(() => tableColumns(props.dataset, props.table.kind, words.value))
-const built = computed(() => buildTable(props.dataset, props.table, loc.value.numbers, words.value))
+const rows = computed(() => (props.table.kind === 'tests' ? testRows(props.dataset, props.tests ?? [], loc.value.numbers, (loc.value.words === 'en' ? en : nl).test.words) : []))
+const built = computed(() => buildTable(props.dataset, props.table, loc.value.numbers, words.value, rows.value))
 const prefix = computed(() => t('table.prefix', { n: props.number }, { locale: loc.value.words }))
+const style = computed<TableStyle>(() => props.table.style ?? 'apa')
+const render = computed(() => ({ style: style.value, merge: !!props.table.merge, firstLine: !!props.table.firstLine }))
+// De voorbeeldweergave is precies de HTML die gekopieerd wordt (ADR 0015); alle tekst erin is geëscapet.
+const html = computed(() => toHtml(built.value, prefix.value, props.table.caption, render.value))
+/** Welke opties bij deze inhoud iets doen. */
+const shown = computed(() =>
+  OPTIONS.filter((o) => {
+    const k = props.table.kind
+    if (o === 'meanSd') return k === 'means'
+    if (o === 'total' || o === 'unitsInCells') return k === 'data' || k === 'means'
+    return k !== 'summary' || o !== 'merge'
+  }),
+)
+const textColumns = computed(() => columns.value.filter((c) => !c.numeric))
+const italicKeys = computed(() => built.value.keys.filter((_, i) => built.value.italic?.[i]))
+const rowsBased = computed(() => props.table.kind === 'data' || props.table.kind === 'means')
 
 function setKind(e: Event) {
   props.table.kind = (e.target as HTMLSelectElement).value as TableKind
   props.table.columns = null
   props.table.decimals = {}
+  props.table.spans = null
+  props.table.joins = []
+  props.table.splits = []
+}
+function setStyle(e: Event) {
+  props.table.style = (e.target as HTMLSelectElement).value as TableStyle
 }
 function isOn(key: string) {
   return !props.table.columns || props.table.columns.includes(key)
@@ -45,15 +62,52 @@ function toggle(key: string) {
   const next = current.includes(key) ? current.filter((k) => k !== key) : columns.value.map((c) => c.key).filter((k) => k === key || current.includes(k))
   props.table.columns = next.length === columns.value.length ? null : next
 }
+function toggleItalic(key: string) {
+  const now = italicKeys.value
+  props.table.italic = now.includes(key) ? now.filter((k) => k !== key) : [...now, key]
+}
 function step(key: string, current: number, delta: number) {
   props.table.decimals[key] = Math.min(8, Math.max(0, current + delta))
 }
 
+// Kopjes: null is automatisch (uit de groepen), [] is geen kopjes.
+const spanForm = ref({ label: '', from: '', to: '' })
+function addSpan() {
+  const f = spanForm.value
+  if (!f.label.trim() || !f.from || !f.to) return
+  const keys = built.value.keys
+  const [from, to] = keys.indexOf(f.from) <= keys.indexOf(f.to) ? [f.from, f.to] : [f.to, f.from]
+  props.table.spans = [...(props.table.spans ?? []), { label: f.label.trim(), from, to }]
+  spanForm.value = { label: '', from: '', to: '' }
+}
+function removeSpan(i: number) {
+  const next = (props.table.spans ?? []).filter((_, j) => j !== i)
+  props.table.spans = next.length ? next : []
+}
+function header(key: string) {
+  const i = built.value.keys.indexOf(key)
+  return i >= 0 ? built.value.headers[i] || key : (columns.value.find((c) => c.key === key)?.label ?? key)
+}
+
+const joinForm = ref({ a: '', b: '', sep: ' ' })
+function addJoin() {
+  const f = joinForm.value
+  if (!f.a || !f.b || f.a === f.b) return
+  ;(props.table.joins ??= []).push({ ...f })
+  joinForm.value = { a: '', b: '', sep: ' ' }
+}
+const splitForm = ref({ key: '', sep: ';' })
+function addSplit() {
+  const f = splitForm.value
+  if (!f.key || !f.sep) return
+  ;(props.table.splits ??= []).push({ ...f })
+  splitForm.value = { key: '', sep: ';' }
+}
+
 async function copy() {
-  const html = toHtml(built.value, prefix.value, props.table.caption)
   try {
     await navigator.clipboard.write([
-      new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([toPlainText(built.value)], { type: 'text/plain' }) }),
+      new ClipboardItem({ 'text/html': new Blob([html.value], { type: 'text/html' }), 'text/plain': new Blob([toPlainText(built.value)], { type: 'text/plain' }) }),
     ])
   } catch {
     await navigator.clipboard.writeText(toPlainText(built.value))
@@ -79,39 +133,96 @@ async function exportExcel() {
           <option v-for="k in KINDS" :key="k" :value="k">{{ $t(`table.kinds.${k}`) }}</option>
         </select>
       </label>
+      <label class="inline">
+        {{ $t('table.style') }}
+        <select class="in" :value="style" @change="setStyle">
+          <option v-for="s in TABLE_STYLES" :key="s" :value="s">{{ $t(`table.styles.${s}`) }}</option>
+        </select>
+      </label>
     </div>
     <div class="row" role="group" :aria-label="$t('table.columns')">
       <span class="label">{{ $t('table.columns') }}</span>
       <button v-for="c in columns" :key="c.key" class="chip" :class="{ on: isOn(c.key) }" :aria-pressed="isOn(c.key)" @click="toggle(c.key)">{{ c.label }}</button>
     </div>
+    <div class="row" role="group" :aria-label="$t('table.options')">
+      <span class="label">{{ $t('table.options') }}</span>
+      <label v-for="o in shown" :key="o" class="check"><input v-model="table[o]" type="checkbox" />{{ $t(`table.opt.${o}`) }}</label>
+    </div>
+    <div v-if="rowsBased && textColumns.length" class="row" role="group" :aria-label="$t('table.italic')">
+      <span class="label">{{ $t('table.italic') }}</span>
+      <button v-for="c in textColumns" :key="c.key" class="chip" :class="{ on: italicKeys.includes(c.key) }" :aria-pressed="italicKeys.includes(c.key)" @click="toggleItalic(c.key)"><i>{{ c.label }}</i></button>
+    </div>
+
+    <div v-if="built.decimals.some((d, i) => built.align[i] === 'right' && table.kind !== 'tests')" class="row" role="group" :aria-label="$t('table.decimals')">
+      <span class="label">{{ $t('table.decimals') }}</span>
+      <template v-for="(d, i) in built.decimals" :key="built.keys[i]">
+        <span v-if="built.align[i] === 'right' && built.keys[i]" class="dec">
+          <span class="dn">{{ built.headers[i] }}</span>
+          <button class="st" :aria-label="$t('table.fewer', { name: built.headers[i] })" @click="step(built.keys[i]!, d ?? 2, -1)">−</button>
+          <span>{{ d ?? $t('chart.auto') }}</span>
+          <button class="st" :aria-label="$t('table.more', { name: built.headers[i] })" @click="step(built.keys[i]!, d ?? 2, 1)">+</button>
+        </span>
+      </template>
+    </div>
 
     <div class="paper">
-      <p class="cap"><b>{{ prefix }}</b> {{ table.caption }}</p>
-      <div class="scroll">
-        <table class="r">
-          <thead>
-            <tr class="steps">
-              <th v-for="(d, i) in built.decimals" :key="built.keys[i]" :class="built.align[i]">
-                <span v-if="built.align[i] === 'right'" class="dec">
-                  <button class="st" :aria-label="$t('table.fewer', { name: built.headers[i] })" @click="step(built.keys[i]!, d ?? 2, -1)">−</button>
-                  <span :title="$t('table.decimals')">{{ d ?? $t('chart.auto') }}</span>
-                  <button class="st" :aria-label="$t('table.more', { name: built.headers[i] })" @click="step(built.keys[i]!, d ?? 2, 1)">+</button>
-                </span>
-              </th>
-            </tr>
-            <tr class="head">
-              <th v-for="(h, i) in built.headers" :key="i" :class="built.align[i]">{{ h }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(r, i) in built.rows" :key="i">
-              <td v-for="(c, j) in r" :key="j" :class="built.align[j]">{{ c }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <!-- eslint-disable-next-line vue/no-v-html -->
+      <div class="scroll preview" v-html="html" />
       <p v-if="table.kind === 'summary'" class="hint">{{ $t('table.summaryHint') }}</p>
+      <p v-if="table.kind === 'tests' && !rows.length" class="hint">{{ $t('table.noTests') }}</p>
     </div>
+
+    <details v-if="rowsBased" class="more">
+      <summary>{{ $t('table.spans') }}</summary>
+      <p class="hint">{{ $t('table.spansHint') }}</p>
+      <div class="row">
+        <button class="chip" :class="{ on: table.spans == null }" @click="table.spans = null">{{ $t('table.autoSpans') }}</button>
+        <button class="chip" :class="{ on: Array.isArray(table.spans) && !table.spans.length }" @click="table.spans = []">{{ $t('table.noSpans') }}</button>
+      </div>
+      <ul v-if="table.spans?.length" class="list">
+        <li v-for="(s, i) in table.spans" :key="i">
+          <b>{{ s.label }}</b>: {{ header(s.from) }} – {{ header(s.to) }}
+          <button class="btn quiet" :aria-label="$t('table.removeSpan', { label: s.label })" @click="removeSpan(i)">×</button>
+        </li>
+      </ul>
+      <div class="row">
+        <label class="fl">{{ $t('table.spanLabel') }}<input v-model="spanForm.label" class="in" type="text" /></label>
+        <label class="fl">{{ $t('table.spanFrom') }}
+          <select v-model="spanForm.from" class="in"><option v-for="(k, i) in built.keys" :key="k" :value="k">{{ built.headers[i] }}</option></select>
+        </label>
+        <label class="fl">{{ $t('table.spanTo') }}
+          <select v-model="spanForm.to" class="in"><option v-for="(k, i) in built.keys" :key="k" :value="k">{{ built.headers[i] }}</option></select>
+        </label>
+        <button class="btn" :disabled="!spanForm.label.trim() || !spanForm.from || !spanForm.to" @click="addSpan">{{ $t('table.addSpan') }}</button>
+      </div>
+    </details>
+
+    <details v-if="rowsBased" class="more">
+      <summary>{{ $t('table.joinSplit') }}</summary>
+      <ul v-if="table.joins?.length || table.splits?.length" class="list">
+        <li v-for="(j, i) in table.joins" :key="`j${i}`">
+          {{ header(j.a) }} “{{ j.sep }}” {{ header(j.b) }}
+          <button class="btn quiet" :aria-label="$t('table.undoJoin', { a: header(j.a), b: header(j.b) })" @click="table.joins!.splice(i, 1)">×</button>
+        </li>
+        <li v-for="(sp, i) in table.splits" :key="`s${i}`">
+          {{ header(sp.key) }} ÷ “{{ sp.sep }}”
+          <button class="btn quiet" :aria-label="$t('table.undoSplit', { name: header(sp.key) })" @click="table.splits!.splice(i, 1)">×</button>
+        </li>
+      </ul>
+      <div class="row">
+        <span class="label">{{ $t('table.join') }}</span>
+        <select v-model="joinForm.a" class="in" :aria-label="$t('table.join')"><option v-for="c in columns" :key="c.key" :value="c.key">{{ c.label }}</option></select>
+        <input v-model="joinForm.sep" class="in sep" type="text" :aria-label="$t('table.separator')" />
+        <select v-model="joinForm.b" class="in" :aria-label="$t('table.join')"><option v-for="c in columns" :key="c.key" :value="c.key">{{ c.label }}</option></select>
+        <button class="btn" :disabled="!joinForm.a || !joinForm.b || joinForm.a === joinForm.b" @click="addJoin">{{ $t('table.join') }}</button>
+      </div>
+      <div class="row">
+        <span class="label">{{ $t('table.split') }}</span>
+        <select v-model="splitForm.key" class="in" :aria-label="$t('table.split')"><option v-for="c in textColumns" :key="c.key" :value="c.key">{{ c.label }}</option></select>
+        <input v-model="splitForm.sep" class="in sep" type="text" :aria-label="$t('table.separator')" />
+        <button class="btn" :disabled="!splitForm.key || !splitForm.sep" @click="addSplit">{{ $t('table.split') }}</button>
+      </div>
+    </details>
 
     <label class="fl">{{ $t('chart.caption') }}<input v-model="table.caption" class="in" type="text" /></label>
     <OutputLanguage :target="table" />
@@ -148,15 +259,18 @@ async function exportExcel() {
 .chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .paper { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; }
-.cap { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; }
 .scroll { overflow-x: auto; }
-.r { border-collapse: collapse; font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; min-width: 60%; }
-.r th, .r td { padding: 5px 14px; white-space: nowrap; }
-.r .right { text-align: right; }
-.r .left { text-align: left; }
-.r .head th { font-weight: 400; border-top: 1.5px solid #111827; border-bottom: 1px solid #111827; vertical-align: bottom; }
-.r tbody tr:last-child td { border-bottom: 1.5px solid #111827; }
-.steps th { padding: 0 6px 8px; font-family: 'Figtree Variable', system-ui, sans-serif; }
+.preview { font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; }
+.preview :deep(p) { margin: 0 0 6px; }
+.preview :deep(td), .preview :deep(th) { white-space: nowrap; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.dn { color: var(--text); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dec { padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; }
+.more { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.more[open] { gap: 10px; }
+.list { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.sep { width: 56px; }
 .dec { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-2); font-weight: 400; }
 .st { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: #FFFFFF; font-size: 14px; line-height: 1; padding: 0; }
 .st:hover { background: var(--subtle); }

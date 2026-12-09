@@ -1,4 +1,4 @@
-import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, Table, TableCell, TableRow, TextRun, WidthType } from 'docx'
+import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } from 'docx'
 import type { TopLevelSpec } from 'vega-lite'
 
 import { type BuildOptions, buildSpec, normalizeChart } from '../charts/builder'
@@ -7,8 +7,8 @@ import { cellText } from '../data/dataset'
 import { type Lang } from '../i18n'
 import { outputLocales } from '../output'
 import type { Project } from '../projects'
-import { type TestWords, runTest } from '../stats/testOut'
-import { type BuiltTable, type Words, buildTable } from '../tables/table'
+import { type TestWords, runTest, testRows } from '../stats/testOut'
+import { type BuiltTable, type RenderOptions, type Words, STYLE_COLORS, buildTable, mergeSpans } from '../tables/table'
 
 /** Woorden in één uitvoertaal. */
 export interface ReportWords {
@@ -52,25 +52,54 @@ function caption(prefix: string, text: string) {
   return new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: prefix, bold: true }), ...(text ? [new TextRun({ text: ` ${text}` })] : [])] })
 }
 
-/** Een tabel zoals in een verslag: lijn boven, onder de kop en onder (APA). */
-function table(t: BuiltTable) {
+/** Een tabel in de gekozen stijl, net als de HTML van toHtml (ADR 0015). Zonder stijl: APA, drie lijnen. */
+function table(t: BuiltTable, o: RenderOptions = {}) {
+  const style = o.style ?? 'apa'
+  const grey = { style: BorderStyle.SINGLE, size: 6, color: STYLE_COLORS.border }
   const align = (i: number) => (t.align[i] === 'right' ? AlignmentType.RIGHT : AlignmentType.LEFT)
-  const row = (cells: string[], top: boolean, head: boolean, last: boolean) =>
-    new TableRow({
-      tableHeader: head,
-      children: cells.map(
-        (c, i) =>
-          new TableCell({
-            borders: { top: top ? THICK : NONE, bottom: head ? LINE : last ? THICK : NONE, left: NONE, right: NONE },
-            margins: { left: 100, right: 100, top: 30, bottom: 30 },
-            children: [new Paragraph({ alignment: align(i), children: [new TextRun(c)] })],
-          }),
-      ),
+  const spans = o.merge ? mergeSpans(t.rows) : t.rows.map(() => 1)
+  const lastBody = t.rows.length - 1
+  type Kind = 'span' | 'head' | 'body' | 'total'
+  const cell = (text: string, i: number, kind: Kind, ri: number, extra: { columnSpan?: number; rowSpan?: number; center?: boolean } = {}) => {
+    const head = kind === 'span' || kind === 'head'
+    const apa = style === 'apa'
+    const top = apa && (kind === 'span' || (kind === 'head' && !t.spans?.length)) ? THICK : kind === 'total' ? LINE : NONE
+    const bottom = apa ? (kind === 'head' || (kind === 'span' && extra.columnSpan) ? LINE : (kind === 'body' && ri === lastBody && !t.totalRow) || kind === 'total' ? THICK : NONE) : NONE
+    const right = o.firstLine && i === 0 ? grey : NONE
+    const fill = style === 'practicum' && head ? STYLE_COLORS.head : style === 'practicum' && kind === 'body' && ri % 2 === 1 ? STYLE_COLORS.zebra : undefined
+    const bold = (head && style !== 'apa') || kind === 'total'
+    return new TableCell({
+      borders: { top, bottom, left: NONE, right },
+      ...(fill ? { shading: { type: ShadingType.CLEAR, color: 'auto', fill } } : {}),
+      ...(extra.columnSpan ? { columnSpan: extra.columnSpan } : {}),
+      ...(extra.rowSpan ? { rowSpan: extra.rowSpan, verticalAlign: VerticalAlign.CENTER } : {}),
+      margins: { left: 100, right: 100, top: 30, bottom: 30 },
+      children: [new Paragraph({ alignment: extra.center ? AlignmentType.CENTER : align(i), children: [new TextRun({ text, bold, italics: kind === 'body' && !!t.italic?.[i] })] })],
     })
+  }
+  const rows: TableRow[] = []
+  if (t.spans?.length) {
+    const cells: TableCell[] = []
+    for (let i = 0; i < t.headers.length; ) {
+      const s = t.spans.find((x) => x.from === i)
+      if (s) {
+        cells.push(cell(s.label, i, 'span', -1, { columnSpan: s.to - s.from + 1, center: true }))
+        i = s.to + 1
+      } else cells.push(cell('', i++, 'span', -1))
+    }
+    rows.push(new TableRow({ tableHeader: true, children: cells }))
+  }
+  rows.push(new TableRow({ tableHeader: true, children: t.headers.map((h, i) => cell(h, i, 'head', -1)) }))
+  t.rows.forEach((r, ri) => {
+    const cells = r.flatMap((c, i) => (i === 0 && spans[ri] === 0 ? [] : [cell(c, i, 'body', ri, i === 0 && spans[ri]! > 1 ? { rowSpan: spans[ri] } : {})]))
+    rows.push(new TableRow({ children: cells }))
+  })
+  if (t.totalRow) rows.push(new TableRow({ children: t.totalRow.map((c, i) => cell(c, i, 'total', -1)) }))
+  const outer = style === 'practicum' ? grey : NONE
   return new Table({
     width: { size: 0, type: WidthType.AUTO },
-    borders: { top: NONE, bottom: NONE, left: NONE, right: NONE, insideHorizontal: NONE, insideVertical: NONE },
-    rows: [row(t.headers, true, true, false), ...t.rows.map((r, i) => row(r, false, false, i === t.rows.length - 1))],
+    borders: { top: outer, bottom: outer, left: outer, right: outer, insideHorizontal: NONE, insideVertical: NONE },
+    rows,
   })
 }
 
@@ -110,7 +139,9 @@ export async function projectToDocx(project: Project, o: ReportOptions) {
     for (const tab of (project.tables ?? []).filter((x) => x.datasetId === ds.id)) {
       const loc = outputLocales(site, tab)
       const w = o.words(loc.words)
-      body.push(caption(w.tablePrefix(++tableNo), tab.caption || tab.name), table(buildTable(ds, tab, loc.numbers, w.table)))
+      const tests = tab.kind === 'tests' ? testRows(ds, (project.tests ?? []).filter((x) => x.datasetId === ds.id), loc.numbers, w.test) : []
+      const built = buildTable(ds, tab, loc.numbers, w.table, tests)
+      body.push(caption(w.tablePrefix(++tableNo), tab.caption || tab.name), table(built, { style: tab.style ?? 'apa', merge: !!tab.merge, firstLine: !!tab.firstLine }))
     }
     for (const chart of (project.charts ?? []).filter((x) => x.datasetId === ds.id)) {
       const c = normalizeChart({ ...chart })
@@ -124,9 +155,9 @@ export async function projectToDocx(project: Project, o: ReportOptions) {
       const w = o.words(loc.words)
       const r = runTest(ds, test, loc.numbers, w.test)
       if (!r) continue
-      body.push(caption(w.tablePrefix(++tableNo), test.caption || test.name), table(r.table), new Paragraph({ spacing: { before: 120 }, text: r.sentence }))
+      body.push(caption(w.tablePrefix(++tableNo), test.caption || test.name), table(r.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: r.sentence }))
       if (r.warning) body.push(new Paragraph({ children: [new TextRun({ text: r.warning, italics: true })] }))
-      if (r.posthoc) body.push(caption(w.tablePrefix(++tableNo), w.test.tukey), table(r.posthoc.table), new Paragraph({ spacing: { before: 120 }, text: r.posthoc.sentence }))
+      if (r.posthoc) body.push(caption(w.tablePrefix(++tableNo), w.test.tukey), table(r.posthoc.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: r.posthoc.sentence }))
     }
   }
 

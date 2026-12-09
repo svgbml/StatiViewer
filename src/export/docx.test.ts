@@ -69,4 +69,30 @@ describe('Word-export', () => {
     expect(xml).not.toContain('geheim')
     expect(xml).not.toContain('Tabel 1.')
   })
+
+  it('neemt de tabelstijl mee: Practicum met kleur, toetsentabel, totaalrij en cursief (v0.23.0)', async () => {
+    const ds = datasetFromRows('Mix', [['Gen', 'Volume (µl)', 'Licht', 'Donker'], ['BRCA1', '1', '5,1', '6,2'], ['TP53', '2,5', '4,9', '6,8'], ['MYC', '0,5', '5,6', '5,9']], true)
+    const project: Project = {
+      id: 'p',
+      name: 'Mix',
+      createdAt: 0,
+      updatedAt: 0,
+      datasets: [ds],
+      charts: [],
+      tables: [{ ...newTable(ds, 'data', 'Tabel 1'), total: true }, newTable(ds, 'tests', 'Tabel 2')],
+      tests: [newTest(ds, 'ttest', 'Toets 1')],
+      figures: [],
+    }
+    const bytes = await projectToDocxBytes(project, { site: 'nl', words, notes: false, data: false, image: async () => null })
+    const xml = strFromU8(unzipSync(bytes)['word/document.xml']!)
+    expect(xml).toContain('w:fill="DDEBF7"')
+    expect(xml).toContain('w:fill="F2F2F2"')
+    expect(xml).toContain('w:color="808080"')
+    expect(xml).toMatch(/<w:i\/>.*BRCA1/s)
+    const text = [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1])
+    expect(text).toContain('Totaal')
+    expect(text).toContain('4,0')
+    // De toetsentabel: één rij met de vergelijking en de uitkomst.
+    expect(text).toContain('Volume en Licht')
+  })
 })

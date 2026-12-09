@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { TopLevelSpec } from 'vega-lite'
 import { download, fileName } from '../data/download'
 import type { ReportWords } from '../export/docx'
+import { tableWords } from '../tables/words'
 import type { Lang } from '../i18n'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
@@ -56,15 +57,7 @@ async function backup() {
 function words(lang: Lang): ReportWords {
   const o = { locale: lang }
   return {
-    table: {
-      mean: t('stats.mean', {}, o),
-      sd: t('stats.sd', {}, o),
-      n: t('stats.n', {}, o),
-      median: t('stats.median', {}, o),
-      min: t('stats.min', {}, o),
-      max: t('stats.max', {}, o),
-      allReplicates: t('stats.allReplicates', { name: '{name}' }, o),
-    },
+    table: tableWords(t, lang),
     // De zinnen rechtstreeks uit de vertaalbestanden: vue-i18n zou {a}, {p} enzovoort al leeg invullen.
     test: (lang === 'en' ? en : nl).test.words,
     chart: { count: t('chart.count', {}, o), value: t('chart.value', {}, o) },

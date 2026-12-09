@@ -306,7 +306,8 @@
     "kinds": {
       "means": "Gemiddelde en SD per rij",
       "data": "Dataset zoals ingevoerd",
-      "summary": "Samenvatting per kolom"
+      "summary": "Samenvatting per kolom",
+      "tests": "Uitkomsten van de toetsen"
     },
     "columns": "Kolommen",
     "decimals": "Aantal decimalen",
@@ -316,7 +317,39 @@
     "copy": "Kopiëren voor Word",
     "copied": "Gekopieerd",
     "copyHint": "Plakt in Word als echte tabel, die je daar verder opmaakt.",
-    "remove": "Tabel verwijderen"
+    "remove": "Tabel verwijderen",
+    "total": "Totaal",
+    "style": "Stijl",
+    "styles": {
+      "practicum": "Practicum (blauwe kop, grijze rijen)",
+      "apa": "APA (drie lijnen)",
+      "plain": "Zonder lijnen"
+    },
+    "options": "Opmaak",
+    "opt": {
+      "total": "Totaalrij",
+      "meanSd": "Gemiddelde ± SD in één cel",
+      "merge": "Gelijke cellen in de eerste kolom samenvoegen",
+      "firstLine": "Lijn na de eerste kolom",
+      "unitsInCells": "Eenheid in de cellen in plaats van in de kop"
+    },
+    "italic": "Cursief (gennamen)",
+    "spans": "Kopjes boven kolommen",
+    "spansHint": "Zonder eigen kopjes komt de naam van elke groep herhalingen boven zijn kolommen.",
+    "spanLabel": "Kopje",
+    "spanFrom": "Van",
+    "spanTo": "Tot en met",
+    "addSpan": "Kopje toevoegen",
+    "removeSpan": "Kopje {label} verwijderen",
+    "noSpans": "Geen kopjes",
+    "autoSpans": "Automatisch",
+    "joinSplit": "Kolommen samenvoegen of splitsen",
+    "join": "Samenvoegen",
+    "split": "Splitsen op",
+    "separator": "Scheidingsteken",
+    "undoJoin": "{a} en {b} weer los",
+    "undoSplit": "{name} niet meer splitsen",
+    "noTests": "Er zijn nog geen toetsen bij deze dataset. Maak eerst een toets."
   },
   "test": {
     "defaultName": "Toets {n}",

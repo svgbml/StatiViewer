@@ -222,6 +222,8 @@ Verdunningsreeks, dosis-respons (EC50), kinetiek, enzymkinetiek (Michaelis-Mente
 
 **Klaar als**: er geen bekende bugs meer zijn in alles tot en met v0.21.0.
 
+**Overgeslagen**: op jouw verzoek doorgebouwd zonder testronde. Bugs die later gevonden worden, worden opgelost als Z-versie van de versie waarin ze dan zitten.
+
 ## Na de tweede testronde
 
 Gekozen uit [ideas.md](ideas.md) (de nummers staan erbij). Meerdere ideeën zitten samen in één versie.
@@ -242,6 +244,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 - Kopiëren naar Word en Excel met precies deze opmaak
 
 **Klaar als**: de vier tabellen uit de handleiding in StatiViewer na te maken zijn en er in Word hetzelfde uitzien.
+
+**Klaar**: drie tabelstijlen (Practicum als standaard, APA, zonder lijnen); de tabel in de site is dezelfde HTML die gekopieerd wordt, en de Word-export volgt de stijl. Eenheden in kop of cel, duizendtalscheiding vanaf 10 000, totaalrij, kopjes boven kolommen (automatisch uit de groepen of zelf gekozen), samengevoegde cellen en een lijn na de eerste kolom. rs-nummers linken naar dbSNP, gennamen cursief. Een tabel met de uitkomsten van alle toetsen, gemiddelde ± SD in één cel, kolommen samenvoegen en splitsen. Toetsuitkomsten ook in de Practicum-stijl. Zie ADR 0015.
 
 ### v0.24.0: Werken in de tabel zoals in Excel
 - Vulgreepje om een reeks door te trekken (1)
