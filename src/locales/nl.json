@@ -9,7 +9,9 @@
     "siteLanguage": "Taal van de site",
     "backup": "Reservekopie",
     "backupHint": "Alle datasets van dit project als één Excelbestand. Lees een tabblad later weer in met ‘Excelbestand openen’.",
-    "backupFile": "{name} - reservekopie"
+    "backupFile": "{name} - reservekopie",
+    "undo": "Ongedaan maken (Ctrl+Z)",
+    "redo": "Opnieuw (Ctrl+Y)"
   },
   "welcome": {
     "title": "Maak tabellen en grafieken van je eigen data",
@@ -99,7 +101,9 @@
     "sd": "SD",
     "meanOf": "Gemiddelde van {name} per rij",
     "sdOf": "Standaarddeviatie van {name} per rij (n − 1)",
-    "column": "Kolom"
+    "column": "Kolom",
+    "addColumn": "Kolom toevoegen",
+    "newColumnCell": "Nieuwe kolom, rij {row}"
   },
   "column": {
     "name": "Naam",
@@ -116,7 +120,9 @@
     "insertLeft": "Kolom links invoegen",
     "insertRight": "Kolom rechts invoegen",
     "remove": "Kolom verwijderen",
-    "close": "Sluiten"
+    "close": "Sluiten",
+    "sortAsc": "Sorteren: laag naar hoog",
+    "sortDesc": "Sorteren: hoog naar laag"
   },
   "stats": {
     "title": "Statistiek",
@@ -226,7 +232,12 @@
     "exportTooBig": "Deze PNG is te groot voor de browser. Kies een kleinere breedte of resolutie, of sla op als SVG.",
     "exportFailed": "Opslaan is mislukt. Probeer het opnieuw.",
     "ci95": "± 95%-BI",
-    "significanceHint": "Sterretjes vergelijken elke staaf met de eerste (Welch t-toets op de herhalingen, zonder correctie voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant."
+    "significanceHint": "Sterretjes vergelijken elke staaf met de eerste (Welch t-toets op de herhalingen, zonder correctie voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant.",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "Kopiëren lukt niet in deze browser. Gebruik Opslaan.",
+    "copyHint": "Kopiëren zet de grafiek als afbeelding op het klembord; plak hem met Ctrl+V in Word of PowerPoint. Word maakt hem zo breed als de pagina, verklein hem zo nodig.",
+    "copyDenied": "De browser gaf geen toestemming voor het klembord. Sta het toe bij de site-instellingen (het slotje naast het adres), of gebruik Opslaan."
   },
   "table": {
     "defaultName": "Tabel {n}",

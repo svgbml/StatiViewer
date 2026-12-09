@@ -2,9 +2,22 @@
 import AppHeader from './components/AppHeader.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import WorkspaceView from './components/WorkspaceView.vue'
-import { store } from './store'
+import { onBeforeUnmount, onMounted } from 'vue'
+import { history, store } from './store'
 
 const version = __APP_VERSION__
+
+// Ctrl+Z en Ctrl+Y werken voor het hele project, ook als de cursor in een cel staat.
+function onKey(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !store.current.value) return
+  const key = e.key.toLowerCase()
+  if (key === 'z' && !e.shiftKey) history.undo()
+  else if (key === 'y' || (key === 'z' && e.shiftKey)) history.redo()
+  else return
+  e.preventDefault()
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </script>
 
 <template>

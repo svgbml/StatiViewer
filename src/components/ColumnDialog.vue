@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups } from '../data/dataset'
+import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups, sortRows } from '../data/dataset'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const emit = defineEmits<{ close: [] }>()
@@ -27,6 +27,10 @@ function insert(at: number) {
   insertColumn(props.dataset, at, t('dataset.column'))
   emit('close')
 }
+function sort(direction: 1 | -1) {
+  sortRows(props.dataset, props.index, direction)
+  emit('close')
+}
 function remove() {
   removeColumn(props.dataset, props.index)
   emit('close')
@@ -34,7 +38,7 @@ function remove() {
 
 function onPointerDown(e: PointerEvent) {
   const target = e.target as HTMLElement
-  if (root.value?.contains(target) || target.closest('.mn')) return
+  if (root.value?.contains(target) || target.closest('.hd')) return
   emit('close')
 }
 function onKey(e: KeyboardEvent) {
@@ -76,6 +80,9 @@ onBeforeUnmount(() => {
     <label v-if="group" class="fl">{{ $t('column.groupName') }}<input v-model="group.name" class="in" type="text" /></label>
     <div class="sep" />
     <div class="menu">
+      <button class="mi" @click="sort(1)">{{ $t('column.sortAsc') }}</button>
+      <button class="mi" @click="sort(-1)">{{ $t('column.sortDesc') }}</button>
+      <div class="sep" />
       <button class="mi" @click="insert(index)">{{ $t('column.insertLeft') }}</button>
       <button class="mi" @click="insert(index + 1)">{{ $t('column.insertRight') }}</button>
       <button class="mi danger" :disabled="dataset.columns.length < 2" @click="remove">{{ $t('column.remove') }}</button>

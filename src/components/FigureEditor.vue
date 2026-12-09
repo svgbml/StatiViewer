@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Figure, buildFigureSpec, figurePanels, panelLetter } from '../charts/figure'
 import { download, fileName } from '../data/download'
+import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
 import type { Project } from '../projects'
 import ChartView from './ChartView.vue'
@@ -63,6 +64,19 @@ async function save() {
     saving.value = false
   }
 }
+
+const copied = ref(false)
+async function copy() {
+  exportError.value = ''
+  try {
+    await copyImage(import('../charts/render').then((m) => m.exportChart(spec.value!, loc.value.numbers, 'png', widthCm.value, COPY_DPI)))
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
+  } catch (e) {
+    console.error(e)
+    exportError.value = e instanceof DOMException && e.name === 'NotAllowedError' ? t('chart.copyDenied') : t('chart.copyFailed')
+  }
+}
 </script>
 
 <template>
@@ -113,6 +127,7 @@ async function save() {
           <option :value="600">600 dpi</option>
         </select>
         <button class="btn save" :disabled="saving || !spec || widthCm < 2" @click="save">{{ $t('chart.save') }}</button>
+        <button class="btn" :disabled="!spec || widthCm < 2" :title="$t('chart.copyHint')" @click="copy">{{ copied ? $t('chart.copied') : $t('chart.copy') }}</button>
       </div>
       <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
 

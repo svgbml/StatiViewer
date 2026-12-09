@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, TOGGLES, applyStyle, buildSpec, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { download, fileName } from '../data/download'
+import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
 import ChartView from './ChartView.vue'
 import OutputLanguage from './OutputLanguage.vue'
@@ -64,6 +65,19 @@ async function save() {
   }
 }
 
+const copied = ref(false)
+async function copy() {
+  exportError.value = ''
+  try {
+    await copyImage(import('../charts/render').then((m) => m.exportChart(spec.value, loc.value.numbers, 'png', widthCm.value, COPY_DPI)))
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
+  } catch (e) {
+    console.error(e)
+    exportError.value = e instanceof DOMException && e.name === 'NotAllowedError' ? t('chart.copyDenied') : t('chart.copyFailed')
+  }
+}
+
 function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
   axis[key] = parseNumber((e.target as HTMLInputElement).value)
 }
@@ -92,6 +106,14 @@ function setType(type: ChartType) {
   }
   if ((type === 'scatter' || type === 'line') && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
 }
+
+// Een kolom die naar de x-as gaat, is geen y-reeks meer.
+watch(
+  () => props.chart.x,
+  (x) => {
+    if (usesX.value && x && props.chart.y.includes(x)) props.chart.y = props.chart.y.filter((y) => y !== x)
+  },
+)
 
 function toggleY(value: string) {
   const c = props.chart
@@ -188,6 +210,7 @@ function setBins(e: Event) {
         </select>
       </label>
       <button class="btn save" :disabled="saving || !chart.y.length || widthCm < 2" @click="save">{{ $t('chart.save') }}</button>
+      <button class="btn" :disabled="!chart.y.length || widthCm < 2" :title="$t('chart.copyHint')" @click="copy">{{ copied ? $t('chart.copied') : $t('chart.copy') }}</button>
     </div>
     <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
     <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>

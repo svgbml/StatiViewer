@@ -205,6 +205,23 @@ export function toCsv(ds: Dataset) {
   return BOM + lines.map((l) => l + '\r\n').join('')
 }
 
+/** Sorteert de rijen op een kolom. Lege en foute cellen komen altijd onderaan. */
+export function sortRows(ds: Dataset, index: number, direction: 1 | -1) {
+  const col = ds.columns[index]
+  if (!col) return
+  const key = (row: string[]) => {
+    const cell = (row[index] ?? '').trim()
+    return col.kind === 'number' ? parseNumber(cell) : cell || null
+  }
+  const keyed = ds.rows.map((row) => ({ row, k: key(row) }))
+  keyed.sort((a, b) => {
+    if (a.k === null || b.k === null) return a.k === null ? (b.k === null ? 0 : 1) : -1
+    const d = typeof a.k === 'number' ? a.k - (b.k as number) : String(a.k).localeCompare(String(b.k), undefined, { numeric: true })
+    return d * direction
+  })
+  ds.rows = keyed.map((x) => x.row)
+}
+
 export function insertColumn(ds: Dataset, index: number, columnWord = 'Kolom') {
   ds.columns.splice(index, 0, newColumn(`${columnWord} ${ds.columns.length + 1}`))
   for (const r of ds.rows) r.splice(index, 0, '')

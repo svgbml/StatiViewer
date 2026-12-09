@@ -9,7 +9,9 @@
     "siteLanguage": "Site language",
     "backup": "Backup",
     "backupHint": "All datasets of this project as one Excel file. Read a sheet back in later with ‘Open Excel file’.",
-    "backupFile": "{name} - backup"
+    "backupFile": "{name} - backup",
+    "undo": "Undo (Ctrl+Z)",
+    "redo": "Redo (Ctrl+Y)"
   },
   "welcome": {
     "title": "Make tables and charts from your own data",
@@ -99,7 +101,9 @@
     "sd": "SD",
     "meanOf": "Mean of {name} per row",
     "sdOf": "Standard deviation of {name} per row (n − 1)",
-    "column": "Column"
+    "column": "Column",
+    "addColumn": "Add column",
+    "newColumnCell": "New column, row {row}"
   },
   "column": {
     "name": "Name",
@@ -116,7 +120,9 @@
     "insertLeft": "Insert column left",
     "insertRight": "Insert column right",
     "remove": "Delete column",
-    "close": "Close"
+    "close": "Close",
+    "sortAsc": "Sort: low to high",
+    "sortDesc": "Sort: high to low"
   },
   "stats": {
     "title": "Statistics",
@@ -226,7 +232,12 @@
     "exportTooBig": "This PNG is too large for the browser. Choose a smaller width or resolution, or save as SVG.",
     "exportFailed": "Saving failed. Please try again.",
     "ci95": "± 95% CI",
-    "significanceHint": "Stars compare each bar with the first (Welch t-test on the replicates, without correction for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant."
+    "significanceHint": "Stars compare each bar with the first (Welch t-test on the replicates, without correction for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copying does not work in this browser. Use Save.",
+    "copyHint": "Copy puts the chart on the clipboard as an image; paste it with Ctrl+V in Word or PowerPoint. Word makes it as wide as the page, so resize it if needed.",
+    "copyDenied": "The browser did not allow access to the clipboard. Allow it in the site settings (the lock next to the address), or use Save."
   },
   "table": {
     "defaultName": "Table {n}",

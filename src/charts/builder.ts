@@ -217,6 +217,8 @@ function scale(axis: AxisSettings) {
 export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): TopLevelSpec {
   // Een kopie aanvullen: een ander tabblad met een oudere versie kan een grafiek zonder nieuwe velden bewaren.
   const chart = normalizeChart({ ...original })
+  // De kolom op de x-as is geen reeks op de y-as.
+  if (chart.type !== 'histogram' && chart.type !== 'boxplot') chart.y = chart.y.filter((y) => y !== chart.x)
   const st = STYLES[chart.style]
   const show = chart.show
   const multi = chart.y.length > 1

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   columnValues,
+  sortRows,
   datasetFromRows,
   headerLabel,
   parseNumber,
@@ -178,5 +179,28 @@ describe('plakken en CSV, gevonden bij de review', () => {
 
   it('begint de CSV-export met een BOM voor Excel', () => {
     expect(toCsv(datasetFromRows('d', [['T (°C)'], ['1']], true)).charCodeAt(0)).toBe(0xfeff)
+  })
+})
+
+describe('rijen sorteren', () => {
+  const make = () => datasetFromRows('d', [['Conc', 'Naam'], ['10', 'b'], ['', 'a'], ['2', 'monster 10'], ['x', 'c'], ['2,5', 'monster 9']], true)
+
+  it('sorteert getallen oplopend en zet lege en foute cellen onderaan', () => {
+    const ds = make()
+    sortRows(ds, 0, 1)
+    expect(ds.rows.map((r) => r[0])).toEqual(['2', '2,5', '10', '', 'x'])
+  })
+
+  it('sorteert aflopend, met lege cellen nog steeds onderaan', () => {
+    const ds = make()
+    sortRows(ds, 0, -1)
+    expect(ds.rows.map((r) => r[0]).slice(0, 3)).toEqual(['10', '2,5', '2'])
+  })
+
+  it('sorteert tekst met getallen op een natuurlijke manier', () => {
+    const ds = make()
+    ds.columns[1]!.kind = 'text'
+    sortRows(ds, 1, 1)
+    expect(ds.rows.map((r) => r[1])).toEqual(['a', 'b', 'c', 'monster 9', 'monster 10'])
   })
 })

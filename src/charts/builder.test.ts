@@ -188,7 +188,7 @@ describe('vakjes', () => {
   })
 
   it('toont een legenda alleen bij meer reeksen en alleen als het vakje aan staat', () => {
-    const twee = { ...chart, y: [...chart.y, `c:${ds.columns[0]!.id}`], x: `c:${ds.columns[0]!.id}` }
+    const twee = { ...chart, y: [...chart.y, `c:${ds.columns[1]!.id}`] }
     const metLegenda: Spec = buildSpec(ds, twee, opts)
     expect(layerWith(metLegenda, 'point').encoding.color.legend).toEqual({})
     expect(layerWith(metLegenda, 'point').encoding.shape).toBeDefined()
@@ -263,5 +263,15 @@ describe('95%-betrouwbaarheidsinterval en sterretjes (v0.9.0)', () => {
     const chart = { ...newChart(ds, 'bar', 'G'), x: `c:${ds.columns[4]!.id}` }
     const s: Spec = buildSpec(ds, chart, opts)
     expect(layers(s).some((l) => l.encoding?.text?.field === 'stars')).toBe(false)
+  })
+})
+
+describe('x-as en y-reeksen', () => {
+  it('tekent de kolom op de x-as niet ook als reeks op de y-as', () => {
+    const chart = newChart(ds, 'scatter', 'G')
+    const x = chart.x!
+    const s: Spec = buildSpec(ds, { ...chart, y: [x, ...chart.y] }, opts)
+    expect(new Set((s.data.values as { series: string }[]).map((v) => v.series)).size).toBe(1)
+    expect(layerWith(s, 'point').encoding.y.title).toBe('Meting (AU)')
   })
 })

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, columnValues, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
+import { type Dataset, columnValues, insertColumn, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
 import { download, fileName } from '../data/download'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
@@ -91,6 +91,26 @@ function openColumn(index: number, e: MouseEvent) {
   editing.value = editing.value?.index === index ? null : { index, top: th.bottom + 4, left: Math.min(th.left, window.innerWidth - 340) }
 }
 
+/** Nieuwe kolom aan het eind, met het kolomvenster meteen open om hem een naam te geven. */
+async function newColumn() {
+  insertColumn(ds.value, ds.value.columns.length, t('dataset.column'))
+  await nextTick()
+  const th = table.value?.querySelector(`th[data-col="${ds.value.columns.length - 1}"]`)?.getBoundingClientRect()
+  if (th) editing.value = { index: ds.value.columns.length - 1, top: th.bottom + 4, left: Math.min(th.left, window.innerWidth - 340) }
+}
+
+/** Typen in de lege kolom rechts maakt er een echte kolom van, zoals de lege rij onderaan. */
+async function addColumn(e: Event, r: number) {
+  const value = (e.target as HTMLInputElement).value
+  ;(e.target as HTMLInputElement).value = ''
+  const c = ds.value.columns.length
+  insertColumn(ds.value, c, t('dataset.column'))
+  ds.value.rows[r]![c] = value
+  await nextTick()
+  const el = focusCell(r, c)
+  el?.setSelectionRange(value.length, value.length)
+}
+
 async function exportExcel() {
   const { writeWorkbook } = await import('../data/excel')
   download(writeWorkbook(ds.value), fileName(ds.value.name, 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -132,14 +152,15 @@ function exportCsv() {
               </th>
               <th v-if="s.calc" colspan="2" />
             </template>
+            <th class="addc" />
           </tr>
           <tr>
             <th class="rn" />
             <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <th :class="{ num: col.kind === 'number' }">
-                <div class="hd">
+              <th :class="{ num: col.kind === 'number', open: editing?.index === c }" :data-col="c">
+                <div class="hd" @click="openColumn(c, $event)">
                   <span class="hd-name">{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
-                  <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c" @click="openColumn(c, $event)">
+                  <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                   </button>
                 </div>
@@ -149,6 +170,11 @@ function exportCsv() {
                 <th class="calc" :title="$t('dataset.sdOf', { name: groupName(calcAfter[c]!) })">{{ $t('dataset.sd') }}</th>
               </template>
             </template>
+            <th class="addc">
+              <button class="mn add" :aria-label="$t('dataset.addColumn')" :title="$t('dataset.addColumn')" @click="newColumn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -176,6 +202,9 @@ function exportCsv() {
                 <td class="calc">{{ groupRows[calcAfter[c]!]?.[r]?.sd }}</td>
               </template>
             </template>
+            <td class="addc">
+              <input :aria-label="$t('dataset.newColumnCell', { row: r + 1 })" spellcheck="false" tabindex="-1" @input="addColumn($event, r)" />
+            </td>
           </tr>
           <tr class="ghost">
             <td class="rn">+</td>
@@ -193,6 +222,7 @@ function exportCsv() {
             </td>
             <td v-if="calcAfter[c]" colspan="2" class="calc" />
             </template>
+            <td class="addc" />
           </tr>
         </tbody>
         <tfoot>
@@ -207,6 +237,7 @@ function exportCsv() {
               </td>
               <td v-if="calcAfter[c]" colspan="2" />
             </template>
+            <td class="addc" />
           </tr>
         </tfoot>
       </table>
@@ -250,7 +281,13 @@ function exportCsv() {
 .bracket { flex: 1; height: 6px; border-top: 1.5px solid var(--accent); min-width: 8px; }
 .bracket:first-child { border-left: 1.5px solid var(--accent); }
 .bracket:last-child { border-right: 1.5px solid var(--accent); }
-.hd { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 10px; min-width: 96px; }
+.hd { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 10px; min-width: 96px; height: 33px; cursor: pointer; }
+.g thead th:has(.hd):hover, .g thead th.open { background: var(--border); }
+.g thead th:has(.hd):hover .mn { color: var(--text); }
+.addc { width: 40px; min-width: 40px; background: #FCFCFD; }
+.g td.addc input { min-width: 40px; }
+.g thead th.addc { background: var(--subtle); }
+.mn.add { margin: 0 auto; color: var(--accent); }
 .hd-name { flex: 1; white-space: nowrap; }
 .num .hd-name { text-align: right; }
 .unit { font-weight: 400; color: var(--muted); }
