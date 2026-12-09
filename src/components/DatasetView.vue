@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, columnValues, insertColumn, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
 import { download, fileName } from '../data/download'
+import { recompute } from '../data/formula'
 import { nextInSeries } from '../data/quantity'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
@@ -17,6 +18,13 @@ const editing = ref<{ index: number; top: number; left: number } | null>(null)
 
 const ds = computed(() => props.dataset)
 const { t, locale } = useI18n()
+// Berekende kolommen rekenen opnieuw zodra er iets verandert; dezelfde uitkomst schrijft niets.
+watch(
+  () => [ds.value.rows, ds.value.columns],
+  () => ds.value.columns.some((c) => c.formula) && recompute(ds.value, locale.value),
+  { deep: true, immediate: true },
+)
+
 const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number' ? columnValues(ds.value, i) : null)))
 
 /** Na de laatste kolom van elke groep komen Gem. en SD, als die aan staan. */
@@ -188,9 +196,9 @@ function exportCsv() {
           <tr>
             <th class="rn" />
             <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <th :class="{ num: col.kind === 'number', open: editing?.index === c }" :data-col="c">
+              <th :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula }" :data-col="c">
                 <div class="hd" @click="openColumn(c, $event)">
-                  <span class="hd-name">{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
+                  <span class="hd-name"><i v-if="col.formula" class="fx-mark" aria-hidden="true">ƒ</i>{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
                   <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                   </button>
@@ -217,9 +225,10 @@ function exportCsv() {
               </button>
             </td>
             <template v-for="(col, c) in dataset.columns" :key="col.id">
-              <td :class="{ num: col.kind === 'number', bad: isInvalid(col, row[c] ?? '') }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
+              <td :class="{ num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
                 <input
                   v-model="row[c]"
+                  :readonly="!!col.formula"
                   :data-r="r"
                   :data-c="c"
                   :aria-label="$t('dataset.cell', { row: r + 1, column: col.name })"
@@ -248,6 +257,7 @@ function exportCsv() {
                 :data-c="c"
                 :aria-label="$t('dataset.cell', { row: dataset.rows.length + 1, column: col.name })"
                 :placeholder="suggestionAt(dataset.rows.length, c)"
+                :readonly="!!col.formula"
                 :title="suggestionAt(dataset.rows.length, c) ? $t('dataset.suggestion', { value: suggestionAt(dataset.rows.length, c) }) : undefined"
                 spellcheck="false"
                 @input="addRow($event, c)"
@@ -326,6 +336,9 @@ function exportCsv() {
 .hd-name { flex: 1; white-space: nowrap; }
 .num .hd-name { text-align: right; }
 .unit { font-weight: 400; color: var(--muted); }
+.fx-mark { margin-right: 4px; font-weight: 700; color: var(--accent); }
+.g td.fx { background: #F7FEFC; }
+.g td.fx input { color: var(--accent-dark); cursor: default; }
 .mn { width: 24px; height: 24px; flex: none; border: 0; border-radius: 6px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .mn:hover, .mn[aria-expanded="true"] { background: var(--border); color: var(--text); }
 .rn { width: 40px; min-width: 40px; background: var(--subtle); color: var(--muted); font-size: 12px; font-weight: 400; text-align: center !important; position: relative; }

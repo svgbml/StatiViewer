@@ -140,6 +140,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: `Abs - blanco` en `Gemiddelde` bij een echte standaardreeks vanzelf goed worden voorgesteld en berekend.
 
+**Klaar**: tien soorten berekeningen, voorgesteld op basis van de kolomnaam (Gemiddelde, SD, Abs - blanco, log(...), Onverdund (x10), % van controle, u(...)) of zelf te kiezen in het kolomvenster. Onzekerheid wordt doorgerekend en bepaalt de afronding per kolom. Omrekenen tussen mg/L, µg/mL, mM, µmol/L en meer, met molaire massa tussen massa en mol. Keuzes in [ADR 0005](docs/adr/0005-berekende-kolommen.md).
+
 ### v0.14.0: Trendlijnen en formules
 - Lineair, exponentieel (ook met verschuiving), logaritmisch, macht, polynoom (graad 2 tot 6) en voortschrijdend gemiddelde, gerekend zoals Excel
 - De waarden van a, b en c los, met R²

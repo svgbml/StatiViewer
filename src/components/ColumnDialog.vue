@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups, sortRows } from '../data/dataset'
+import FormulaEditor from './FormulaEditor.vue'
 import { QUANTITIES, type Quantity, detectQuantity, isIndependent, looksLikeSetting } from '../data/quantity'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
@@ -80,9 +81,10 @@ onBeforeUnmount(() => {
       {{ $t('column.kind') }}
       <div role="group" :aria-label="$t('column.kind')" class="seg">
         <button :aria-pressed="col.kind === 'number'" @click="col.kind = 'number'">{{ $t('column.number') }}</button>
-        <button :aria-pressed="col.kind === 'text'" :disabled="!!col.group" @click="col.kind = 'text'">{{ $t('column.text') }}</button>
+        <button :aria-pressed="col.kind === 'text'" :disabled="!!col.group || !!col.formula" @click="col.kind = 'text'">{{ $t('column.text') }}</button>
       </div>
     </div>
+    <FormulaEditor :dataset="dataset" :index="index" />
     <label class="fl" :title="$t('column.quantityHint')">
       {{ $t('column.quantity') }}
       <select class="in" :value="col.quantity ?? ''" @change="setQuantity">
@@ -122,7 +124,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.dialog { position: fixed; z-index: 20; width: 320px; display: flex; flex-direction: column; gap: 12px; padding: 14px; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); }
+.dialog { position: fixed; z-index: 20; width: 340px; max-height: calc(100vh - 140px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); }
 .row { display: flex; gap: 8px; }
 .row .fl:first-child { flex: 1.4; }
 .row .fl.unit { flex: 1; }

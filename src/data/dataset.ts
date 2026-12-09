@@ -1,3 +1,4 @@
+import type { Formula } from './formula'
 import type { Quantity } from './quantity'
 
 export interface Column {
@@ -9,6 +10,8 @@ export interface Column {
   group: string | null
   /** Zelf gekozen grootheid; leeg betekent dat de site hem herkent uit naam, eenheid en waarden. */
   quantity?: Quantity
+  /** Berekende kolom: de cellen worden uit andere kolommen berekend en zijn niet zelf te typen. */
+  formula?: Formula
 }
 
 export interface Group {
