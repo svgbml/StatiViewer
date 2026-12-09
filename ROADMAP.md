@@ -214,6 +214,8 @@ Verdunningsreeks, dosis-respons (EC50), kinetiek, enzymkinetiek (Michaelis-Mente
 
 **Klaar als**: elke reeks herkend wordt en de bijbehorende berekening getest is.
 
+**Klaar**: acht reeksen herkend aan de grootheden van x en y, elk met een kaart onder de regressie en een zin voor het verslag: verdunning (terugrekenen, 30–300 kolonies), dosis-respons (4PL, EC50/IC50), kinetiek (orde, k, halfwaardetijd), Michaelis-Menten (niet-lineair, met Lineweaver-Burk ter vergelijking), titratie (equivalentiepunt, pKa), spectrum (λmax), temperatuuroptimum en DNA-ladder (onbekende banden). 4PL en Michaelis-Menten ook als trendlijn. Nagerekend met SciPy 1.18.1. Zie ADR 0014.
+
 ### v0.22.0: Testronde
 - Jij maakt opnieuw een echt verslag met StatiViewer
 - Gevonden bugs worden opgelost (als v0.22.1, v0.22.2, ...)

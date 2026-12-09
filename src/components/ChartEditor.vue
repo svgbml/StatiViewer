@@ -12,7 +12,8 @@ import { newChart } from '../charts/builder'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { TREND_TYPES } from '../stats/fit'
-import { isGrowthCurve } from '../data/quantity'
+import { isGrowthCurve, refQuantity } from '../data/quantity'
+import { detectSeries } from '../stats/series'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
@@ -88,6 +89,17 @@ async function copy() {
 }
 
 /** Een groeicurve zonder log-as: de site stelt die voor, maar zet hem niet zelf aan. */
+/** Dosis-respons hoort op een logaritmische x-as, een DNA-ladder met de grootte op een log-as. */
+const logHint = computed(() => {
+  if (!numericX.value || props.chart.y.length !== 1) return null
+  const kind = detectSeries(props.dataset, props.chart.x, props.chart.y[0])
+  if (kind === 'doseResponse' && !props.chart.axes.x.log) return { kind, axis: 'x' as const }
+  if (kind === 'ladder') {
+    const axis = refQuantity(props.dataset, props.chart.x) === 'size' ? ('x' as const) : ('y' as const)
+    return props.chart.axes[axis].log ? null : { kind, axis }
+  }
+  return null
+})
 const growthHint = computed(() => numericX.value && !props.chart.axes.y.log && props.chart.y.length === 1 && isGrowthCurve(props.dataset, props.chart.x, props.chart.y[0]))
 function setTrendRange(i: 0 | 1, e: Event) {
   const tr = props.chart.trend
@@ -372,6 +384,10 @@ function setBins(e: Event) {
     <div v-if="growthHint" class="suggest">
       <span>{{ $t('chart.growthHint') }}</span>
       <button class="btn" @click="chart.axes.y.log = true">{{ $t('chart.growthApply') }}</button>
+    </div>
+    <div v-else-if="logHint" class="suggest">
+      <span>{{ $t(`chart.logHint.${logHint.kind}`) }}</span>
+      <button class="btn" @click="chart.axes[logHint.axis].log = true">{{ $t('chart.growthApply') }}</button>
     </div>
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>

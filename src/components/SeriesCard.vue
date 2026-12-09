@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { type Dataset, headerLabel } from '../data/dataset'
+import { refQuantity } from '../data/quantity'
+import { significant } from '../format'
+import { fitTrend } from '../stats/fit'
+import { type SeriesKind, SERIES_KINDS, detectSeries, dilution, kinetics, ladder, lineweaverBurk, peak, relative, titration } from '../stats/series'
+import { pairs, resolveRef, series as seriesValues } from '../stats/stats'
+
+const props = defineProps<{ dataset: Dataset; settings: NonNullable<Dataset['regression']> }>()
+const { t, locale } = useI18n()
+
+const detected = computed(() => detectSeries(props.dataset, props.settings.x, props.settings.y))
+/** Zelf gekozen soort gaat voor; 'none' zet de kaart uit. */
+const kind = computed<SeriesKind | null>(() => (props.settings.series === 'none' ? null : (props.settings.series ?? detected.value)))
+function setKind(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  props.settings.series = v === 'auto' ? null : (v as SeriesKind | 'none')
+}
+
+const colOf = (ref: string | null | undefined) => (ref ? props.dataset.columns.find((c) => (ref.startsWith('g:') ? c.group === ref.slice(2) : c.id === ref.slice(2))) : undefined)
+const xUnit = computed(() => colOf(props.settings.x)?.unit ?? '')
+const yUnit = computed(() => colOf(props.settings.y)?.unit ?? '')
+const label = (ref: string | null | undefined) => {
+  const c = colOf(ref)
+  return c ? headerLabel(c) : ''
+}
+const f = (v: number | null | undefined, d = 4) => (v === null || v === undefined || !Number.isFinite(v) ? '—' : significant(v, d, locale.value).replace(/^-/, '−'))
+const u = (v: string, unit: string) => (unit && v !== '—' ? `${v} ${unit}` : v)
+
+const data = computed(() => {
+  const x = resolveRef(props.dataset, props.settings.x)
+  const y = resolveRef(props.dataset, props.settings.y)
+  return x && y ? pairs(props.dataset, x, y) : { x: [], y: [] }
+})
+
+const result = computed(() => {
+  const { x, y } = data.value
+  switch (kind.value) {
+    case 'dilution':
+      return { kind: 'dilution' as const, r: dilution(x, y, refQuantity(props.dataset, props.settings.y) === 'count') }
+    case 'doseResponse':
+      return { kind: 'doseResponse' as const, r: fitTrend(x, y, { type: 'logistic4', degree: 2, period: 2, origin: false }) }
+    case 'kinetics':
+      return { kind: 'kinetics' as const, r: kinetics(x, y) }
+    case 'enzyme':
+      return { kind: 'enzyme' as const, r: fitTrend(x, y, { type: 'michaelisMenten', degree: 2, period: 2, origin: false }), lb: lineweaverBurk(x, y) }
+    case 'titration':
+      return { kind: 'titration' as const, r: titration(x, y) }
+    case 'spectrum':
+    case 'temperature':
+      return { kind: kind.value, r: peak(x, y), rel: relative(y), x, y }
+    case 'ladder': {
+      // De afstand en de grootte mogen op x of y staan.
+      const sizeOnX = refQuantity(props.dataset, props.settings.x) === 'size'
+      const xr = resolveRef(props.dataset, props.settings.x)
+      const yr = resolveRef(props.dataset, props.settings.y)
+      if (!xr || !yr) return null
+      const xs = seriesValues(props.dataset, xr)
+      const ys = seriesValues(props.dataset, yr)
+      const rows = xs.map((v, i) => ({ row: i, distance: sizeOnX ? ys[i]! : v, size: sizeOnX ? v : ys[i]! }))
+      return { kind: 'ladder' as const, r: ladder(rows), sizeOnX }
+    }
+    default:
+      return null
+  }
+})
+
+const distanceUnit = computed(() => (result.value?.kind === 'ladder' && result.value.sizeOnX ? yUnit.value : xUnit.value))
+const ORDER_WORD = ['zero', 'first', 'second'] as const
+
+function kUnit(order: 0 | 1 | 2) {
+  const tu = xUnit.value
+  const cu = yUnit.value
+  if (!tu) return ''
+  if (order === 1) return `${tu}⁻¹`
+  if (order === 0) return cu ? `${cu}/${tu}` : `/${tu}`
+  return cu ? `${cu}⁻¹ ${tu}⁻¹` : `${tu}⁻¹`
+}
+
+const sentence = computed(() => {
+  const r = result.value
+  if (!r || !r.r) return ''
+  switch (r.kind) {
+    case 'dilution':
+      return r.r.mean === null ? '' : t('series.dilution.sentence', { mean: u(f(r.r.mean, 3), yUnit.value), n: r.r.n, sd: r.r.sd === null ? '' : t('series.dilution.sd', { sd: f(r.r.sd, 2) }) }, r.r.n)
+    case 'doseResponse': {
+      const [a, b, c, d] = r.r.coef as [number, number, number, number]
+      return t('series.dose.sentence', { ec: a > d ? 'IC50' : 'EC50', c: u(f(c, 3), xUnit.value), b: f(b, 3), r2: f(r.r.r2, 5), n: r.r.n })
+    }
+    case 'kinetics': {
+      const b = r.r.best
+      return t('series.kinetics.sentence', { order: t(`series.kinetics.${ORDER_WORD[b.order]}`), r2: f(b.r2, 5), k: u(f(b.k, 3), kUnit(b.order)), half: u(f(b.halfLife, 3), xUnit.value) })
+    }
+    case 'enzyme':
+      return t('series.enzyme.sentence', { vmax: u(f(r.r.coef[0], 3), yUnit.value), km: u(f(r.r.coef[1], 3), xUnit.value), r2: f(r.r.r2, 5), n: r.r.n })
+    case 'titration':
+      return t('series.titration.sentence', { veq: u(f(r.r.veq, 3), xUnit.value), ph: f(r.r.phEq, 3), half: f(r.r.halfPh, 3) })
+    case 'spectrum':
+      return t('series.spectrum.sentence', { l: u(f(r.r.xPeak, 4), xUnit.value), a: f(r.r.yPeak, 3) })
+    case 'temperature':
+      return t('series.temperature.sentence', { t: u(f(r.r.xPeak, 3), xUnit.value), a: u(f(r.r.yPeak, 3), yUnit.value) })
+    case 'ladder': {
+      const first = r.r.unknowns[0]
+      const base = t('series.ladder.fit', { a: f(r.r.slope, 4), b: f(r.r.intercept, 4), r2: f(r.r.r2, 5), n: r.r.n })
+      return first ? `${base} ${t('series.ladder.sentence', { d: u(f(first.distance, 3), distanceUnit.value), s: f(first.size, 3) })}` : base
+    }
+  }
+  return ''
+})
+
+/** De niet-lineaire lijn ook in de regressie gebruiken (en zo in de formule hierboven). */
+const trendFor = computed(() => (kind.value === 'doseResponse' ? 'logistic4' : kind.value === 'enzyme' ? 'michaelisMenten' : null))
+function useTrend() {
+  if (trendFor.value) props.settings.type = trendFor.value
+}
+
+const copied = ref(false)
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(sentence.value)
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2000)
+  } catch (e) {
+    console.error(e)
+  }
+}
+</script>
+
+<template>
+  <div v-if="detected || settings.series" class="card">
+    <div class="head">
+      <h3>{{ kind ? $t(`series.kinds.${kind}`) : $t('series.title') }}</h3>
+      <label class="kind">
+        <span class="sr-only">{{ $t('series.kindLabel') }}</span>
+        <select class="in small" :value="settings.series ?? 'auto'" @change="setKind">
+          <option value="auto">{{ detected ? $t('series.auto', { kind: $t(`series.kinds.${detected}`) }) : $t('series.autoNone') }}</option>
+          <option v-for="k in SERIES_KINDS" :key="k" :value="k">{{ $t(`series.kinds.${k}`) }}</option>
+          <option value="none">{{ $t('series.none') }}</option>
+        </select>
+      </label>
+    </div>
+    <p v-if="kind" class="hint">{{ $t(`series.hints.${kind}`) }}</p>
+
+    <template v-if="result && result.r">
+      <!-- Verdunningsreeks -->
+      <template v-if="result.kind === 'dilution'">
+        <table class="t">
+          <thead><tr><th>{{ $t('series.dilution.factor') }}</th><th>{{ label(settings.y) }}</th><th>{{ $t('series.dilution.original') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="(row, i) in result.r.rows" :key="i" :class="{ off: !row.used }">
+              <td>{{ f(row.factor, 3) }}×</td>
+              <td>{{ f(row.y, 4) }}</td>
+              <td>{{ f(row.original, 3) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="result.r.counts" class="hint">{{ $t('series.dilution.counts') }}</p>
+        <p class="hint">{{ $t('series.dilution.linear', { slope: f(result.r.slope, 3), r2: f(result.r.r2, 4) }) }}</p>
+      </template>
+
+      <!-- Dosis-respons -->
+      <dl v-else-if="result.kind === 'doseResponse'" class="kv">
+        <dt>{{ result.r.coef[0]! > result.r.coef[3]! ? 'IC50' : 'EC50' }}</dt><dd>{{ u(f(result.r.coef[2], 4), xUnit) }}</dd>
+        <dt>{{ $t('series.dose.hill') }}</dt><dd>{{ f(result.r.coef[1], 4) }}</dd>
+        <dt>{{ $t('series.dose.start') }}</dt><dd>{{ u(f(result.r.coef[0], 4), yUnit) }}</dd>
+        <dt>{{ $t('series.dose.end') }}</dt><dd>{{ u(f(result.r.coef[3], 4), yUnit) }}</dd>
+        <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
+      </dl>
+
+      <!-- Kinetiek -->
+      <table v-else-if="result.kind === 'kinetics'" class="t">
+        <thead><tr><th>{{ $t('series.kinetics.order') }}</th><th>{{ $t('series.kinetics.plot') }}</th><th>R²</th><th>k</th><th>t½</th></tr></thead>
+        <tbody>
+          <tr v-for="fit in result.r.fits" :key="fit.order" :class="{ best: fit.order === result.r.best.order }">
+            <td>{{ $t(`series.kinetics.${ORDER_WORD[fit.order]}`) }}</td>
+            <td>{{ ['[A]', 'ln[A]', '1/[A]'][fit.order] }}</td>
+            <td>{{ f(fit.r2, 5) }}</td>
+            <td>{{ u(f(fit.k, 3), kUnit(fit.order)) }}</td>
+            <td>{{ u(f(fit.halfLife, 3), xUnit) }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Enzym -->
+      <template v-else-if="result.kind === 'enzyme'">
+        <dl class="kv">
+          <dt>V<sub>max</sub></dt><dd>{{ u(f(result.r.coef[0], 4), yUnit) }}</dd>
+          <dt>K<sub>m</sub></dt><dd>{{ u(f(result.r.coef[1], 4), xUnit) }}</dd>
+          <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
+        </dl>
+        <p v-if="result.lb" class="hint">{{ $t('series.enzyme.lb', { vmax: u(f(result.lb.vmax, 4), yUnit), km: u(f(result.lb.km, 4), xUnit) }) }}</p>
+      </template>
+
+      <!-- Titratie -->
+      <dl v-else-if="result.kind === 'titration'" class="kv">
+        <dt>{{ $t('series.titration.veq') }}</dt><dd>{{ u(f(result.r.veq, 4), xUnit) }}</dd>
+        <dt>{{ $t('series.titration.phEq') }}</dt><dd>{{ f(result.r.phEq, 3) }}</dd>
+        <dt>{{ $t('series.titration.slope') }}</dt><dd>{{ f(result.r.slope, 3) }}</dd>
+        <dt>{{ $t('series.titration.half') }}</dt><dd>{{ f(result.r.halfPh, 3) }}</dd>
+      </dl>
+
+      <!-- Spectrum en temperatuur -->
+      <template v-else-if="result.kind === 'spectrum' || result.kind === 'temperature'">
+        <dl class="kv">
+          <dt>{{ $t(`series.${result.kind}.max`) }}</dt><dd>{{ u(f(result.r.xPeak, 4), xUnit) }}</dd>
+          <dt>{{ $t('series.peakValue') }}</dt><dd>{{ u(f(result.r.yPeak, 4), yUnit) }}</dd>
+        </dl>
+        <p class="hint">{{ result.r.refined ? $t('series.refined', { x: u(f(result.r.xMax, 4), xUnit) }) : $t('series.edge') }}</p>
+        <table v-if="result.kind === 'temperature'" class="t">
+          <thead><tr><th>{{ label(settings.x) }}</th><th>{{ label(settings.y) }}</th><th>{{ $t('series.temperature.relative') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="(xv, i) in result.x" :key="i"><td>{{ f(xv, 4) }}</td><td>{{ f(result.y[i], 4) }}</td><td>{{ result.rel[i] === null ? '—' : `${f(result.rel[i], 3)} %` }}</td></tr>
+          </tbody>
+        </table>
+      </template>
+
+      <!-- DNA-ladder -->
+      <template v-else-if="result.kind === 'ladder'">
+        <dl class="kv">
+          <dt>{{ $t('series.ladder.slope') }}</dt><dd>{{ f(result.r.slope, 4) }}</dd>
+          <dt>{{ $t('series.ladder.intercept') }}</dt><dd>{{ f(result.r.intercept, 4) }}</dd>
+          <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
+        </dl>
+        <table v-if="result.r.unknowns.length" class="t">
+          <thead><tr><th>{{ $t('series.ladder.row') }}</th><th>{{ $t('series.ladder.distance') }}</th><th>{{ $t('series.ladder.size') }}</th></tr></thead>
+          <tbody>
+            <tr v-for="un in result.r.unknowns" :key="un.row" :class="{ off: un.outside }">
+              <td>{{ un.row + 1 }}</td><td>{{ u(f(un.distance, 3), distanceUnit) }}</td><td>{{ f(un.size, 3) }} bp<span v-if="un.outside" class="badge">{{ $t('series.ladder.outside') }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-else class="hint">{{ $t('series.ladder.noUnknowns') }}</p>
+      </template>
+
+      <div v-if="trendFor && settings.type !== trendFor" class="row">
+        <button class="btn primary" @click="useTrend">{{ $t('series.useTrend', { name: $t(`trend.types.${trendFor}`) }) }}</button>
+      </div>
+      <template v-if="sentence">
+        <h4>{{ $t('calibration.report') }}</h4>
+        <p class="sentence">{{ sentence }}</p>
+        <div class="row"><button class="btn" @click="copy">{{ copied ? $t('trend.copied') : $t('trend.copyText') }}</button></div>
+      </template>
+    </template>
+    <p v-else-if="kind" class="hint">{{ $t('series.cannot') }}</p>
+  </div>
+</template>
+
+<style scoped>
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+h3 { margin: 0; font-size: 14px; }
+h4 { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+.in.small { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 12px; background: #FFFFFF; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; font-weight: 600; }
+.t { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.t th, .t td { padding: 3px 10px 3px 0; text-align: left; white-space: nowrap; }
+.t th { color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--border); }
+.t tr.off td { color: var(--muted); }
+.t tr.best td { font-weight: 700; color: var(--accent-dark); }
+.badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #FFF7ED; color: #9A3412; font-size: 11px; }
+.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
+.btn.primary { border: 0; background: var(--accent); color: #FFFFFF; font-weight: 600; }
+.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 13px; line-height: 1.6; }
+</style>

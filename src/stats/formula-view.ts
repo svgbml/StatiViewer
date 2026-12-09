@@ -9,6 +9,8 @@ type Node =
   | { k: 'pow'; base: Node; exp: Node }
   | { k: 'mul'; items: Node[] }
   | { k: 'sum'; items: { neg: boolean; node: Node }[] }
+  | { k: 'frac'; num: Node; den: Node }
+  | { k: 'paren'; inner: Node }
 
 const LETTERS = ['a', 'b', 'c', 'd', 'f', 'g', 'h']
 const num = (v: number): Node => ({ k: 'num', v })
@@ -51,10 +53,22 @@ export function trendExpr(fit: Fit, filled: boolean): Node | null {
       })
       return { k: 'sum', items }
     }
+    case 'logistic4': {
+      // y = d + (a − d) / (1 + (x/c)^b)
+      const diff: { neg: boolean; node: Node } = filled ? { neg: fit.coef[0]! - fit.coef[3]! < 0, node: num(Math.abs(fit.coef[0]! - fit.coef[3]!)) } : { neg: false, node: { k: 'paren', inner: { k: 'sum', items: [term('a', null), { neg: true, node: id('d') }] } } }
+      const ratio: Node = { k: 'paren', inner: { k: 'frac', num: X, den: filled ? num(fit.coef[2]!) : id('c') } }
+      const den: Node = { k: 'sum', items: [{ neg: false, node: num(1) }, { neg: false, node: { k: 'pow', base: ratio, exp: filled ? { k: 'sum', items: [term(fit.coef[1]!, null)] } : id('b') } }] }
+      return { k: 'sum', items: [term(p(3), null), { neg: diff.neg, node: { k: 'frac', num: diff.node, den } }] }
+    }
+    case 'michaelisMenten':
+      return { k: 'sum', items: [{ neg: false, node: { k: 'frac', num: { k: 'mul', items: [filled ? num(fit.coef[0]!) : id('a'), X] }, den: { k: 'sum', items: [term(p(1), null), { neg: false, node: X }] } } }] }
     case 'movingAverage':
       return null
   }
 }
+
+/** Haakjes om een samengestelde teller of noemer in platte tekst. */
+const compound = (n: Node) => (n.k === 'sum' && n.items.length > 1) || n.k === 'frac'
 
 export interface ViewOptions {
   locale: string
@@ -93,6 +107,12 @@ function text(n: Node, o: ViewOptions): string {
     }
     case 'sum':
       return n.items.map((it, i) => (i === 0 ? (it.neg ? '−' : '') : it.neg ? ' − ' : ' + ') + text(it.node, o)).join('')
+    case 'frac': {
+      const wrap = (m: Node) => (compound(m) ? `(${text(m, o)})` : text(m, o))
+      return `${wrap(n.num)}/${wrap(n.den)}`
+    }
+    case 'paren':
+      return `(${text(n.inner, o)})`
   }
 }
 
@@ -116,6 +136,10 @@ function mathml(n: Node, o: ViewOptions): string {
     }
     case 'sum':
       return n.items.map((it, i) => (i === 0 ? (it.neg ? '<mo>−</mo>' : '') : `<mo>${it.neg ? '−' : '+'}</mo>`) + mathml(it.node, o)).join('')
+    case 'frac':
+      return `<mfrac><mrow>${mathml(n.num, o)}</mrow><mrow>${mathml(n.den, o)}</mrow></mfrac>`
+    case 'paren':
+      return `<mrow><mo>(</mo>${mathml(n.inner, o)}<mo>)</mo></mrow>`
   }
 }
 
@@ -137,6 +161,10 @@ function latex(n: Node, o: ViewOptions): string {
     }
     case 'sum':
       return n.items.map((it, i) => (i === 0 ? (it.neg ? '-' : '') : it.neg ? ' - ' : ' + ') + latex(it.node, o)).join('')
+    case 'frac':
+      return `\\frac{${latex(n.num, o)}}{${latex(n.den, o)}}`
+    case 'paren':
+      return `\\left(${latex(n.inner, o)}\\right)`
   }
 }
 

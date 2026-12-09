@@ -1,7 +1,8 @@
+import { levenbergMarquardt } from './nonlinear'
 import { regression } from './stats'
 
-export type TrendType = 'linear' | 'exponential' | 'expOffset' | 'logarithmic' | 'power' | 'polynomial' | 'movingAverage'
-export const TREND_TYPES: TrendType[] = ['linear', 'exponential', 'expOffset', 'logarithmic', 'power', 'polynomial', 'movingAverage']
+export type TrendType = 'linear' | 'exponential' | 'expOffset' | 'logarithmic' | 'power' | 'polynomial' | 'movingAverage' | 'logistic4' | 'michaelisMenten'
+export const TREND_TYPES: TrendType[] = ['linear', 'exponential', 'expOffset', 'logarithmic', 'power', 'polynomial', 'movingAverage', 'logistic4', 'michaelisMenten']
 
 export interface TrendSettings {
   type: TrendType
@@ -31,7 +32,7 @@ export interface Fit {
 }
 
 /** Lost A·c = b op met Gauss-eliminatie en pivotering. */
-function solve(A: number[][], b: number[]) {
+export function solve(A: number[][], b: number[]) {
   const n = b.length
   const M = A.map((row, i) => [...row, b[i]!])
   for (let i = 0; i < n; i++) {
@@ -118,6 +119,48 @@ function fitExpOffset(x: number[], y: number[]) {
   return r && r.ss <= best.ss ? r : best
 }
 
+/** 4PL: y = d + (a − d) / (1 + (x/c)^b). a bij x = 0, d bij grote x, c het midden (EC50), b de helling (Hill). */
+export const logistic4 = (a: number, b: number, c: number, d: number, x: number) => d + (a - d) / (1 + (x / c) ** b)
+
+function fitLogistic4(x: number[], y: number[]) {
+  if (x.some((v) => v < 0)) return null
+  const order = x.map((v, i) => i).sort((i, j) => x[i]! - x[j]!)
+  const a0 = y[order[0]!]!
+  const d0 = y[order[order.length - 1]!]!
+  const mid = (a0 + d0) / 2
+  const pos = order.filter((i) => x[i]! > 0)
+  if (pos.length < 2) return null
+  const c0 = x[pos.reduce((best, i) => (Math.abs(y[i]! - mid) < Math.abs(y[best]! - mid) ? i : best), pos[0]!)]!
+  // Intern ln c, zodat c positief blijft.
+  const f = (p: number[], v: number) => logistic4(p[0]!, p[1]!, Math.exp(p[2]!), p[3]!, v)
+  let best: { p: number[]; ss: number } | null = null
+  for (const b0 of [1, 0.5, 2, 4])
+    for (const cf of [1, 0.3, 3]) {
+      const r = levenbergMarquardt(f, x, y, [a0, b0, Math.log(c0 * cf), d0])
+      if (r && Number.isFinite(r.ss) && (!best || r.ss < best.ss - 1e-12 * best.ss)) best = r
+    }
+  if (!best) return null
+  let [a, b, lc, d] = best.p as [number, number, number, number]
+  // Een negatieve helling is dezelfde kromme met a en d omgewisseld.
+  if (b < 0) [a, d, b] = [d, a, -b]
+  return [a, b, Math.exp(lc), d]
+}
+
+/** Michaelis-Menten: y = a·x / (b + x), met a = Vmax en b = Km. */
+function fitMichaelis(x: number[], y: number[]) {
+  const f = (p: number[], v: number) => (p[0]! * v) / (p[1]! + v)
+  const ymax = Math.max(...y)
+  const half = x.filter((v, i) => y[i]! >= ymax / 2)
+  const km0 = half.length ? Math.min(...half) : x.reduce((a, v) => a + v, 0) / x.length
+  let best: { p: number[]; ss: number } | null = null
+  for (const s of [1, 0.5, 2])
+    for (const k of [1, 0.3, 3]) {
+      const r = levenbergMarquardt(f, x, y, [ymax * s, Math.max(km0 * k, 1e-12)])
+      if (r && Number.isFinite(r.ss) && r.p[1]! > 0 && (!best || r.ss < best.ss - 1e-12 * best.ss)) best = r
+    }
+  return best ? best.p : null
+}
+
 /** Past een trendlijn op de punten, zoals Excel dat doet (ook R² zoals Excel). */
 export function fitTrend(xs: number[], ys: number[], s: TrendSettings): Fit | null {
   const type = s.type
@@ -167,6 +210,19 @@ export function fitTrend(xs: number[], ys: number[], s: TrendSettings): Fit | nu
       if (!coef) return null
       return { ...base, degree, origin: s.origin, coef, r2: r2Of(y, x.map((v) => polyValue(coef, v)), s.origin) }
     }
+    case 'logistic4': {
+      if (n < 5) return null
+      const coef = fitLogistic4(x, y)
+      if (!coef) return null
+      const [a, b, c, d] = coef as [number, number, number, number]
+      return { ...base, coef, r2: r2Of(y, x.map((v) => logistic4(a, b, c, d, v)), false) }
+    }
+    case 'michaelisMenten': {
+      if (n < 3 || x.some((v) => v < 0)) return null
+      const coef = fitMichaelis(x, y)
+      if (!coef) return null
+      return { ...base, coef, r2: r2Of(y, x.map((v) => (coef[0]! * v) / (coef[1]! + v)), false) }
+    }
     case 'movingAverage': {
       const period = Math.max(2, Math.round(s.period))
       const pts = x.map((v, i) => ({ x: v, y: y[i]! })).sort((a, b) => a.x - b.x)
@@ -192,6 +248,10 @@ export function predict(f: Fit, x: number): number {
       return a * x ** b
     case 'polynomial':
       return polyValue(f.coef, x)
+    case 'logistic4':
+      return logistic4(a, b, c, f.coef[3] ?? 0, x)
+    case 'michaelisMenten':
+      return (a * x) / (b + x)
     case 'movingAverage': {
       const p = f.points ?? []
       const i = p.findIndex((q) => q.x >= x)
@@ -257,6 +317,15 @@ export function inverseTrend(f: Fit, y: number): { x: number | null; roots: numb
           roots.push((l + r) / 2)
         }
       }
+      break
+    case 'logistic4': {
+      const d = f.coef[3] ?? 0
+      const q = (a - d) / (y - d) - 1
+      roots = q > 0 && b !== 0 ? [c * q ** (1 / b)] : []
+      break
+    }
+    case 'michaelisMenten':
+      roots = y < a && a !== 0 ? [(b * y) / (a - y)] : []
       break
     case 'movingAverage':
       roots = []

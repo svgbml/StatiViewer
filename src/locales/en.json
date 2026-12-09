@@ -253,7 +253,10 @@
     "max": "End",
     "auto": "auto",
     "log": "Logarithmic",
-    "logHint": "A logarithmic axis leaves out values of zero and below.",
+    "logHint": {
+      "doseResponse": "Dose-response: on a logarithmic x-axis the curve becomes a clean S.",
+      "ladder": "DNA ladder: put the size axis on a log scale and the calibration line becomes straight."
+    },
     "export": "Export",
     "width": "Width",
     "resolution": "Resolution",
@@ -518,7 +521,9 @@
       "logarithmic": "Logarithmic",
       "power": "Power",
       "polynomial": "Polynomial",
-      "movingAverage": "Moving average"
+      "movingAverage": "Moving average",
+      "logistic4": "Sigmoid (4PL)",
+      "michaelisMenten": "Michaelis-Menten"
     },
     "general": "General",
     "filled": "Filled in",
@@ -651,6 +656,91 @@
       "version": "This project comes from a newer version of StatiViewer. Reload the page and try again.",
       "tooLarge": "This project is too large to open.",
       "broken": "The file or link is damaged or incomplete."
+    }
+  },
+  "series": {
+    "title": "Kind of series",
+    "kindLabel": "Kind of series",
+    "auto": "Recognised: {kind}",
+    "autoNone": "Not recognised",
+    "none": "No calculation",
+    "kinds": {
+      "dilution": "Dilution series",
+      "doseResponse": "Dose-response (EC50)",
+      "kinetics": "Reaction kinetics",
+      "enzyme": "Enzyme kinetics (Michaelis-Menten)",
+      "titration": "Titration curve",
+      "spectrum": "Absorption spectrum",
+      "temperature": "Temperature series",
+      "ladder": "DNA ladder (gel)"
+    },
+    "hints": {
+      "dilution": "Converts each measurement back to the undiluted sample: measurement × dilution factor. A factor like 10 or 100 means the same as 0.1 or 0.01.",
+      "doseResponse": "Fits a sigmoid (4PL) to the points. The EC50 is the dose halfway between start and end; for a falling curve it is called IC50. Put the chart's x-axis on a log scale.",
+      "kinetics": "Compares zero, first and second order: [A], ln[A] and 1/[A] against time. The straightest line (highest R²) gives the order.",
+      "enzyme": "Fits v = Vmax·[S]/(Km + [S]) directly to the points (non-linear). Lineweaver-Burk is shown below for comparison.",
+      "titration": "The equivalence point is where the pH changes fastest. Measure in small steps around that point.",
+      "spectrum": "The wavelength with the highest absorbance (λmax), refined with a parabola through the top and the points next to it.",
+      "temperature": "The temperature with the highest activity, refined with a parabola through the top and the points next to it.",
+      "ladder": "The log of the fragment size falls linearly with distance. Leave the size empty for an unknown band; the site calculates it."
+    },
+    "cannot": "There are not enough suitable points for this.",
+    "useTrend": "Use {name} as trendline",
+    "peakValue": "Value at the top",
+    "refined": "The highest measured point is at {x}.",
+    "edge": "The top is at the edge of the measurements; measure further to be sure of the maximum.",
+    "dilution": {
+      "factor": "Dilution",
+      "original": "Undiluted",
+      "counts": "Only plates with 30 to 300 colonies count (grey: outside those limits).",
+      "linear": "Linearity: slope of log(measurement) against log(dilution) = {slope} (ideally 1), R² = {r2}.",
+      "sentence": "The undiluted sample contains {mean} (from {n} dilution{sd}). | The undiluted sample contains {mean} (from {n} dilution{sd}). | The undiluted sample contains {mean} (mean of {n} dilutions{sd}).",
+      "sd": "; SD {sd}"
+    },
+    "dose": {
+      "hill": "Hill slope",
+      "start": "Start (low dose)",
+      "end": "End (high dose)",
+      "sentence": "The {ec} is {c} (4PL, Hill slope {b}, R² = {r2}, n = {n})."
+    },
+    "kinetics": {
+      "order": "Order",
+      "plot": "Plotted",
+      "zero": "zero",
+      "first": "first",
+      "second": "second",
+      "sentence": "The reaction is {order} order (R² = {r2}): k = {k}, half-life {half}."
+    },
+    "enzyme": {
+      "lb": "Lineweaver-Burk (1/v against 1/[S]): Vmax = {vmax}, Km = {km}. That method weighs the lowest concentrations heavily; the non-linear fit is more reliable.",
+      "sentence": "Vmax = {vmax} and Km = {km} (non-linear fit, R² = {r2}, n = {n})."
+    },
+    "titration": {
+      "veq": "Equivalence volume",
+      "phEq": "pH at equivalence",
+      "slope": "Steepest step (ΔpH/ΔV)",
+      "half": "pH at half volume (pKa)",
+      "sentence": "The equivalence point is at {veq} (pH {ph}). At half the equivalence volume the pH is {half}; for a weak acid or base that is the pKa."
+    },
+    "spectrum": {
+      "max": "λmax",
+      "sentence": "The absorption maximum is at λmax = {l} (A = {a})."
+    },
+    "temperature": {
+      "max": "Optimum",
+      "relative": "Relative",
+      "sentence": "The optimum temperature is {t} (activity {a})."
+    },
+    "ladder": {
+      "slope": "Slope (log₁₀ bp per distance)",
+      "intercept": "Intercept",
+      "row": "Row",
+      "distance": "Distance",
+      "size": "Size",
+      "outside": "outside the ladder",
+      "noUnknowns": "Leave the size empty for an unknown band; the calculated size appears here.",
+      "fit": "Ladder calibration: log₁₀(size) = {a}·distance + {b} (R² = {r2}, n = {n}).",
+      "sentence": "The band at {d} is about {s} bp."
     }
   }
 }

@@ -253,7 +253,10 @@
     "max": "Eind",
     "auto": "auto",
     "log": "Logaritmisch",
-    "logHint": "Een logaritmische as laat waarden van nul en lager weg.",
+    "logHint": {
+      "doseResponse": "Dosis-respons: met een logaritmische x-as wordt de curve een nette S.",
+      "ladder": "DNA-ladder: zet de as met de grootte logaritmisch, dan wordt de ijklijn recht."
+    },
     "export": "Exporteren",
     "width": "Breedte",
     "resolution": "Resolutie",
@@ -518,7 +521,9 @@
       "logarithmic": "Logaritmisch",
       "power": "Macht",
       "polynomial": "Polynoom",
-      "movingAverage": "Voortschrijdend gemiddelde"
+      "movingAverage": "Voortschrijdend gemiddelde",
+      "logistic4": "Sigmoïde (4PL)",
+      "michaelisMenten": "Michaelis-Menten"
     },
     "general": "Algemeen",
     "filled": "Ingevuld",
@@ -651,6 +656,91 @@
       "version": "Dit project komt uit een nieuwere versie van StatiViewer. Ververs de pagina en probeer het opnieuw.",
       "tooLarge": "Dit project is te groot om te openen.",
       "broken": "Het bestand of de link is beschadigd of onvolledig."
+    }
+  },
+  "series": {
+    "title": "Soort reeks",
+    "kindLabel": "Soort reeks",
+    "auto": "Herkend: {kind}",
+    "autoNone": "Niet herkend",
+    "none": "Geen berekening",
+    "kinds": {
+      "dilution": "Verdunningsreeks",
+      "doseResponse": "Dosis-respons (EC50)",
+      "kinetics": "Reactiekinetiek",
+      "enzyme": "Enzymkinetiek (Michaelis-Menten)",
+      "titration": "Titratiecurve",
+      "spectrum": "Absorptiespectrum",
+      "temperature": "Temperatuurreeks",
+      "ladder": "DNA-ladder (gel)"
+    },
+    "hints": {
+      "dilution": "Rekent elke meting terug naar het onverdunde monster: meting × verdunningsfactor. Een factor als 10 of 100 is hetzelfde als 0,1 of 0,01.",
+      "doseResponse": "Past een sigmoïde (4PL) op de punten. De EC50 is de dosis halverwege begin en eind; bij een dalende curve heet hij IC50. Zet de x-as in de grafiek logaritmisch.",
+      "kinetics": "Vergelijkt nulde, eerste en tweede orde: [A], ln[A] en 1/[A] tegen de tijd. De rechtste lijn (hoogste R²) geeft de orde.",
+      "enzyme": "Past v = Vmax·[S]/(Km + [S]) rechtstreeks op de punten (niet-lineair). Lineweaver-Burk staat eronder ter vergelijking.",
+      "titration": "Het equivalentiepunt ligt waar de pH het snelst verandert. Meet rond dat punt in kleine stappen.",
+      "spectrum": "De golflengte met de hoogste absorbantie (λmax), verfijnd met een parabool door de top en de punten ernaast.",
+      "temperature": "De temperatuur met de hoogste activiteit, verfijnd met een parabool door de top en de punten ernaast.",
+      "ladder": "De log van de fragmentgrootte daalt lineair met de afstand. Laat de grootte leeg bij een onbekende band; de site rekent hem uit."
+    },
+    "cannot": "Hiervoor zijn niet genoeg geschikte punten.",
+    "useTrend": "{name} als trendlijn gebruiken",
+    "peakValue": "Waarde in de top",
+    "refined": "Het hoogste gemeten punt ligt bij {x}.",
+    "edge": "De top ligt aan de rand van de metingen; meet verder door om het maximum zeker te weten.",
+    "dilution": {
+      "factor": "Verdunning",
+      "original": "Onverdund",
+      "counts": "Alleen platen met 30 tot 300 kolonies tellen mee (grijs: buiten die grenzen).",
+      "linear": "Lineariteit: helling van log(meting) tegen log(verdunning) = {slope} (ideaal 1), R² = {r2}.",
+      "sentence": "Het onverdunde monster bevat {mean} (uit {n} verdunning{sd}). | Het onverdunde monster bevat {mean} (uit {n} verdunning{sd}). | Het onverdunde monster bevat {mean} (gemiddelde van {n} verdunningen{sd}).",
+      "sd": "; SD {sd}"
+    },
+    "dose": {
+      "hill": "Hill-helling",
+      "start": "Begin (lage dosis)",
+      "end": "Eind (hoge dosis)",
+      "sentence": "De {ec} is {c} (4PL, Hill-helling {b}, R² = {r2}, n = {n})."
+    },
+    "kinetics": {
+      "order": "Orde",
+      "plot": "Uitgezet",
+      "zero": "nulde",
+      "first": "eerste",
+      "second": "tweede",
+      "sentence": "De reactie is van de {order} orde (R² = {r2}): k = {k}, halfwaardetijd {half}."
+    },
+    "enzyme": {
+      "lb": "Lineweaver-Burk (1/v tegen 1/[S]): Vmax = {vmax}, Km = {km}. Die methode weegt de laagste concentraties zwaar; de niet-lineaire fit is betrouwbaarder.",
+      "sentence": "Vmax = {vmax} en Km = {km} (niet-lineaire fit, R² = {r2}, n = {n})."
+    },
+    "titration": {
+      "veq": "Equivalentievolume",
+      "phEq": "pH bij equivalentie",
+      "slope": "Steilste stap (ΔpH/ΔV)",
+      "half": "pH bij half volume (pKa)",
+      "sentence": "Het equivalentiepunt ligt bij {veq} (pH {ph}). Bij het halve equivalentievolume is de pH {half}; bij een zwak zuur of zwakke base is dat de pKa."
+    },
+    "spectrum": {
+      "max": "λmax",
+      "sentence": "Het absorptiemaximum ligt bij λmax = {l} (A = {a})."
+    },
+    "temperature": {
+      "max": "Optimum",
+      "relative": "Relatief",
+      "sentence": "De optimumtemperatuur is {t} (activiteit {a})."
+    },
+    "ladder": {
+      "slope": "Helling (log₁₀ bp per afstand)",
+      "intercept": "Snijpunt",
+      "row": "Rij",
+      "distance": "Afstand",
+      "size": "Grootte",
+      "outside": "buiten de ladder",
+      "noUnknowns": "Laat bij een onbekende band de grootte leeg; dan staat hier de berekende grootte.",
+      "fit": "Ijklijn van de ladder: log₁₀(grootte) = {a}·afstand + {b} (R² = {r2}, n = {n}).",
+      "sentence": "De band op {d} is ongeveer {s} bp."
     }
   }
 }

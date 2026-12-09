@@ -1,12 +1,13 @@
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, cellValue, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
-import { isGrowthCurve, refRole, xPriority } from '../data/quantity'
+import { refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
 import { type TrendType, fitTrend, predict } from '../stats/fit'
 import { trendFormula } from '../stats/formula-view'
 import { type SeriesRef, groupValues, resolveRef, rowStats, rowValues } from '../stats/stats'
 import { tukeyHsd } from '../stats/nonparam'
+import { defaultTrendType } from '../stats/series'
 import { stars, tCritical, tTestIndependent } from '../stats/tests'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
@@ -191,7 +192,7 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
     errorBars: 'sd',
     origin: false,
     // Een groeicurve (tijd en OD) begint met een exponentiële lijn.
-    trend: { type: isGrowthCurve(ds, x, y) ? 'exponential' : 'linear', degree: 2, period: 2 },
+    trend: { type: defaultTrendType(ds, x, y), degree: 2, period: 2 },
     expNotation: 'caret',
     bins: null,
     axes: { x: noAxis(), y: noAxis() },

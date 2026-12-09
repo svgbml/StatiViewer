@@ -8,7 +8,8 @@ import { coefficients, trendFormula } from '../stats/formula-view'
 import CalibrationCard from './CalibrationCard.vue'
 import GrowthCard from './GrowthCard.vue'
 import OutliersCard from './OutliersCard.vue'
-import { isGrowthCurve } from '../data/quantity'
+import { defaultTrendType } from '../stats/series'
+import SeriesCard from './SeriesCard.vue'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -50,8 +51,9 @@ watchEffect(() => {
   if (values.length < 2) return
   const y = values.find((v) => v.startsWith('g:')) ?? values[1]!
   const x = values.find((v) => v !== y) ?? null
-  // Een groeicurve (tijd en OD) begint met een exponentiële lijn.
-  ds.value.regression = { x, y, origin: false, ...(isGrowthCurve(ds.value, x, y) ? { type: 'exponential' as const } : {}) }
+  // Een groeicurve begint met een exponentiële lijn, dosis-respons met 4PL, een enzym met Michaelis-Menten.
+  const type = defaultTrendType(ds.value, x, y)
+  ds.value.regression = { x, y, origin: false, ...(type !== 'linear' ? { type } : {}) }
 })
 
 const settings = computed(() => ds.value.regression)
@@ -220,6 +222,7 @@ async function copyText(key: string, text: string) {
     </div>
     <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" :range="settings.range" />
     <GrowthCard v-if="settings && settings.x && settings.y && trend.type === 'exponential' && fit" :dataset="dataset" :settings="settings" :fit="fit" />
+    <SeriesCard v-if="settings && settings.x && settings.y" :dataset="dataset" :settings="settings" />
   </section>
 </template>
 
