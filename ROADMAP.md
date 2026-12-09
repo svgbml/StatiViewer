@@ -56,6 +56,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: alle vijf de grafieksoorten werken met een echte dataset en de tests voor de grafiekbouwer slagen.
 
+**Klaar**: spreiding, lijn, staaf, histogram en boxplot werken met meerdere reeksen, foutbalken (SD of SEM), trendlijn met vergelijking en decimale komma op de assen. Open punten beslist in [ADR 0003](docs/adr/0003-foutbalken-en-histogramklassen.md).
+
 ### v0.6.0: Stijlen en vakjes
 - Stijlen: verslag, presentatie, scherm
 - Vakjes voor rasterlijnen, legenda, astitels, eenheden, foutbalken, datalabels, trendlijn en vergelijking

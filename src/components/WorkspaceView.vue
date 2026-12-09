@@ -4,7 +4,7 @@ import { store } from '../store'
 import type { Dataset } from '../data/dataset'
 import DatasetView from './DatasetView.vue'
 import ImportView from './ImportView.vue'
-import StatsPanel from './StatsPanel.vue'
+import OutputPane from './OutputPane.vue'
 
 const project = computed(() => store.current.value!)
 const adding = ref(project.value.datasets.length === 0)
@@ -36,6 +36,7 @@ function saveRename(ds: Dataset) {
 }
 function remove(ds: Dataset) {
   project.value.datasets = project.value.datasets.filter((d) => d.id !== ds.id)
+  project.value.charts = (project.value.charts ?? []).filter((c) => c.datasetId !== ds.id)
   project.value.currentDatasetId = project.value.datasets[0]?.id ?? null
   if (!project.value.datasets.length) adding.value = true
 }
@@ -70,7 +71,7 @@ function remove(ds: Dataset) {
   <ImportView v-if="adding" :project="project" :can-cancel="project.datasets.length > 0" @create="add" @cancel="cancelAdd" />
   <div v-else-if="current" class="sheet">
     <DatasetView :key="current.id" :dataset="current" @rename="startRename(current)" @remove="remove(current)" />
-    <StatsPanel :key="current.id" :dataset="current" />
+    <OutputPane :key="current.id" :project="project" :dataset="current" />
   </div>
 </template>
 

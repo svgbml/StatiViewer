@@ -139,8 +139,7 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 ## Verdere opmerkingen
 
 - **Open punten**, te beslissen bij het ontwerp of de bouw van de betreffende versie:
-  - Foutbalken: alleen SD, of ook een keuze voor SEM en 95%-betrouwbaarheidsinterval?
-  - Histogram: hoe wordt het aantal klassen standaard gekozen, en kan de gebruiker het aanpassen?
+  - ~~Foutbalken~~ en ~~histogramklassen~~: beslist in [ADR 0003](adr/0003-foutbalken-en-histogramklassen.md).
   - ~~IJklijn: terugrekenen~~ en ~~regressie door de oorsprong~~: beslist in [ADR 0002](adr/0002-regressie-en-terugrekenen.md).
 - **UI eerst.** Er wordt niets gebouwd voordat het UI-ontwerp (v0.1.0) als design artifact is goedgekeurd.
 - **Versies** volgen het schema in [CLAUDE.md](../CLAUDE.md): vX.Y.Z, met X op 0 tot v1.0.0.

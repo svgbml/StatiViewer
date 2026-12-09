@@ -135,5 +135,47 @@
     "points": "{n} punten",
     "noFit": "Te weinig punten om een lijn te berekenen: nodig zijn minstens twee rijen met een x en een y, en niet alle x gelijk.",
     "measured": "Gemeten y"
+  },
+  "output": {
+    "label": "Uitvoer van {name}",
+    "stats": "Statistiek",
+    "newChart": "Grafiek"
+  },
+  "chart": {
+    "defaultName": "Grafiek {n}",
+    "type": "Grafieksoort",
+    "types": {
+      "scatter": "Spreiding",
+      "line": "Lijn",
+      "bar": "Staaf",
+      "histogram": "Histogram",
+      "boxplot": "Boxplot"
+    },
+    "x": "x-as",
+    "y": "y-as",
+    "values": "Waarden",
+    "choose": "Kies een kolom",
+    "errorBars": "Foutbalken",
+    "sd": "± 1 SD",
+    "sem": "± 1 SEM",
+    "none": "Geen",
+    "trendline": "Trendlijn",
+    "equation": "Vergelijking",
+    "origin": "Door de oorsprong",
+    "bins": "Klassen",
+    "binsAuto": "auto ({n})",
+    "count": "Aantal",
+    "value": "Waarde",
+    "pick": "Kies wat er op de assen komt.",
+    "texts": "Titels en bijschrift",
+    "title": "Titel",
+    "caption": "Bijschrift",
+    "xTitle": "Titel x-as",
+    "yTitle": "Titel y-as",
+    "name": "Naam van het tabblad",
+    "autoTitles": "Laat een astitel leeg om automatisch de kolomnaam met eenheid te gebruiken.",
+    "remove": "Grafiek verwijderen",
+    "confirmRemove": "{name} verwijderen?",
+    "renderError": "Deze grafiek kan niet getekend worden."
   }
 }

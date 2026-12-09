@@ -82,6 +82,15 @@ export function inverse(r: Regression, y: number) {
 /** Eén kolom, of een groep herhalingen (dan telt het gemiddelde per rij). */
 export type SeriesRef = { column: number } | { group: string }
 
+/** Zet `c:<kolom-id>` of `g:<groep-id>` om in een verwijzing, of null als die niet (meer) bestaat. */
+export function resolveRef(ds: Dataset, value: string | null | undefined): SeriesRef | null {
+  if (!value) return null
+  const id = value.slice(2)
+  if (value.startsWith('g:')) return ds.groups.some((g) => g.id === id) ? { group: id } : null
+  const column = ds.columns.findIndex((c) => c.id === id)
+  return column >= 0 ? { column } : null
+}
+
 function rowValues(ds: Dataset, row: string[], group: string) {
   const values: number[] = []
   ds.columns.forEach((c, i) => {

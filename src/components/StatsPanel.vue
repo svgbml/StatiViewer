@@ -3,7 +3,7 @@ import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, headerLabel, parseNumber } from '../data/dataset'
 import { decimalsOf, fixed, significant } from '../format'
-import { type SeriesRef, describe, groupValues, inverse, pairs, regression } from '../stats/stats'
+import { describe, groupValues, inverse, pairs, regression, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
 const { t, locale } = useI18n()
@@ -46,18 +46,10 @@ watchEffect(() => {
   ds.value.regression = { x: values.find((v) => v !== y) ?? null, y, origin: false }
 })
 
-function toRef(value: string | null | undefined): SeriesRef | null {
-  if (!value) return null
-  const id = value.slice(2)
-  if (value.startsWith('g:')) return ds.value.groups.some((g) => g.id === id) ? { group: id } : null
-  const column = ds.value.columns.findIndex((c) => c.id === id)
-  return column >= 0 ? { column } : null
-}
-
 const settings = computed(() => ds.value.regression)
 const fit = computed(() => {
-  const x = toRef(settings.value?.x)
-  const y = toRef(settings.value?.y)
+  const x = resolveRef(ds.value, settings.value?.x)
+  const y = resolveRef(ds.value, settings.value?.y)
   if (!x || !y) return null
   const p = pairs(ds.value, x, y)
   return regression(p.x, p.y, settings.value!.origin)
@@ -137,8 +129,9 @@ const backCalc = computed(() => {
 </template>
 
 <style scoped>
-.panel { flex: 2 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 24px 24px; background: #FCFCFD; }
+.panel { display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 8px 0 0; font-size: 15px; }
+h2:first-child { margin-top: 0; }
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; }
 .s { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

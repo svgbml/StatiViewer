@@ -23,6 +23,8 @@ export interface Dataset {
   showStats?: boolean
   /** Reeksen als `c:<kolom-id>` of `g:<groep-id>`. */
   regression?: { x: string | null; y: string | null; origin: boolean }
+  /** Open tabblad rechts: 'stats' of het id van een grafiek. */
+  currentOutput?: string
 }
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i

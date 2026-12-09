@@ -1,0 +1,170 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { type Chart, type ChartType, buildSpec, describeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import type { Dataset } from '../data/dataset'
+import { groupValues, resolveRef } from '../stats/stats'
+import ChartView from './ChartView.vue'
+
+const props = defineProps<{ dataset: Dataset; chart: Chart }>()
+const emit = defineEmits<{ remove: [] }>()
+const { t, locale } = useI18n()
+
+const TYPES: ChartType[] = ['scatter', 'line', 'bar', 'histogram', 'boxplot']
+const confirming = ref(false)
+
+const options = computed(() => seriesOptions(props.dataset))
+const numeric = computed(() => options.value.filter((o) => o.kind === 'number'))
+const usesX = computed(() => !['histogram', 'boxplot'].includes(props.chart.type))
+const xOptions = computed(() => (props.chart.type === 'bar' ? options.value : numeric.value))
+const hasGroups = computed(() => props.chart.y.some((y) => y.startsWith('g:')))
+const numericX = computed(() => props.chart.type === 'scatter' || props.chart.type === 'line')
+const single = computed(() => props.chart.type === 'histogram')
+
+const spec = computed(() => buildSpec(props.dataset, props.chart, { locale: locale.value, words: { count: t('chart.count'), value: t('chart.value') } }))
+const autoBins = computed(() => {
+  const ref = resolveRef(props.dataset, props.chart.y[0])
+  if (!ref) return 1
+  const n = 'group' in ref ? groupValues(props.dataset, ref.group).length : props.dataset.rows.length
+  return sturges(n)
+})
+
+function setType(type: ChartType) {
+  const c = props.chart
+  c.type = type
+  if (type === 'histogram') c.y = c.y.slice(0, 1)
+  if (type === 'bar' && c.x && !options.value.some((o) => o.value === c.x)) c.x = null
+  if ((type === 'scatter' || type === 'line') && c.x && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
+}
+
+function toggleY(value: string) {
+  const c = props.chart
+  if (single.value) c.y = [value]
+  else c.y = c.y.includes(value) ? c.y.filter((v) => v !== value) : [...c.y, value]
+}
+
+function setBins(e: Event) {
+  const n = Number((e.target as HTMLInputElement).value)
+  props.chart.bins = Number.isInteger(n) && n >= 1 && n <= 100 ? n : null
+}
+</script>
+
+<template>
+  <div class="editor">
+    <div class="row">
+      <div role="group" :aria-label="$t('chart.type')" class="seg">
+        <button v-for="type in TYPES" :key="type" :aria-pressed="chart.type === type" @click="setType(type)">{{ $t(`chart.types.${type}`) }}</button>
+      </div>
+    </div>
+
+    <div class="axes">
+      <label v-if="usesX" class="fl">
+        {{ $t('chart.x') }}
+        <select v-model="chart.x" class="in">
+          <option :value="null" disabled>{{ $t('chart.choose') }}</option>
+          <option v-for="o in xOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+        </select>
+      </label>
+      <div class="fl grow">
+        {{ single ? $t('chart.values') : $t('chart.y') }}
+        <div class="chips">
+          <button
+            v-for="o in numeric"
+            :key="o.value"
+            class="chip"
+            :class="{ on: chart.y.includes(o.value) }"
+            :aria-pressed="chart.y.includes(o.value)"
+            :disabled="usesX && o.value === chart.x"
+            @click="toggleY(o.value)"
+          >
+            {{ o.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <label v-if="hasGroups && chart.type !== 'histogram' && chart.type !== 'boxplot'" class="inline">
+        {{ $t('chart.errorBars') }}
+        <select v-model="chart.errorBars" class="in small">
+          <option value="sd">{{ $t('chart.sd') }}</option>
+          <option value="sem">{{ $t('chart.sem') }}</option>
+          <option value="none">{{ $t('chart.none') }}</option>
+        </select>
+      </label>
+      <template v-if="numericX">
+        <button class="chip" :class="{ on: chart.trendline }" :aria-pressed="chart.trendline" @click="chart.trendline = !chart.trendline">{{ $t('chart.trendline') }}</button>
+        <button class="chip" :class="{ on: chart.equation }" :aria-pressed="chart.equation" :disabled="!chart.trendline" @click="chart.equation = !chart.equation">{{ $t('chart.equation') }}</button>
+        <button class="chip" :class="{ on: chart.origin }" :aria-pressed="chart.origin" :disabled="!chart.trendline" @click="chart.origin = !chart.origin">{{ $t('chart.origin') }}</button>
+      </template>
+      <label v-if="chart.type === 'histogram'" class="inline">
+        {{ $t('chart.bins') }}
+        <input class="in small num" type="number" min="1" max="100" :value="chart.bins ?? ''" :placeholder="$t('chart.binsAuto', { n: autoBins })" @change="setBins" />
+      </label>
+    </div>
+
+    <div class="stage">
+      <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
+      <ChartView v-else :spec="spec" :locale="locale" :label="describeChart(dataset, chart)" />
+      <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
+    </div>
+
+    <details class="texts">
+      <summary>{{ $t('chart.texts') }}</summary>
+      <div class="grid">
+        <label class="fl">{{ $t('chart.title') }}<input v-model="chart.title" class="in" type="text" /></label>
+        <label class="fl">{{ $t('chart.caption') }}<input v-model="chart.caption" class="in" type="text" /></label>
+        <label class="fl">
+          {{ $t('chart.xTitle') }}
+          <input class="in" type="text" :value="chart.xTitle ?? ''" :placeholder="chart.type === 'histogram' ? refLabel(dataset, chart.y[0] ?? null) : refLabel(dataset, chart.x)" @input="chart.xTitle = ($event.target as HTMLInputElement).value || null" />
+        </label>
+        <label class="fl">
+          {{ $t('chart.yTitle') }}
+          <input class="in" type="text" :value="chart.yTitle ?? ''" :placeholder="chart.type === 'histogram' ? $t('chart.count') : chart.y.length === 1 ? refLabel(dataset, chart.y[0]!) : $t('chart.value')" @input="chart.yTitle = ($event.target as HTMLInputElement).value || null" />
+        </label>
+        <label class="fl">{{ $t('chart.name') }}<input v-model="chart.name" class="in" type="text" /></label>
+      </div>
+      <p class="hint">{{ $t('chart.autoTitles') }}</p>
+    </details>
+
+    <div class="foot">
+      <template v-if="confirming">
+        <span class="warn">{{ $t('chart.confirmRemove', { name: chart.name }) }}</span>
+        <button class="btn" @click="confirming = false">{{ $t('dataset.cancel') }}</button>
+        <button class="btn danger" @click="emit('remove')">{{ $t('dataset.confirm') }}</button>
+      </template>
+      <button v-else class="btn quiet" @click="confirming = true">{{ $t('chart.remove') }}</button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.editor { display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: flex; gap: 2px; padding: 3px; background: #F3F4F6; border-radius: 9px; flex-wrap: wrap; }
+.seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 13px; color: var(--text-2); }
+.seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
+.axes { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 0; }
+.fl.grow { flex: 1 1 240px; }
+.inline { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; min-width: 0; }
+.in.small { height: 30px; }
+.in.num { width: 110px; }
+.in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; font-weight: 400; }
+.chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
+.chip:disabled { opacity: .45; }
+.stage { padding: 16px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; }
+.caption { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.texts summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.foot { display: flex; align-items: center; gap: 8px; }
+.warn { flex: 1; font-size: 13px; color: #7F1D1D; }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
+.btn.quiet { border-color: transparent; background: none; color: var(--text-2); }
+.btn.quiet:hover { background: var(--subtle); }
+.btn.danger { border: 0; background: var(--danger); color: #FFFFFF; font-weight: 600; }
+</style>
