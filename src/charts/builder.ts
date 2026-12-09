@@ -4,6 +4,26 @@ import { significant } from '../format'
 import { type SeriesRef, groupValues, regression, resolveRef, rowStats } from '../stats/stats'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
+export type StyleName = 'report' | 'presentation' | 'screen'
+
+/** De vakjes: onderdelen van een grafiek die aan of uit kunnen. */
+export interface Toggles {
+  grid: boolean
+  legend: boolean
+  axisTitles: boolean
+  units: boolean
+  errorBars: boolean
+  dataLabels: boolean
+  trendline: boolean
+  equation: boolean
+}
+export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation']
+
+export interface AxisSettings {
+  min: number | null
+  max: number | null
+  log: boolean
+}
 
 /** Een grafiek hoort bij precies één dataset. Reeksen zijn `c:<kolom-id>` of `g:<groep-id>`. */
 export interface Chart {
@@ -13,12 +33,13 @@ export interface Chart {
   type: ChartType
   x: string | null
   y: string[]
-  errorBars: 'sd' | 'sem' | 'none'
-  trendline: boolean
-  equation: boolean
+  style: StyleName
+  show: Toggles
+  errorBars: 'sd' | 'sem'
   origin: boolean
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
   bins: number | null
+  axes: { x: AxisSettings; y: AxisSettings }
   title: string
   caption: string
   xTitle: string | null
@@ -30,10 +51,49 @@ export interface BuildOptions {
   words: { count: string; value: string }
 }
 
-const ACCENT = '#0F766E'
+/** Een stijl is een vaste set standaardinstellingen voor één bestemming. */
+export const STYLES: Record<StyleName, { width: number; height: number; font: string; fontSize: number; titleSize: number; stroke: number; point: number; color: string; grid: boolean; dataLabels: (type: ChartType) => boolean }> = {
+  report: { width: 460, height: 300, font: 'Arial, Helvetica, sans-serif', fontSize: 11, titleSize: 13, stroke: 1.5, point: 36, color: '#111827', grid: false, dataLabels: () => false },
+  presentation: { width: 640, height: 400, font: 'Figtree Variable, Figtree, Arial, sans-serif', fontSize: 16, titleSize: 20, stroke: 3, point: 120, color: '#0F766E', grid: true, dataLabels: (t) => t === 'bar' },
+  screen: { width: 520, height: 320, font: 'Figtree Variable, Figtree, Arial, sans-serif', fontSize: 12, titleSize: 14, stroke: 2, point: 60, color: '#0F766E', grid: true, dataLabels: () => false },
+}
+
 const TREND = '#C2410C'
-/** Okabe-Ito: te onderscheiden voor kleurenblinden. */
+/** Okabe-Ito: te onderscheiden voor kleurenblinden en met verschillende helderheid voor zwart-wit. */
 const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#000000', '#F0E442']
+/** Vormen en streepjes, zodat reeksen ook zonder kleur te onderscheiden zijn. */
+const SHAPES = ['circle', 'square', 'triangle-up', 'diamond', 'cross', 'triangle-down', 'triangle-left', 'triangle-right']
+const DASHES = [[1, 0], [6, 3], [2, 2], [8, 3, 2, 3], [4, 4], [10, 2]]
+
+export function styleDefaults(style: StyleName, type: ChartType): Toggles {
+  const trend = type === 'scatter'
+  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend }
+}
+
+/** Een stijl kiezen zet de vakjes terug naar de standaard van die stijl. */
+export function applyStyle(chart: Chart, style: StyleName) {
+  chart.style = style
+  chart.show = styleDefaults(style, chart.type)
+}
+
+const noAxis = (): AxisSettings => ({ min: null, max: null, log: false })
+
+/** Vult velden aan die in oudere versies nog niet bestonden. */
+export function normalizeChart(chart: Chart) {
+  const old = chart as Omit<Chart, 'errorBars'> & { trendline?: boolean; equation?: boolean; errorBars: string }
+  chart.style ??= 'report'
+  if (!chart.show) {
+    chart.show = styleDefaults(chart.style, chart.type)
+    if (old.trendline !== undefined) chart.show.trendline = old.trendline
+    if (old.equation !== undefined) chart.show.equation = old.equation
+    if (old.errorBars === 'none') chart.show.errorBars = false
+    delete old.trendline
+    delete old.equation
+  }
+  if (old.errorBars !== 'sd' && old.errorBars !== 'sem') old.errorBars = 'sd'
+  chart.axes ??= { x: noAxis(), y: noAxis() }
+  return chart
+}
 
 export function sturges(n: number) {
   return n < 2 ? 1 : Math.ceil(Math.log2(n)) + 1
@@ -47,19 +107,19 @@ export function seriesOptions(ds: Dataset) {
 }
 
 /** Naam met eenheid, voor astitels en legenda. Een groep krijgt de eenheid van zijn kolommen. */
-export function refLabel(ds: Dataset, value: string | null) {
+export function refLabel(ds: Dataset, value: string | null, withUnit = true) {
   if (!value) return ''
   const id = value.slice(2)
+  let label: { name: string; unit: string } | undefined
   if (value.startsWith('g:')) {
     const g = ds.groups.find((x) => x.id === id)
-    if (!g) return ''
-    return headerLabel({ name: g.name, unit: ds.columns.find((c) => c.group === id)?.unit ?? '' })
-  }
-  const c = ds.columns.find((x) => x.id === id)
-  return c ? headerLabel(c) : ''
+    if (g) label = { name: g.name, unit: ds.columns.find((c) => c.group === id)?.unit ?? '' }
+  } else label = ds.columns.find((x) => x.id === id)
+  if (!label) return ''
+  return withUnit ? headerLabel(label) : label.name
 }
 
-export function newChart(ds: Dataset, type: ChartType, name: string): Chart {
+export function newChart(ds: Dataset, type: ChartType, name: string, style: StyleName = 'report'): Chart {
   const options = seriesOptions(ds)
   const numeric = options.filter((o) => o.kind === 'number').map((o) => o.value)
   const y = numeric.find((v) => v.startsWith('g:')) ?? numeric[1] ?? numeric[0] ?? null
@@ -72,11 +132,12 @@ export function newChart(ds: Dataset, type: ChartType, name: string): Chart {
     type,
     x,
     y: y ? [y] : [],
+    style,
+    show: styleDefaults(style, type),
     errorBars: 'sd',
-    trendline: type === 'scatter',
-    equation: type === 'scatter',
     origin: false,
     bins: null,
+    axes: { x: noAxis(), y: noAxis() },
     title: '',
     caption: '',
     xTitle: null,
@@ -90,10 +151,11 @@ interface Point {
   lo?: number
   hi?: number
   series: string
+  label: string
 }
 
 /** Per rij een punt: de waarde van een kolom, of het gemiddelde met foutbalk van een groep. */
-function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean): Point[] {
+function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, locale: string): Point[] {
   const out: Point[] = []
   const xs = ds.rows.map((r) => {
     const cell = 'column' in xRef ? (r[xRef.column] ?? '') : ''
@@ -103,7 +165,7 @@ function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean): 
   for (const value of chart.y) {
     const ref = resolveRef(ds, value)
     if (!ref) continue
-    const label = refLabel(ds, value)
+    const series = refLabel(ds, value, chart.show.units)
     const stats = 'group' in ref ? rowStats(ds, ref.group) : null
     ds.rows.forEach((r, i) => {
       const x = groupMeans ? groupMeans[i] : xs[i]
@@ -111,11 +173,11 @@ function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean): 
       if (stats) {
         const s = stats[i]!
         if (s.mean === null) return
-        const spread = chart.errorBars === 'sem' ? s.sem : chart.errorBars === 'sd' ? s.sd : null
-        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), series: label })
+        const spread = chart.errorBars === 'sem' ? s.sem : s.sd
+        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), series, label: significant(s.mean, 3, locale) })
       } else {
         const y = parseNumber(r[(ref as { column: number }).column] ?? '')
-        if (y !== null) out.push({ x, y, series: label })
+        if (y !== null) out.push({ x, y, series, label: significant(y, 3, locale) })
       }
     })
   }
@@ -135,51 +197,67 @@ function equationText(slope: number, intercept: number, origin: boolean, r2: num
   return [line, `R² = ${significant(r2, 5, locale)}`]
 }
 
+function scale(axis: AxisSettings) {
+  return {
+    ...(axis.log ? { type: 'log' as const } : { zero: axis.min === null ? undefined : false }),
+    ...(axis.min !== null ? { domainMin: axis.min } : {}),
+    ...(axis.max !== null ? { domainMax: axis.max } : {}),
+    ...(axis.min !== null || axis.max !== null ? { nice: false } : {}),
+  }
+}
+
 /** Zet een dataset en grafiekinstellingen om in een Vega-Lite-definitie. De enige plek die Vega-Lite kent. */
 export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLevelSpec {
+  const st = STYLES[chart.style]
+  const show = chart.show
   const multi = chart.y.length > 1
-  const color = multi
-    ? { field: 'series', type: 'nominal' as const, title: null, scale: { range: PALETTE }, sort: null }
-    : { value: ACCENT }
-  const yAuto = multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null)
-  const xTitle = chart.xTitle ?? refLabel(ds, chart.x)
-  const yTitle = chart.yTitle ?? yAuto
+  const legend = show.legend && multi ? {} : null
+  const color = multi ? { field: 'series', type: 'nominal' as const, title: null, scale: { range: PALETTE }, sort: null, legend } : { value: st.color }
+  const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { range: SHAPES }, sort: null, legend } } : {}
+  const title = (custom: string | null, auto: string) => (show.axisTitles ? (custom ?? auto) : null)
+  const clip = chart.axes.x.min !== null || chart.axes.x.max !== null || chart.axes.y.min !== null || chart.axes.y.max !== null
   const base = {
     $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
-    width: 520,
-    height: 320,
+    width: st.width,
+    height: st.height,
     ...(chart.title ? { title: { text: chart.title } } : {}),
-    config: { font: 'Figtree Variable, Figtree, system-ui, sans-serif', view: { stroke: null }, axis: { grid: true, gridColor: '#E5E7EB', domainColor: '#374151', tickColor: '#374151', labelColor: '#4B5563', titleColor: '#111827', titleFontWeight: 500 } },
+    config: {
+      font: st.font,
+      view: { stroke: null },
+      title: { fontSize: st.titleSize, fontWeight: 600, anchor: 'start' as const },
+      axis: { grid: show.grid, gridColor: '#E5E7EB', domainColor: '#374151', tickColor: '#374151', labelColor: '#374151', titleColor: '#111827', titleFontWeight: 500, labelFontSize: st.fontSize, titleFontSize: st.fontSize + 1 },
+      legend: { labelFontSize: st.fontSize, symbolSize: st.point },
+      text: { fontSize: st.fontSize },
+    },
   }
 
   if (chart.type === 'histogram') {
-    const v = values(ds, chart.y[0] ?? '')
+    const label = refLabel(ds, chart.y[0] ?? null, show.units)
+    const enc = {
+      x: { field: 'value', type: 'quantitative', bin: { maxbins: chart.bins ?? sturges(values(ds, chart.y[0] ?? '').length) }, title: title(chart.xTitle, label) },
+      y: { aggregate: 'count', type: 'quantitative', title: title(chart.yTitle, opts.words.count), scale: scale(chart.axes.y) },
+    }
     return {
       ...base,
-      data: { values: v.map((value) => ({ value })) },
+      data: { values: values(ds, chart.y[0] ?? '').map((value) => ({ value })) },
       layer: [
-        {
-          mark: { type: 'bar', color: ACCENT, stroke: '#FFFFFF', strokeWidth: 1 },
-          encoding: {
-            x: { field: 'value', type: 'quantitative', bin: { maxbins: chart.bins ?? sturges(v.length) }, title: chart.xTitle ?? refLabel(ds, chart.y[0] ?? null) },
-            y: { aggregate: 'count', type: 'quantitative', title: chart.yTitle ?? opts.words.count },
-          },
-        },
+        { mark: { type: 'bar', color: st.color, stroke: '#FFFFFF', strokeWidth: 1, clip }, encoding: enc },
+        ...(show.dataLabels ? [{ mark: { type: 'text', baseline: 'bottom', dy: -3, color: '#111827' }, encoding: { ...enc, text: { aggregate: 'count', type: 'quantitative' } } }] : []),
       ],
     } as TopLevelSpec
   }
 
   if (chart.type === 'boxplot') {
-    const data = chart.y.flatMap((value) => values(ds, value).map((v) => ({ series: refLabel(ds, value), value: v })))
+    const data = chart.y.flatMap((value) => values(ds, value).map((v) => ({ series: refLabel(ds, value, show.units), value: v })))
     return {
       ...base,
-      data: { values: data },
+      data: { values: chart.axes.y.log ? data.filter((d) => d.value > 0) : data },
       layer: [
         {
-          mark: { type: 'boxplot', extent: 1.5, size: 40, color: ACCENT, median: { color: '#FFFFFF' } },
+          mark: { type: 'boxplot', extent: 1.5, size: Math.max(24, st.point / 2), color: st.color, median: { color: '#FFFFFF' }, clip },
           encoding: {
-            x: { field: 'series', type: 'nominal', title: chart.xTitle ?? null, sort: null, axis: { labelAngle: 0 } },
-            y: { field: 'value', type: 'quantitative', title: chart.yTitle ?? (multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null)) },
+            x: { field: 'series', type: 'nominal', title: show.axisTitles ? chart.xTitle : null, sort: null, axis: { labelAngle: 0 } },
+            y: { field: 'value', type: 'quantitative', title: title(chart.yTitle, multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null, show.units)), scale: scale(chart.axes.y) },
           },
         },
       ],
@@ -188,26 +266,40 @@ export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLev
 
   const xRef = resolveRef(ds, chart.x)
   const numericX = chart.type !== 'bar'
-  const data = xRef ? points(ds, chart, xRef, numericX) : []
+  let data = xRef ? points(ds, chart, xRef, numericX, opts.locale) : []
+  if (chart.axes.y.log) data = data.filter((p) => p.y > 0)
+  if (numericX && chart.axes.x.log) data = data.filter((p) => (p.x as number) > 0)
   const xEnc = numericX
-    ? { field: 'x', type: 'quantitative' as const, title: xTitle }
-    : { field: 'x', type: 'nominal' as const, title: xTitle, sort: null, axis: { labelAngle: 0 } }
-  const yEnc = { field: 'y', type: 'quantitative' as const, title: yTitle }
+    ? { field: 'x', type: 'quantitative' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), scale: scale(chart.axes.x) }
+    : { field: 'x', type: 'nominal' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), sort: null, axis: { labelAngle: 0 } }
+  const yEnc = { field: 'y', type: 'quantitative' as const, title: title(chart.yTitle, multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null, show.units)), scale: scale(chart.axes.y) }
   const offset = multi && chart.type === 'bar' ? { xOffset: { field: 'series', sort: null } } : {}
   const layer: object[] = []
 
-  if (chart.type === 'bar') layer.push({ mark: { type: 'bar' }, encoding: { x: xEnc, y: yEnc, color, ...offset } })
-  if (chart.type === 'line') layer.push({ mark: { type: 'line', strokeWidth: 2 }, encoding: { x: xEnc, y: yEnc, color, ...(multi ? { detail: { field: 'series' } } : {}) } })
-  if (chart.type === 'scatter' || chart.type === 'line') layer.push({ mark: { type: 'point', filled: true, size: 60, opacity: 1 }, encoding: { x: xEnc, y: yEnc, color } })
+  if (chart.type === 'bar') layer.push({ mark: { type: 'bar', clip }, encoding: { x: xEnc, y: yEnc, color, ...offset } })
+  if (chart.type === 'line') {
+    const dash = multi ? { strokeDash: { field: 'series', type: 'nominal', scale: { range: DASHES }, sort: null, legend } } : {}
+    layer.push({ mark: { type: 'line', strokeWidth: st.stroke, clip }, encoding: { x: xEnc, y: yEnc, color, ...dash } })
+  }
+  if (chart.type === 'scatter' || chart.type === 'line') {
+    layer.push({ mark: { type: 'point', filled: true, size: st.point, opacity: 1, clip }, encoding: { x: xEnc, y: yEnc, color, ...shape } })
+  }
 
-  if (chart.errorBars !== 'none' && data.some((p) => p.lo !== undefined)) {
+  if (show.errorBars && data.some((p) => p.lo !== undefined)) {
     layer.push({
-      mark: { type: 'errorbar', ticks: { size: 8 }, color: '#374151' },
-      encoding: { x: xEnc, y: { field: 'lo', type: 'quantitative', title: yTitle }, y2: { field: 'hi' }, ...offset },
+      mark: { type: 'errorbar', ticks: { size: Math.max(6, st.point / 8) }, color: '#374151', thickness: Math.max(1, st.stroke / 1.5), clip },
+      encoding: { x: xEnc, y: { field: 'lo', type: 'quantitative', title: yEnc.title, scale: yEnc.scale }, y2: { field: 'hi' }, ...offset },
     })
   }
 
-  if (chart.trendline && numericX) {
+  if (show.dataLabels) {
+    layer.push({
+      mark: { type: 'text', baseline: 'bottom', dy: chart.type === 'bar' ? -3 : -8, color: '#111827', clip },
+      encoding: { x: xEnc, y: yEnc, text: { field: 'label' }, ...offset },
+    })
+  }
+
+  if (show.trendline && numericX) {
     const lines: { x: number; y: number; series: string }[] = []
     const labels: string[] = []
     for (const series of [...new Set(data.map((p) => p.series))]) {
@@ -215,7 +307,7 @@ export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLev
       const fit = regression(pts.map((p) => p.x as number), pts.map((p) => p.y), chart.origin)
       if (!fit) continue
       const xs = pts.map((p) => p.x as number)
-      const lo = chart.origin ? Math.min(0, ...xs) : Math.min(...xs)
+      const lo = chart.origin && !chart.axes.x.log ? Math.min(0, ...xs) : Math.min(...xs)
       const hi = Math.max(...xs)
       lines.push({ x: lo, y: fit.intercept + fit.slope * lo, series }, { x: hi, y: fit.intercept + fit.slope * hi, series })
       labels.push(...equationText(fit.slope, fit.intercept, chart.origin, fit.r2, opts.locale).map((l) => (multi ? `${series}: ${l}` : l)))
@@ -223,13 +315,13 @@ export function buildSpec(ds: Dataset, chart: Chart, opts: BuildOptions): TopLev
     if (lines.length) {
       layer.push({
         data: { values: lines },
-        mark: { type: 'line', strokeDash: [6, 4], strokeWidth: 2, ...(multi ? {} : { color: TREND }) },
+        mark: { type: 'line', strokeDash: [6, 4], strokeWidth: st.stroke, clip, ...(multi ? {} : { color: TREND }) },
         encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' }, ...(multi ? { color, detail: { field: 'series' } } : {}) },
       })
-      if (chart.equation) {
+      if (show.equation) {
         layer.push({
           data: { values: [{}] },
-          mark: { type: 'text', align: 'left', baseline: 'top', x: 12, y: 8, fontSize: 12, lineHeight: 16, color: '#111827' },
+          mark: { type: 'text', align: 'left', baseline: 'top', x: 12, y: 8, lineHeight: st.fontSize + 4, color: '#111827' },
           encoding: { text: { value: labels } },
         })
       }

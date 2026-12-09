@@ -158,9 +158,6 @@
     "errorBars": "Foutbalken",
     "sd": "± 1 SD",
     "sem": "± 1 SEM",
-    "none": "Geen",
-    "trendline": "Trendlijn",
-    "equation": "Vergelijking",
     "origin": "Door de oorsprong",
     "bins": "Klassen",
     "binsAuto": "auto ({n})",
@@ -176,6 +173,34 @@
     "autoTitles": "Laat een astitel leeg om automatisch de kolomnaam met eenheid te gebruiken.",
     "remove": "Grafiek verwijderen",
     "confirmRemove": "{name} verwijderen?",
-    "renderError": "Deze grafiek kan niet getekend worden."
+    "renderError": "Deze grafiek kan niet getekend worden.",
+    "style": "Stijl",
+    "styles": {
+      "report": "Verslag",
+      "presentation": "Presentatie",
+      "screen": "Scherm"
+    },
+    "styleHints": {
+      "report": "Rustig en zwart-wit, voor Word",
+      "presentation": "Grote letters en dikke lijnen, voor PowerPoint",
+      "screen": "Voor op het scherm"
+    },
+    "parts": "Onderdelen",
+    "toggles": {
+      "grid": "Rasterlijnen",
+      "legend": "Legenda",
+      "axisTitles": "Astitels",
+      "units": "Eenheden",
+      "errorBars": "Foutbalken",
+      "dataLabels": "Datalabels",
+      "trendline": "Trendlijn",
+      "equation": "Vergelijking"
+    },
+    "axes": "Assen",
+    "min": "Begin",
+    "max": "Eind",
+    "auto": "auto",
+    "log": "Logaritmisch",
+    "logHint": "Een logaritmische as laat waarden van nul en lager weg."
   }
 }

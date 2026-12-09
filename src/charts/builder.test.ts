@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from 'vega-lite'
 import { datasetFromRows } from '../data/dataset'
-import { buildSpec, newChart, sturges } from './builder'
+import { type Chart, applyStyle, buildSpec, newChart, normalizeChart, sturges } from './builder'
 
 const ds = datasetFromRows(
   'IJklijn',
@@ -57,19 +57,19 @@ describe('spreidingsdiagram', () => {
   })
 
   it('laat foutbalken weg als ze uit staan', () => {
-    expect(layerWith(buildSpec(ds, { ...chart, errorBars: 'none' }, opts), 'errorbar')).toBeUndefined()
+    expect(layerWith(buildSpec(ds, { ...chart, show: { ...chart.show, errorBars: false } }, opts), 'errorbar')).toBeUndefined()
   })
 
   it('tekent een trendlijn met de vergelijking in de taal van de uitvoer', () => {
-    const s: Spec = buildSpec(ds, { ...chart, trendline: true, equation: true }, opts)
+    const s: Spec = buildSpec(ds, { ...chart, show: { ...chart.show, trendline: true, equation: true } }, opts)
     expect(layerWith(s, 'line')).toBeDefined()
     expect(JSON.stringify(layerWith(s, 'text'))).toMatch(/y = 0,0499\d*x \+ 0,00\d+/)
-    const en: Spec = buildSpec(ds, { ...chart, trendline: true, equation: true }, { ...opts, locale: 'en' })
+    const en: Spec = buildSpec(ds, { ...chart, show: { ...chart.show, trendline: true, equation: true } }, { ...opts, locale: 'en' })
     expect(JSON.stringify(layerWith(en, 'text'))).toMatch(/y = 0\.0499\d*x \+ 0\.00\d+/)
   })
 
   it('laat de vergelijking weg zonder trendlijn', () => {
-    const s: Spec = buildSpec(ds, { ...chart, trendline: false, equation: true }, opts)
+    const s: Spec = buildSpec(ds, { ...chart, show: { ...chart.show, trendline: false, equation: true } }, opts)
     expect(layerWith(s, 'text')).toBeUndefined()
   })
 
@@ -121,5 +121,96 @@ describe('geldige Vega-Lite', () => {
     const chart = { ...newChart(ds, type, 'Grafiek 1'), y: newChart(ds, type, 'Grafiek 1').y.concat(`c:${ds.columns[0]!.id}`) }
     expect(() => compile(buildSpec(ds, chart, opts))).not.toThrow()
     expect(() => compile(buildSpec(ds, newChart(ds, type, 'Grafiek 1'), opts))).not.toThrow()
+    for (const style of ['report', 'presentation', 'screen'] as const) {
+      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true } }
+      expect(() => compile(buildSpec(ds, { ...alles, axes: { x: { min: 1, max: null, log: false }, y: { min: null, max: null, log: true } } }, opts))).not.toThrow()
+    }
+  })
+})
+
+describe('stijlen', () => {
+  it('geeft een presentatie grotere letters en lijnen dan een verslag', () => {
+    const verslag: Spec = buildSpec(ds, newChart(ds, 'scatter', 'G', 'report'), opts)
+    const presentatie: Spec = buildSpec(ds, newChart(ds, 'scatter', 'G', 'presentation'), opts)
+    expect(presentatie.config.axis.labelFontSize).toBeGreaterThan(verslag.config.axis.labelFontSize)
+    expect(presentatie.width).toBeGreaterThan(verslag.width)
+  })
+
+  it('heeft in een verslag geen rasterlijnen en op een scherm wel', () => {
+    expect((buildSpec(ds, newChart(ds, 'scatter', 'G', 'report'), opts) as Spec).config.axis.grid).toBe(false)
+    expect((buildSpec(ds, newChart(ds, 'scatter', 'G', 'screen'), opts) as Spec).config.axis.grid).toBe(true)
+  })
+
+  it('zet de vakjes terug naar de standaard van de nieuwe stijl', () => {
+    const chart = newChart(ds, 'scatter', 'G', 'report')
+    chart.show.grid = true
+    chart.show.equation = false
+    applyStyle(chart, 'report')
+    expect(chart.show.grid).toBe(false)
+    expect(chart.show.equation).toBe(true)
+  })
+
+  it('vult grafieken uit v0.5.0 aan', () => {
+    const oud = { ...newChart(ds, 'scatter', 'G'), errorBars: 'none', trendline: false, equation: true } as unknown as Chart
+    delete (oud as Partial<Chart>).show
+    delete (oud as Partial<Chart>).axes
+    const nieuw = normalizeChart(oud)
+    expect(nieuw.show.errorBars).toBe(false)
+    expect(nieuw.show.trendline).toBe(false)
+    expect(nieuw.errorBars).toBe('sd')
+    expect(nieuw.axes.y.log).toBe(false)
+  })
+})
+
+describe('vakjes', () => {
+  const chart = newChart(ds, 'scatter', 'G', 'screen')
+  const met = (show: Partial<Chart['show']>): Spec => buildSpec(ds, { ...chart, show: { ...chart.show, ...show } }, opts)
+
+  it('zet rasterlijnen uit', () => {
+    expect(met({ grid: false }).config.axis.grid).toBe(false)
+  })
+
+  it('laat astitels weg', () => {
+    const p = layerWith(met({ axisTitles: false }), 'point')
+    expect(p.encoding.x.title).toBeNull()
+    expect(p.encoding.y.title).toBeNull()
+  })
+
+  it('laat eenheden weg uit de astitels', () => {
+    expect(layerWith(met({ units: false }), 'point').encoding.x.title).toBe('Concentratie')
+  })
+
+  it('zet datalabels met decimale komma bij de punten', () => {
+    const s = met({ dataLabels: true, trendline: false })
+    const t = layerWith(s, 'text')
+    expect(t.encoding.text.field).toBe('label')
+    expect(s.data.values[1].label).toBe('0,101')
+  })
+
+  it('toont een legenda alleen bij meer reeksen en alleen als het vakje aan staat', () => {
+    const twee = { ...chart, y: [...chart.y, `c:${ds.columns[0]!.id}`], x: `c:${ds.columns[0]!.id}` }
+    const metLegenda: Spec = buildSpec(ds, twee, opts)
+    expect(layerWith(metLegenda, 'point').encoding.color.legend).toEqual({})
+    expect(layerWith(metLegenda, 'point').encoding.shape).toBeDefined()
+    const zonder: Spec = buildSpec(ds, { ...twee, show: { ...twee.show, legend: false } }, opts)
+    expect(layerWith(zonder, 'point').encoding.color.legend).toBeNull()
+  })
+})
+
+describe('assen', () => {
+  const chart = newChart(ds, 'scatter', 'G', 'screen')
+
+  it('gebruikt een zelf gekozen begin en eind', () => {
+    const s: Spec = buildSpec(ds, { ...chart, axes: { x: { min: 0, max: 12, log: false }, y: { min: null, max: 1, log: false } } }, opts)
+    const p = layerWith(s, 'point')
+    expect(p.encoding.x.scale).toMatchObject({ domainMin: 0, domainMax: 12, nice: false })
+    expect(p.encoding.y.scale).toMatchObject({ domainMax: 1 })
+    expect(p.mark.clip).toBe(true)
+  })
+
+  it('maakt een as logaritmisch en laat waarden van nul en lager weg', () => {
+    const s: Spec = buildSpec(ds, { ...chart, axes: { x: { min: null, max: null, log: true }, y: { min: null, max: null, log: false } } }, opts)
+    expect(layerWith(s, 'point').encoding.x.scale.type).toBe('log')
+    expect(s.data.values.every((v: { x: number }) => v.x > 0)).toBe(true)
   })
 })

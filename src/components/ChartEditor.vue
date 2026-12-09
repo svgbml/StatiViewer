@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Chart, type ChartType, buildSpec, describeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, TOGGLES, applyStyle, buildSpec, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import ChartView from './ChartView.vue'
@@ -11,6 +12,8 @@ const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
 const TYPES: ChartType[] = ['scatter', 'line', 'bar', 'histogram', 'boxplot']
+const STYLE_NAMES: StyleName[] = ['report', 'presentation', 'screen']
+normalizeChart(props.chart)
 const confirming = ref(false)
 
 const options = computed(() => seriesOptions(props.dataset))
@@ -20,6 +23,25 @@ const xOptions = computed(() => (props.chart.type === 'bar' ? options.value : nu
 const hasGroups = computed(() => props.chart.y.some((y) => y.startsWith('g:')))
 const numericX = computed(() => props.chart.type === 'scatter' || props.chart.type === 'line')
 const single = computed(() => props.chart.type === 'histogram')
+
+/** Alleen de vakjes die bij deze grafieksoort iets doen. */
+const toggles = computed(() =>
+  TOGGLES.filter((key: keyof Toggles) => {
+    const type = props.chart.type
+    if (key === 'legend') return props.chart.y.length > 1 && type !== 'histogram'
+    if (key === 'errorBars') return hasGroups.value && (numericX.value || type === 'bar')
+    if (key === 'dataLabels') return type !== 'boxplot'
+    if (key === 'trendline' || key === 'equation') return numericX.value
+    return true
+  }),
+)
+function toggle(key: keyof Toggles) {
+  props.chart.show[key] = !props.chart.show[key]
+}
+
+function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
+  axis[key] = parseNumber((e.target as HTMLInputElement).value)
+}
 
 const spec = computed(() => buildSpec(props.dataset, props.chart, { locale: locale.value, words: { count: t('chart.count'), value: t('chart.value') } }))
 const autoBins = computed(() => {
@@ -55,6 +77,9 @@ function setBins(e: Event) {
       <div role="group" :aria-label="$t('chart.type')" class="seg">
         <button v-for="type in TYPES" :key="type" :aria-pressed="chart.type === type" @click="setType(type)">{{ $t(`chart.types.${type}`) }}</button>
       </div>
+      <div role="group" :aria-label="$t('chart.style')" class="seg">
+        <button v-for="style in STYLE_NAMES" :key="style" :aria-pressed="chart.style === style" :title="$t(`chart.styleHints.${style}`)" @click="applyStyle(chart, style)">{{ $t(`chart.styles.${style}`) }}</button>
+      </div>
     </div>
 
     <div class="axes">
@@ -83,20 +108,20 @@ function setBins(e: Event) {
       </div>
     </div>
 
+    <div class="row" role="group" :aria-label="$t('chart.parts')">
+      <button v-for="key in toggles" :key="key" class="chip" :class="{ on: chart.show[key] }" :aria-pressed="chart.show[key]" :disabled="key === 'equation' && !chart.show.trendline" @click="toggle(key)">
+        {{ $t(`chart.toggles.${key}`) }}
+      </button>
+    </div>
     <div class="row">
-      <label v-if="hasGroups && chart.type !== 'histogram' && chart.type !== 'boxplot'" class="inline">
+      <label v-if="toggles.includes('errorBars') && chart.show.errorBars" class="inline">
         {{ $t('chart.errorBars') }}
         <select v-model="chart.errorBars" class="in small">
           <option value="sd">{{ $t('chart.sd') }}</option>
           <option value="sem">{{ $t('chart.sem') }}</option>
-          <option value="none">{{ $t('chart.none') }}</option>
         </select>
       </label>
-      <template v-if="numericX">
-        <button class="chip" :class="{ on: chart.trendline }" :aria-pressed="chart.trendline" @click="chart.trendline = !chart.trendline">{{ $t('chart.trendline') }}</button>
-        <button class="chip" :class="{ on: chart.equation }" :aria-pressed="chart.equation" :disabled="!chart.trendline" @click="chart.equation = !chart.equation">{{ $t('chart.equation') }}</button>
-        <button class="chip" :class="{ on: chart.origin }" :aria-pressed="chart.origin" :disabled="!chart.trendline" @click="chart.origin = !chart.origin">{{ $t('chart.origin') }}</button>
-      </template>
+      <label v-if="numericX && chart.show.trendline" class="inline check"><input v-model="chart.origin" type="checkbox" />{{ $t('chart.origin') }}</label>
       <label v-if="chart.type === 'histogram'" class="inline">
         {{ $t('chart.bins') }}
         <input class="in small num" type="number" min="1" max="100" :value="chart.bins ?? ''" :placeholder="$t('chart.binsAuto', { n: autoBins })" @change="setBins" />
@@ -108,6 +133,19 @@ function setBins(e: Event) {
       <ChartView v-else :spec="spec" :locale="locale" :label="describeChart(dataset, chart)" />
       <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
     </div>
+
+    <details class="texts">
+      <summary>{{ $t('chart.axes') }}</summary>
+      <div class="axes-grid">
+        <template v-for="key in (numericX ? ['x', 'y'] : ['y']) as ('x' | 'y')[]" :key="key">
+          <span class="axis-name">{{ key === 'x' ? $t('chart.x') : $t('chart.y') }}</span>
+          <label class="fl">{{ $t('chart.min') }}<input class="in" type="text" inputmode="decimal" :value="chart.axes[key].min ?? ''" :placeholder="$t('chart.auto')" @change="setAxis(chart.axes[key], 'min', $event)" /></label>
+          <label class="fl">{{ $t('chart.max') }}<input class="in" type="text" inputmode="decimal" :value="chart.axes[key].max ?? ''" :placeholder="$t('chart.auto')" @change="setAxis(chart.axes[key], 'max', $event)" /></label>
+          <label class="inline check"><input v-model="chart.axes[key].log" type="checkbox" />{{ $t('chart.log') }}</label>
+        </template>
+      </div>
+      <p class="hint">{{ $t('chart.logHint') }}</p>
+    </details>
 
     <details class="texts">
       <summary>{{ $t('chart.texts') }}</summary>
@@ -161,6 +199,10 @@ function setBins(e: Event) {
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .texts summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.axes-grid { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 10px; align-items: end; margin: 10px 0 6px; }
+.axis-name { font-size: 13px; font-weight: 600; padding-bottom: 8px; }
+.check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.check { padding-bottom: 8px; }
 .foot { display: flex; align-items: center; gap: 8px; }
 .warn { flex: 1; font-size: 13px; color: #7F1D1D; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }

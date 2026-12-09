@@ -66,6 +66,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: elke stijl een bruikbare grafiek geeft en elk vakje doet wat het zegt.
 
+**Klaar**: drie stijlen, acht vakjes (alleen de vakjes die bij de grafieksoort horen worden getoond), begin, eind en logaritmisch per as. Meerdere reeksen krijgen Okabe-Ito-kleuren én verschillende vormen en streepjes, zodat ze ook in zwart-wit te onderscheiden zijn.
+
 ### v0.7.0: Tabellen en export
 - Opgemaakte tabellen van datasets en statistiekuitkomsten, met decimalen per kolom
 - Tabellen kopiëren naar Word, exporteren als CSV en Excel
