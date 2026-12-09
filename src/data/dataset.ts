@@ -19,6 +19,10 @@ export interface Dataset {
   columns: Column[]
   groups: Group[]
   rows: string[][]
+  /** Gemiddelde en SD per rij tonen naast elke groep herhalingen. */
+  showStats?: boolean
+  /** Reeksen als `c:<kolom-id>` of `g:<groep-id>`. */
+  regression?: { x: string | null; y: string | null; origin: boolean }
 }
 
 const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i

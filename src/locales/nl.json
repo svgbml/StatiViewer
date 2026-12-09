@@ -42,9 +42,7 @@
     "add": "Dataset toevoegen",
     "empty": "Nog geen datasets",
     "emptyHint": "Plak data uit Excel, open een CSV- of Excelbestand, of typ zelf een tabel.",
-    "renameDataset": "Naam van de dataset",
-    "output": "Uitvoer",
-    "outputSoon": "Hier komen straks de grafieken en tabellen van deze dataset. Ze veranderen mee als je de data aanpast."
+    "renameDataset": "Naam van de dataset"
   },
   "import": {
     "title": "Nieuwe dataset",
@@ -93,7 +91,12 @@
     "nTitle": "{n} waarden tellen mee | {n} waarde telt mee | {n} waarden tellen mee",
     "skipped": "{n} overgeslagen",
     "invalid": "Telt niet mee: dit is geen getal",
-    "newRowHint": "Typ in de lege rij om een rij toe te voegen. Plakken uit Excel kan in elke cel."
+    "newRowHint": "Typ in de lege rij om een rij toe te voegen. Plakken uit Excel kan in elke cel.",
+    "showStats": "Gemiddelde en SD tonen",
+    "mean": "Gem.",
+    "sd": "SD",
+    "meanOf": "Gemiddelde van {name} per rij",
+    "sdOf": "Standaarddeviatie van {name} per rij (n − 1)"
   },
   "column": {
     "name": "Naam",
@@ -111,5 +114,26 @@
     "insertRight": "Kolom rechts invoegen",
     "remove": "Kolom verwijderen",
     "close": "Sluiten"
+  },
+  "stats": {
+    "title": "Statistiek",
+    "summary": "Samenvatting",
+    "n": "n",
+    "mean": "Gemiddelde",
+    "sd": "SD",
+    "median": "Mediaan",
+    "min": "Min.",
+    "max": "Max.",
+    "allReplicates": "{name} (alle herhalingen)",
+    "meanOf": "Gemiddelde van {name}",
+    "noNumbers": "Deze dataset heeft nog geen getalkolommen.",
+    "sdNote": "SD is de steekproef-standaarddeviatie (delen door n − 1). Lege cellen en tekst tellen niet mee.",
+    "regression": "Lineaire regressie",
+    "needTwo": "Voor een regressie zijn twee getalkolommen nodig.",
+    "origin": "Door de oorsprong",
+    "originNote": "R² van een lijn door de oorsprong wordt berekend zoals in Excel en is niet te vergelijken met R² van een lijn met snijpunt.",
+    "points": "{n} punten",
+    "noFit": "Te weinig punten om een lijn te berekenen: nodig zijn minstens twee rijen met een x en een y, en niet alle x gelijk.",
+    "measured": "Gemeten y"
   }
 }

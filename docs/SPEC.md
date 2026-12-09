@@ -42,7 +42,7 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 ### Statistiek
 22. Als gebruiker wil ik per kolom of per groep herhalingen het gemiddelde, de SD, de mediaan, het minimum, het maximum en n zien, zodat ik mijn data snel samenvat.
 23. Als gebruiker wil ik een lineaire regressie met de vergelijking van de lijn en R², zodat ik een ijklijn kan maken.
-24. Als gebruiker wil ik een onbekende concentratie terugrekenen uit een ijklijn, zodat ik monsters kan bepalen. *(open punt, zie Verdere opmerkingen)*
+24. Als gebruiker wil ik een onbekende concentratie terugrekenen uit een ijklijn, zodat ik monsters kan bepalen.
 25. Als gebruiker wil ik een t-toets (onafhankelijk en gepaard), zodat ik twee groepen kan vergelijken. *(v1.1.0)*
 26. Als gebruiker wil ik een one-way ANOVA, zodat ik meer dan twee groepen kan vergelijken. *(v1.1.0)*
 27. Als gebruiker wil ik een chi-kwadraattoets, zodat ik tellingen per categorie kan toetsen. *(v1.1.0)*
@@ -141,7 +141,6 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 - **Open punten**, te beslissen bij het ontwerp of de bouw van de betreffende versie:
   - Foutbalken: alleen SD, of ook een keuze voor SEM en 95%-betrouwbaarheidsinterval?
   - Histogram: hoe wordt het aantal klassen standaard gekozen, en kan de gebruiker het aanpassen?
-  - IJklijn: kan de gebruiker een onbekende concentratie laten terugrekenen (gebruikersverhaal 24)?
-  - Regressie: altijd met een vrij snijpunt, of ook een lijn door de oorsprong?
+  - ~~IJklijn: terugrekenen~~ en ~~regressie door de oorsprong~~: beslist in [ADR 0002](adr/0002-regressie-en-terugrekenen.md).
 - **UI eerst.** Er wordt niets gebouwd voordat het UI-ontwerp (v0.1.0) als design artifact is goedgekeurd.
 - **Versies** volgen het schema in [CLAUDE.md](../CLAUDE.md): vX.Y.Z, met X op 0 tot v1.0.0.

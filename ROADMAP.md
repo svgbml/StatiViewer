@@ -45,6 +45,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: alle berekeningen getest zijn tegen referentiewaarden uit SciPy, Excel of R.
 
+**Klaar**: beschrijvende statistiek en regressie (ook door de oorsprong, met terugrekenen) zijn getest tegen SciPy 1.18. De open punten zijn beslist in [ADR 0002](docs/adr/0002-regressie-en-terugrekenen.md).
+
 ### v0.5.0: Grafieken
 - De startset: spreidingsdiagram met trendlijn, lijngrafiek, staafdiagram met foutbalken, histogram, boxplot
 - Kolommen kiezen per as

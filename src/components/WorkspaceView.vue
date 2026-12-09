@@ -4,6 +4,7 @@ import { store } from '../store'
 import type { Dataset } from '../data/dataset'
 import DatasetView from './DatasetView.vue'
 import ImportView from './ImportView.vue'
+import StatsPanel from './StatsPanel.vue'
 
 const project = computed(() => store.current.value!)
 const adding = ref(project.value.datasets.length === 0)
@@ -69,9 +70,7 @@ function remove(ds: Dataset) {
   <ImportView v-if="adding" :project="project" :can-cancel="project.datasets.length > 0" @create="add" @cancel="cancelAdd" />
   <div v-else-if="current" class="sheet">
     <DatasetView :key="current.id" :dataset="current" @rename="startRename(current)" @remove="remove(current)" />
-    <section class="output" :aria-label="$t('workspace.output')">
-      <p>{{ $t('workspace.outputSoon') }}</p>
-    </section>
+    <StatsPanel :key="current.id" :dataset="current" />
   </div>
 </template>
 
@@ -86,6 +85,4 @@ function remove(ds: Dataset) {
 .add { width: 32px; height: 32px; margin: 0 0 6px 4px; border: 0; border-radius: 8px; background: none; color: var(--text-2); display: flex; align-items: center; justify-content: center; flex: none; }
 .add:hover { background: var(--border); }
 .sheet { flex: 1; display: flex; flex-wrap: wrap; min-height: 0; }
-.output { flex: 2 1 360px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 40px; background: #FCFCFD; }
-.output p { max-width: 340px; margin: 0; text-align: center; font-size: 14px; line-height: 1.5; color: var(--muted); }
 </style>

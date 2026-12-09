@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { type Dataset, columnValues, isInvalid, parseTable, pasteBlock, toCsv } from '../data/dataset'
 import { download, fileName } from '../data/download'
+import { decimalsOf, fixed } from '../format'
+import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -12,16 +15,34 @@ const confirming = ref(false)
 const editing = ref<{ index: number; top: number; left: number } | null>(null)
 
 const ds = computed(() => props.dataset)
+const { locale } = useI18n()
 const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number' ? columnValues(ds.value, i) : null)))
+
+/** Na de laatste kolom van elke groep komen Gem. en SD, als die aan staan. */
+const calcAfter = computed(() =>
+  ds.value.columns.map((c, i) =>
+    ds.value.showStats && c.group && !ds.value.columns.slice(i + 1).some((d) => d.group === c.group) ? c.group : null,
+  ),
+)
+const groupRows = computed(() => {
+  const out: Record<string, { mean: string; sd: string }[]> = {}
+  for (const g of ds.value.groups) {
+    const idx = ds.value.columns.flatMap((c, i) => (c.group === g.id ? [i] : []))
+    const dec = Math.max(0, ...ds.value.rows.flatMap((r) => idx.map((i) => decimalsOf(r[i] ?? '')))) + 1
+    out[g.id] = rowStats(ds.value, g.id).map((s) => ({ mean: fixed(s.mean, dec, locale.value), sd: fixed(s.sd, dec, locale.value) }))
+  }
+  return out
+})
 
 /** Naast elkaar staande kolommen van dezelfde groep krijgen samen één kop. */
 const segments = computed(() => {
-  const out: { group: string | null; span: number }[] = []
-  for (const c of ds.value.columns) {
+  const out: { group: string | null; span: number; calc: boolean }[] = []
+  ds.value.columns.forEach((c, i) => {
     const last = out[out.length - 1]
     if (last && c.group && last.group === c.group) last.span++
-    else out.push({ group: c.group, span: 1 })
-  }
+    else out.push({ group: c.group, span: 1, calc: false })
+    if (calcAfter.value[i]) out[out.length - 1]!.calc = true
+  })
   return out
 })
 const groupName = (id: string | null) => ds.value.groups.find((g) => g.id === id)?.name ?? ''
@@ -85,6 +106,9 @@ function exportCsv() {
       <span class="label">{{ $t('dataset.export') }}</span>
       <button class="btn" @click="exportCsv">{{ $t('dataset.csv') }}</button>
       <button class="btn" @click="exportExcel">{{ $t('dataset.excel') }}</button>
+      <button v-if="dataset.groups.length" class="btn toggle" :aria-pressed="!!dataset.showStats" @click="dataset.showStats = !dataset.showStats">
+        <span class="sw"><span /></span>{{ $t('dataset.showStats') }}
+      </button>
       <span class="spacer" />
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
       <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
@@ -100,22 +124,31 @@ function exportCsv() {
         <thead>
           <tr v-if="dataset.groups.length" class="groups">
             <th class="rn" />
-            <th v-for="(s, i) in segments" :key="i" :colspan="s.span">
-              <div v-if="s.group" class="group">
-                <span class="bracket" />{{ $t('dataset.replicates', { name: groupName(s.group), n: groupSize(s.group) }) }}<span class="bracket" />
-              </div>
-            </th>
+            <template v-for="(s, i) in segments" :key="i">
+              <th :colspan="s.span">
+                <div v-if="s.group" class="group">
+                  <span class="bracket" />{{ $t('dataset.replicates', { name: groupName(s.group), n: groupSize(s.group) }) }}<span class="bracket" />
+                </div>
+              </th>
+              <th v-if="s.calc" colspan="2" />
+            </template>
           </tr>
           <tr>
             <th class="rn" />
-            <th v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number' }">
-              <div class="hd">
-                <span class="hd-name">{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
-                <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c" @click="openColumn(c, $event)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-                </button>
-              </div>
-            </th>
+            <template v-for="(col, c) in dataset.columns" :key="col.id">
+              <th :class="{ num: col.kind === 'number' }">
+                <div class="hd">
+                  <span class="hd-name">{{ col.name }} <span v-if="col.unit" class="unit">{{ col.unit }}</span></span>
+                  <button class="mn" :aria-label="$t('dataset.editColumn', { name: col.name })" :aria-expanded="editing?.index === c" @click="openColumn(c, $event)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                  </button>
+                </div>
+              </th>
+              <template v-if="calcAfter[c]">
+                <th class="calc" :title="$t('dataset.meanOf', { name: groupName(calcAfter[c]!) })">{{ $t('dataset.mean') }}</th>
+                <th class="calc" :title="$t('dataset.sdOf', { name: groupName(calcAfter[c]!) })">{{ $t('dataset.sd') }}</th>
+              </template>
+            </template>
           </tr>
         </thead>
         <tbody>
@@ -126,21 +159,28 @@ function exportCsv() {
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </td>
-            <td v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number', bad: isInvalid(col, row[c] ?? '') }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
-              <input
-                v-model="row[c]"
-                :data-r="r"
-                :data-c="c"
-                :aria-label="$t('dataset.cell', { row: r + 1, column: col.name })"
-                spellcheck="false"
-                @keydown="onKey($event, r, c)"
-                @paste="onPaste($event, r, c)"
-              />
-            </td>
+            <template v-for="(col, c) in dataset.columns" :key="col.id">
+              <td :class="{ num: col.kind === 'number', bad: isInvalid(col, row[c] ?? '') }" :title="isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : undefined">
+                <input
+                  v-model="row[c]"
+                  :data-r="r"
+                  :data-c="c"
+                  :aria-label="$t('dataset.cell', { row: r + 1, column: col.name })"
+                  spellcheck="false"
+                  @keydown="onKey($event, r, c)"
+                  @paste="onPaste($event, r, c)"
+                />
+              </td>
+              <template v-if="calcAfter[c]">
+                <td class="calc">{{ groupRows[calcAfter[c]!]?.[r]?.mean }}</td>
+                <td class="calc">{{ groupRows[calcAfter[c]!]?.[r]?.sd }}</td>
+              </template>
+            </template>
           </tr>
           <tr class="ghost">
             <td class="rn">+</td>
-            <td v-for="(col, c) in dataset.columns" :key="col.id" :class="{ num: col.kind === 'number' }">
+            <template v-for="(col, c) in dataset.columns" :key="col.id">
+            <td :class="{ num: col.kind === 'number' }">
               <input
                 :data-r="dataset.rows.length"
                 :data-c="c"
@@ -151,17 +191,22 @@ function exportCsv() {
                 @paste="onPaste($event, dataset.rows.length, c)"
               />
             </td>
+            <td v-if="calcAfter[c]" colspan="2" class="calc" />
+            </template>
           </tr>
         </tbody>
         <tfoot>
           <tr>
             <th class="rn">{{ $t('dataset.n') }}</th>
-            <td v-for="(col, c) in dataset.columns" :key="col.id" class="num">
-              <template v-if="stats[c]">
-                <span :title="$t('dataset.nTitle', stats[c]!.n)">{{ stats[c]!.n }}</span>
-                <span v-if="stats[c]!.invalid" class="skipped"> · {{ $t('dataset.skipped', { n: stats[c]!.invalid }) }}</span>
-              </template>
-            </td>
+            <template v-for="(col, c) in dataset.columns" :key="col.id">
+              <td class="num">
+                <template v-if="stats[c]">
+                  <span :title="$t('dataset.nTitle', stats[c]!.n)">{{ stats[c]!.n }}</span>
+                  <span v-if="stats[c]!.invalid" class="skipped"> · {{ $t('dataset.skipped', { n: stats[c]!.invalid }) }}</span>
+                </template>
+              </td>
+              <td v-if="calcAfter[c]" colspan="2" />
+            </template>
           </tr>
         </tfoot>
       </table>
@@ -226,4 +271,12 @@ tfoot th, tfoot td { background: var(--subtle); color: var(--muted); font-size: 
 tfoot td { padding: 0 10px !important; text-align: right !important; white-space: nowrap; }
 .skipped { margin-left: 6px; color: #9A3412; }
 .hint { margin: 0; font-size: 13px; color: var(--muted); }
+.g th.calc { padding: 0 10px; text-align: right; font-weight: 600; color: var(--accent-dark); background: var(--accent-light); min-width: 64px; }
+.g td.calc { padding: 0 10px; text-align: right; color: var(--accent-dark); background: #F7FEFC; white-space: nowrap; }
+.toggle { display: flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 16px; border-radius: 999px; background: var(--border-strong); position: relative; flex: none; transition: background .15s; }
+.sw span { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #FFFFFF; transition: transform .15s; }
+.toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark); }
+.toggle[aria-pressed="true"] .sw { background: var(--accent); }
+.toggle[aria-pressed="true"] .sw span { transform: translateX(10px); }
 </style>
