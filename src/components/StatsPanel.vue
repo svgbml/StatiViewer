@@ -3,7 +3,9 @@ import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, headerLabel, parseNumber } from '../data/dataset'
 import { fixed, maxDecimals, significant } from '../format'
-import { describe, groupValues, inverse, pairs, regression, resolveRef } from '../stats/stats'
+import { TREND_TYPES, fitTrend, inverseTrend } from '../stats/fit'
+import { coefficients, trendFormula } from '../stats/formula-view'
+import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 
 const props = defineProps<{ dataset: Dataset }>()
 const { t, locale } = useI18n()
@@ -47,29 +49,44 @@ watchEffect(() => {
 })
 
 const settings = computed(() => ds.value.regression)
+const trend = computed(() => {
+  const r = settings.value!
+  const type = r.type ?? 'linear'
+  return { type, degree: r.degree ?? 2, period: r.period ?? 2, origin: r.origin && (type === 'linear' || type === 'polynomial') }
+})
 const fit = computed(() => {
   const x = resolveRef(ds.value, settings.value?.x)
   const y = resolveRef(ds.value, settings.value?.y)
   if (!x || !y) return null
   const p = pairs(ds.value, x, y)
-  return regression(p.x, p.y, settings.value!.origin)
+  return fitTrend(p.x, p.y, trend.value)
 })
 const xLabel = computed(() => options.value.find((o) => o.value === settings.value?.x)?.label ?? 'x')
-
-const equation = computed(() => {
-  if (!fit.value) return ''
-  const a = significant(fit.value.slope, 4, locale.value)
-  if (fit.value.throughOrigin) return `y = ${a}x`
-  const b = fit.value.intercept
-  return `y = ${a}x ${b < 0 ? '−' : '+'} ${significant(Math.abs(b), 4, locale.value)}`
-})
+const general = computed(() => (fit.value ? trendFormula(fit.value, false, { locale: locale.value }) : null))
+const filled = computed(() => (fit.value ? trendFormula(fit.value, true, { locale: locale.value }) : null))
+const coefs = computed(() => (fit.value ? coefficients(fit.value).map((c) => ({ ...c, text: significant(c.value, 6, locale.value) })) : []))
 
 const measured = ref('')
 const backCalc = computed(() => {
   const y = parseNumber(measured.value)
-  if (y === null || !fit.value || fit.value.slope === 0) return ''
-  return significant(inverse(fit.value, y), 4, locale.value)
+  if (y === null || !fit.value) return null
+  const r = inverseTrend(fit.value, y)
+  return { x: r.x === null ? null : minus(significant(r.x, 4, locale.value)), roots: r.roots.map((v) => minus(significant(v, 4, locale.value))) }
 })
+/** Op het scherm een echt minteken; kopiëren houdt het streepje, zodat Excel het als getal leest. */
+const minus = (text: string) => text.replace(/^-/, '−')
+const quadratic = computed(() => fit.value?.type === 'polynomial' && fit.value.degree === 2)
+
+const copied = ref('')
+async function copyText(key: string, text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    copied.value = key
+    setTimeout(() => copied.value === key && (copied.value = ''), 2000)
+  } catch (e) {
+    console.error(e)
+  }
+}
 </script>
 
 <template>
@@ -111,17 +128,64 @@ const backCalc = computed(() => {
         <label class="fl">x<select v-model="settings.x" class="in"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
         <label class="fl">y<select v-model="settings.y" class="in"><option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option></select></label>
       </div>
-      <label class="check"><input v-model="settings.origin" type="checkbox" />{{ $t('stats.origin') }}</label>
+      <div class="pick">
+        <label class="fl">
+          {{ $t('trend.type') }}
+          <select class="in" :value="trend.type" @change="settings.type = ($event.target as HTMLSelectElement).value as typeof trend.type">
+            <option v-for="tt in TREND_TYPES" :key="tt" :value="tt">{{ $t(`trend.types.${tt}`) }}</option>
+          </select>
+        </label>
+        <label v-if="trend.type === 'polynomial'" class="fl">
+          {{ $t('trend.degree') }}
+          <select class="in" :value="trend.degree" @change="settings.degree = Number(($event.target as HTMLSelectElement).value)"><option v-for="d in [2, 3, 4, 5, 6]" :key="d" :value="d">{{ d }}</option></select>
+        </label>
+        <label v-if="trend.type === 'movingAverage'" class="fl">
+          {{ $t('trend.period') }}
+          <input class="in" type="number" min="2" max="20" :value="trend.period" @change="settings.period = Number(($event.target as HTMLInputElement).value) || 2" />
+        </label>
+      </div>
+      <label v-if="trend.type === 'linear' || trend.type === 'polynomial'" class="check"><input v-model="settings.origin" type="checkbox" />{{ $t('stats.origin') }}</label>
       <template v-if="fit">
-        <p class="eq">{{ equation }}</p>
-        <p class="r2">R² = {{ significant(fit.r2, 5, locale) }} · {{ $t('stats.points', { n: fit.n }) }}</p>
-        <p v-if="fit.throughOrigin" class="hint">{{ $t('stats.originNote') }}</p>
-        <div class="back">
+        <template v-if="general && filled">
+          <div class="formula">
+            <span class="flabel">{{ $t('trend.general') }}</span>
+            <div class="math" v-html="general.mathml" />
+            <span class="flabel">{{ $t('trend.filled') }}</span>
+            <div class="math big" :aria-label="filled.text" v-html="filled.mathml" />
+          </div>
+          <div class="row">
+            <button class="btn" :title="$t('trend.wordHint')" @click="copyText('word', filled.mathml)">{{ copied === 'word' ? $t('trend.copied') : $t('trend.copyWord') }}</button>
+            <button class="btn" @click="copyText('latex', filled.latex)">{{ copied === 'latex' ? $t('trend.copied') : $t('trend.copyLatex') }}</button>
+            <button class="btn" @click="copyText('text', filled.text)">{{ copied === 'text' ? $t('trend.copied') : $t('trend.copyText') }}</button>
+          </div>
+          <dl class="coefs">
+            <template v-for="c in coefs" :key="c.name">
+              <dt>{{ c.name }}</dt>
+              <dd>
+                <span class="val">{{ minus(c.text) }}</span>
+                <button class="btn mini" :aria-label="$t('trend.copyCoef', { name: c.name })" @click="copyText(`c${c.name}`, c.text)">{{ copied === `c${c.name}` ? '✓' : $t('trend.copy') }}</button>
+              </dd>
+            </template>
+          </dl>
+        </template>
+        <p v-else class="hint">{{ $t('trend.noFormula') }}</p>
+        <p class="r2">
+          <template v-if="fit.r2 !== null">R² = {{ significant(fit.r2, 5, locale) }} · </template>{{ $t('stats.points', { n: fit.n }) }}
+          <template v-if="fit.skipped"> · {{ $t('trend.skipped', { n: fit.skipped }) }}</template>
+        </p>
+        <p v-if="fit.skipped" class="hint">{{ $t(`trend.skipWhy.${fit.type}`) }}</p>
+        <p v-if="fit.type === 'exponential' || fit.type === 'power'" class="hint">{{ $t('trend.r2Log') }}</p>
+        <p v-if="fit.origin" class="hint">{{ $t('stats.originNote') }}</p>
+        <div v-if="fit.type !== 'movingAverage'" class="back">
           <label class="fl">{{ $t('stats.measured') }}<input v-model="measured" class="in" type="text" inputmode="decimal" /></label>
           <p class="result" aria-live="polite">
-            <template v-if="backCalc">{{ xLabel }} = <b>{{ backCalc }}</b></template>
+            <template v-if="backCalc && backCalc.x !== null">{{ xLabel }} = <b>{{ backCalc.x }}</b></template>
+            <template v-else-if="backCalc">{{ $t('trend.noRoot') }}</template>
           </p>
         </div>
+        <p v-if="quadratic && backCalc && backCalc.roots.length" class="hint">
+          {{ $t('trend.abc', { roots: backCalc.roots.map((r, i) => `x${'₁₂'[i]} = ${r}`).join('; ') }) }}
+        </p>
       </template>
       <p v-else class="hint">{{ $t('stats.noFit') }}</p>
     </div>
@@ -147,7 +211,16 @@ h2:first-child { margin-top: 0; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
-.eq { margin: 4px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.formula { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
+.flabel { font-size: 12px; font-weight: 600; color: var(--text-2); }
+.math :deep(math) { display: inline-block; font-size: 16px; margin: 0; }
+.math.big :deep(math) { font-size: 20px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
+.btn.mini { height: 24px; padding: 0 8px; font-size: 11px; }
+.coefs { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 13px; align-items: center; }
+.coefs dt { font-style: italic; font-weight: 600; }
+.coefs dd { margin: 0; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
 .r2 { margin: 0; font-size: 13px; color: var(--text-2); }
 .back { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid #F3F4F6; }
 .back .fl { width: 160px; }

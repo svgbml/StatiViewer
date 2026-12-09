@@ -3,7 +3,9 @@ import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
 import { refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
-import { type SeriesRef, groupValues, regression, resolveRef, rowStats, rowValues } from '../stats/stats'
+import { type TrendType, fitTrend, predict } from '../stats/fit'
+import { trendFormula } from '../stats/formula-view'
+import { type SeriesRef, groupValues, resolveRef, rowStats, rowValues } from '../stats/stats'
 import { stars, tCritical, tTestIndependent } from '../stats/tests'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
@@ -41,7 +43,12 @@ export interface Chart extends OutputSettings {
   style: StyleName
   show: Toggles
   errorBars: 'sd' | 'sem' | 'ci95'
+  /** Door de oorsprong (alleen bij een lineaire of polynoom-trendlijn). */
   origin: boolean
+  /** Soort trendlijn, met de graad van een polynoom en de periode van een voortschrijdend gemiddelde. */
+  trend: { type: TrendType; degree: number; period: number }
+  /** Hoe e-machten in de vergelijking staan: e^(0,23x) of exp(0,23x). */
+  expNotation: 'caret' | 'exp'
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
   bins: number | null
   axes: { x: AxisSettings; y: AxisSettings }
@@ -98,6 +105,8 @@ export function normalizeChart(chart: Chart) {
   chart.show.significance ??= false
   if (old.errorBars !== 'sd' && old.errorBars !== 'sem' && old.errorBars !== 'ci95') old.errorBars = 'sd'
   chart.axes ??= { x: noAxis(), y: noAxis() }
+  chart.trend ??= { type: 'linear', degree: 2, period: 2 }
+  chart.expNotation ??= 'caret'
   return chart
 }
 
@@ -152,6 +161,8 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
     show: styleDefaults(style, type),
     errorBars: 'sd',
     origin: false,
+    trend: { type: 'linear', degree: 2, period: 2 },
+    expNotation: 'caret',
     bins: null,
     axes: { x: noAxis(), y: noAxis() },
     title: '',
@@ -207,12 +218,6 @@ function values(ds: Dataset, value: string): number[] {
   if (!ref) return []
   if ('group' in ref) return groupValues(ds, ref.group)
   return ds.rows.map((r) => parseNumber(r[ref.column] ?? '')).filter((v): v is number => v !== null)
-}
-
-function equationText(slope: number, intercept: number, origin: boolean, r2: number, locale: string) {
-  const a = significant(slope, 4, locale)
-  const line = origin ? `y = ${a}x` : `y = ${a}x ${intercept < 0 ? '−' : '+'} ${significant(Math.abs(intercept), 4, locale)}`
-  return [line, `R² = ${significant(r2, 5, locale)}`]
 }
 
 function scale(axis: AxisSettings) {
@@ -340,25 +345,33 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   if (show.trendline && numericX) {
     const lines: { x: number; y: number; series: string }[] = []
     const labels: string[] = []
+    const logX = chart.axes.x.log
+    const logY = chart.axes.y.log
+    const origin = chart.origin && (chart.trend.type === 'linear' || chart.trend.type === 'polynomial')
     // Rekenen met alle punten, zodat de vergelijking gelijk is aan die in de statistiek.
     for (const series of [...new Set(all.map((p) => p.series))]) {
       const pts = all.filter((p) => p.series === series)
-      const fit = regression(pts.map((p) => p.x as number), pts.map((p) => p.y), chart.origin)
+      const fit = fitTrend(pts.map((p) => p.x as number), pts.map((p) => p.y), { ...chart.trend, origin })
       if (!fit) continue
-      // Tekenen over het getekende bereik; op een logaritmische as alleen positieve x.
-      const xs = (chart.axes.x.log ? data : pts).filter((p) => p.series === series).map((p) => p.x as number)
-      if (!xs.length) continue
-      let lo = xs.reduce((a, b) => Math.min(a, b), Infinity)
-      const hi = xs.reduce((a, b) => Math.max(a, b), -Infinity)
-      if (chart.origin && !chart.axes.x.log) lo = Math.min(lo, 0)
-      // Twee punten voor een rechte lijn; op een logaritmische as een kromme van veel punten.
-      const steps = chart.axes.x.log || chart.axes.y.log ? 60 : 1
-      for (let i = 0; i <= steps; i++) {
-        const x = chart.axes.x.log ? lo * (hi / lo) ** (i / steps) : lo + ((hi - lo) * i) / steps
-        const y = fit.intercept + fit.slope * x
-        if (!chart.axes.y.log || y > 0) lines.push({ x, y, series })
+      if (fit.points) {
+        for (const p of fit.points) if ((!logX || p.x > 0) && (!logY || p.y > 0)) lines.push({ ...p, series })
+      } else {
+        // Tekenen over het bereik van de punten die meedoen; op een logaritmische as alleen positieve x.
+        let [lo, hi] = fit.range
+        if (origin && !logX) lo = Math.min(lo, 0)
+        if (logX) lo = Math.max(lo, (data.filter((p) => p.series === series && (p.x as number) > 0).reduce((a, p) => Math.min(a, p.x as number), Infinity)))
+        if (!(hi >= lo) || !Number.isFinite(lo)) continue
+        // Een rechte lijn op gewone assen heeft twee punten nodig; al het andere is een kromme.
+        const steps = fit.type === 'linear' && !logX && !logY ? 1 : 80
+        for (let i = 0; i <= steps; i++) {
+          const x = logX ? lo * (hi / lo) ** (i / steps) : lo + ((hi - lo) * i) / steps
+          const y = predict(fit, x)
+          if (Number.isFinite(y) && (!logY || y > 0)) lines.push({ x, y, series })
+        }
       }
-      labels.push(...equationText(fit.slope, fit.intercept, chart.origin, fit.r2, opts.locale).map((l) => (multi ? `${series}: ${l}` : l)))
+      const formula = trendFormula(fit, true, { locale: opts.locale, exp: chart.expNotation })
+      const text = [formula?.text, fit.r2 === null ? null : `R² = ${significant(fit.r2, 5, opts.locale)}`].filter((v): v is string => !!v)
+      labels.push(...text.map((l) => (multi ? `${series}: ${l}` : l)))
     }
     if (lines.length) {
       layer.push({
@@ -366,7 +379,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
         mark: { type: 'line', strokeDash: [6, 4], strokeWidth: st.stroke, clip, ...(multi ? {} : { color: TREND }) },
         encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' }, ...(multi ? { color, detail: { field: 'series' } } : {}) },
       })
-      if (show.equation) {
+      if (show.equation && labels.length) {
         layer.push({
           data: { values: [{}] },
           mark: { type: 'text', align: 'left', baseline: 'top', x: 12, y: 8, lineHeight: st.fontSize + 4, color: '#111827' },

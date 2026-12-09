@@ -155,7 +155,7 @@
     "meanOf": "Gemiddelde van {name}",
     "noNumbers": "Deze dataset heeft nog geen getalkolommen.",
     "sdNote": "SD is de steekproef-standaarddeviatie (delen door n − 1). Lege cellen en tekst tellen niet mee.",
-    "regression": "Lineaire regressie",
+    "regression": "Regressie en trendlijn",
     "needTwo": "Voor een regressie zijn twee getalkolommen nodig.",
     "origin": "Door de oorsprong",
     "originNote": "R² van een lijn door de oorsprong wordt berekend zoals in Excel en is niet te vergelijken met R² van een lijn met snijpunt.",
@@ -401,5 +401,43 @@
       "u": "Onzekerheid (foutenvoortplanting)"
     },
     "calculated": "Berekend: {what}"
+  },
+  "trend": {
+    "type": "Trendlijn",
+    "degree": "Graad",
+    "period": "Periode",
+    "expNotation": "e-macht als",
+    "types": {
+      "linear": "Lineair",
+      "exponential": "Exponentieel",
+      "expOffset": "Exponentieel + c",
+      "logarithmic": "Logaritmisch",
+      "power": "Macht",
+      "polynomial": "Polynoom",
+      "movingAverage": "Voortschrijdend gemiddelde"
+    },
+    "general": "Algemeen",
+    "filled": "Ingevuld",
+    "copyWord": "Kopieer voor Word",
+    "copyLatex": "Kopieer LaTeX",
+    "copyText": "Kopieer als tekst",
+    "copy": "Kopieer",
+    "copied": "Gekopieerd",
+    "copyCoef": "Kopieer {name}",
+    "wordHint": "Plak in Word (Ctrl+V): Word maakt er een vergelijking van.",
+    "noFormula": "Een voortschrijdend gemiddelde heeft geen formule en geen R².",
+    "skipped": "{n} overgeslagen",
+    "skipWhy": {
+      "linear": "",
+      "exponential": "Punten met y ≤ 0 tellen niet mee: ln(y) bestaat dan niet.",
+      "expOffset": "",
+      "logarithmic": "Punten met x ≤ 0 tellen niet mee: ln(x) bestaat dan niet.",
+      "power": "Punten met x ≤ 0 of y ≤ 0 tellen niet mee: de logaritme bestaat dan niet.",
+      "polynomial": "",
+      "movingAverage": ""
+    },
+    "r2Log": "R² is berekend op de logaritmische schaal, net als in Excel.",
+    "noRoot": "Geen oplossing: deze y komt niet voor op de lijn.",
+    "abc": "Abc-formule: {roots}. De site kiest de oplossing binnen het meetbereik."
   }
 }

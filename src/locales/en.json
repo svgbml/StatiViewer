@@ -155,7 +155,7 @@
     "meanOf": "Mean of {name}",
     "noNumbers": "This dataset has no number columns yet.",
     "sdNote": "SD is the sample standard deviation (divided by n − 1). Empty cells and text are not counted.",
-    "regression": "Linear regression",
+    "regression": "Regression and trendline",
     "needTwo": "A regression needs two number columns.",
     "origin": "Through the origin",
     "originNote": "R² of a line through the origin is calculated as in Excel and cannot be compared with R² of a line with an intercept.",
@@ -401,5 +401,43 @@
       "u": "Uncertainty (error propagation)"
     },
     "calculated": "Calculated: {what}"
+  },
+  "trend": {
+    "type": "Trendline",
+    "degree": "Order",
+    "period": "Period",
+    "expNotation": "Exponential as",
+    "types": {
+      "linear": "Linear",
+      "exponential": "Exponential",
+      "expOffset": "Exponential + c",
+      "logarithmic": "Logarithmic",
+      "power": "Power",
+      "polynomial": "Polynomial",
+      "movingAverage": "Moving average"
+    },
+    "general": "General",
+    "filled": "Filled in",
+    "copyWord": "Copy for Word",
+    "copyLatex": "Copy LaTeX",
+    "copyText": "Copy as text",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyCoef": "Copy {name}",
+    "wordHint": "Paste in Word (Ctrl+V): Word turns it into an equation.",
+    "noFormula": "A moving average has no formula and no R².",
+    "skipped": "{n} skipped",
+    "skipWhy": {
+      "linear": "",
+      "exponential": "Points with y ≤ 0 are left out: ln(y) does not exist.",
+      "expOffset": "",
+      "logarithmic": "Points with x ≤ 0 are left out: ln(x) does not exist.",
+      "power": "Points with x ≤ 0 or y ≤ 0 are left out: the logarithm does not exist.",
+      "polynomial": "",
+      "movingAverage": ""
+    },
+    "r2Log": "R² is calculated on the logarithmic scale, as in Excel.",
+    "noRoot": "No solution: this y does not occur on the line.",
+    "abc": "Quadratic formula: {roots}. The site picks the solution within the measured range."
   }
 }

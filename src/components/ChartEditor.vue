@@ -5,6 +5,7 @@ import { type AxisSettings, type Chart, type ChartType, type StyleName, type Tog
 import { parseNumber } from '../data/dataset'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
+import { TREND_TYPES } from '../stats/fit'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
@@ -179,7 +180,30 @@ function setBins(e: Event) {
           <option value="ci95">{{ $t('chart.ci95') }}</option>
         </select>
       </label>
-      <label v-if="numericX && chart.show.trendline" class="inline check"><input v-model="chart.origin" type="checkbox" />{{ $t('chart.origin') }}</label>
+      <template v-if="numericX && chart.show.trendline">
+        <label class="inline">
+          {{ $t('trend.type') }}
+          <select v-model="chart.trend.type" class="in small">
+            <option v-for="tt in TREND_TYPES" :key="tt" :value="tt">{{ $t(`trend.types.${tt}`) }}</option>
+          </select>
+        </label>
+        <label v-if="chart.trend.type === 'polynomial'" class="inline">
+          {{ $t('trend.degree') }}
+          <select v-model.number="chart.trend.degree" class="in small"><option v-for="d in [2, 3, 4, 5, 6]" :key="d" :value="d">{{ d }}</option></select>
+        </label>
+        <label v-if="chart.trend.type === 'movingAverage'" class="inline">
+          {{ $t('trend.period') }}
+          <input v-model.number="chart.trend.period" class="in small num" type="number" min="2" max="20" />
+        </label>
+        <label v-if="chart.trend.type === 'linear' || chart.trend.type === 'polynomial'" class="inline check"><input v-model="chart.origin" type="checkbox" />{{ $t('chart.origin') }}</label>
+        <label v-if="chart.show.equation && (chart.trend.type === 'exponential' || chart.trend.type === 'expOffset')" class="inline">
+          {{ $t('trend.expNotation') }}
+          <select v-model="chart.expNotation" class="in small">
+            <option value="caret">e^(bx)</option>
+            <option value="exp">exp(bx)</option>
+          </select>
+        </label>
+      </template>
       <label v-if="chart.type === 'histogram'" class="inline">
         {{ $t('chart.bins') }}
         <input class="in small num" type="number" min="1" max="100" :value="chart.bins ?? ''" :placeholder="$t('chart.binsAuto', { n: autoBins })" @change="setBins" />

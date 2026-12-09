@@ -1,3 +1,4 @@
+import type { TrendType } from '../stats/fit'
 import type { Formula } from './formula'
 import type { Quantity } from './quantity'
 
@@ -29,7 +30,7 @@ export interface Dataset {
   /** Gemiddelde en SD per rij tonen naast elke groep herhalingen. */
   showStats?: boolean
   /** Reeksen als `c:<kolom-id>` of `g:<groep-id>`. */
-  regression?: { x: string | null; y: string | null; origin: boolean }
+  regression?: { x: string | null; y: string | null; origin: boolean; type?: TrendType; degree?: number; period?: number }
   /** Open tabblad rechts: 'stats' of het id van een grafiek. */
   currentOutput?: string
 }

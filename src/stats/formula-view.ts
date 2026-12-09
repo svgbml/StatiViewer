@@ -38,7 +38,7 @@ export function trendExpr(fit: Fit, filled: boolean): Node | null {
     case 'logarithmic':
       return { k: 'sum', items: [term(p(0), { k: 'ln', arg: X }), term(p(1), null)] }
     case 'power':
-      return { k: 'sum', items: [term(p(0), { k: 'pow', base: X, exp: filled ? scaled(fit.coef[1]!, num(1)) : id('b') })] }
+      return { k: 'sum', items: [term(p(0), { k: 'pow', base: X, exp: filled ? { k: 'sum', items: [term(fit.coef[1]!, null)] } : id('b') })] }
     case 'polynomial': {
       const items: { neg: boolean; node: Node }[] = []
       const powers = fit.coef.length - 1

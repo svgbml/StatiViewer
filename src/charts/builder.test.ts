@@ -296,3 +296,54 @@ describe('assen kiezen met grootheden', () => {
     expect(newChart(d, 'line', 'G').x).toBe(`c:${d.columns[2]!.id}`)
   })
 })
+
+describe('trendlijnen van elk type (v0.14.0)', () => {
+  const groei = datasetFromRows('Groei', [['Tijd (h)', 'OD600'], ['0', '0,052'], ['1', '0,071'], ['2', '0,118'], ['3', '0,19'], ['4', '0,33'], ['5', '0,52'], ['6', '0,88'], ['7', '1,42']], true)
+  const base = () => newChart(groei, 'scatter', 'G')
+  const trendLine = (s: Spec) => layers(s).find((l) => l.data && l.mark.type === 'line')
+  const eq = (s: Spec) => layers(s).find((l) => l.mark.type === 'text')?.encoding.text.value as string[] | undefined
+
+  it('tekent een rechte lijn met twee punten en een kromme met veel punten', () => {
+    expect(trendLine(buildSpec(groei, base(), opts)).data.values).toHaveLength(2)
+    const c = { ...base(), trend: { type: 'exponential' as const, degree: 2, period: 2 } }
+    const s: Spec = buildSpec(groei, c, opts)
+    expect(trendLine(s).data.values.length).toBeGreaterThan(60)
+    // Zelfde coëfficiënten als fit.test.ts (NumPy 2.5.5): a = 0,04666, b = 0,485, R² = 0,99778.
+    expect(eq(s)).toEqual(['y = 0,04666·e^(0,485x)', 'R² = 0,99778'])
+    expect(eq(buildSpec(groei, { ...c, expNotation: 'exp' }, opts))).toEqual(['y = 0,04666·exp(0,485x)', 'R² = 0,99778'])
+  })
+
+  it('de lijn gaat door de berekende waarden', () => {
+    const c = { ...base(), trend: { type: 'polynomial' as const, degree: 2, period: 2 } }
+    const pts = trendLine(buildSpec(groei, c, opts)).data.values as { x: number; y: number }[]
+    const last = pts[pts.length - 1]!
+    expect(last.x).toBe(7)
+    expect(last.y).toBeCloseTo(0.040125 * 49 - 0.10269642857142867 * 7 + 0.10487500000000005, 10)
+    expect(eq(buildSpec(groei, c, opts))![0]).toBe('y = 0,04012x² − 0,1027x + 0,1049')
+  })
+
+  it('een voortschrijdend gemiddelde volgt de punten en heeft geen vergelijking', () => {
+    const c = { ...base(), trend: { type: 'movingAverage' as const, degree: 2, period: 3 } }
+    const s: Spec = buildSpec(groei, c, opts)
+    const pts = trendLine(s).data.values as { x: number; y: number }[]
+    expect(pts.map((p) => p.x)).toEqual([2, 3, 4, 5, 6, 7])
+    expect(pts[0]!.y).toBeCloseTo((0.052 + 0.071 + 0.118) / 3, 12)
+    expect(eq(s)).toBeUndefined()
+  })
+
+  it('door de oorsprong telt alleen bij lineair en polynoom', () => {
+    const lin = { ...base(), origin: true }
+    expect(eq(buildSpec(groei, lin, opts))![0]).toMatch(/^y = [\d,]+x$/)
+    const exp = { ...lin, trend: { type: 'exponential' as const, degree: 2, period: 2 } }
+    expect(eq(buildSpec(groei, exp, opts))![0]).toBe('y = 0,04666·e^(0,485x)')
+  })
+
+  it('een oude grafiek krijgt een lineaire trendlijn met e^(…)', () => {
+    const oud = base() as Partial<Chart>
+    delete oud.trend
+    delete oud.expNotation
+    const n = normalizeChart(oud as Chart)
+    expect(n.trend).toEqual({ type: 'linear', degree: 2, period: 2 })
+    expect(n.expNotation).toBe('caret')
+  })
+})

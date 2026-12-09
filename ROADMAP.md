@@ -150,6 +150,8 @@ De eerste testronde leverde een lange lijst op. De kleine punten komen eerst:
 
 **Klaar als**: elke trendlijn dezelfde formule en R² geeft als Excel bij dezelfde data.
 
+**Klaar**: zeven soorten trendlijnen in de grafiek en in de statistiek, met dezelfde coëfficiënten en R² als Excel (getest tegen NumPy 2.5.5 en SciPy 1.18.1). De formule staat algemeen en ingevuld als echte wiskunde, met a, b, c los en kopieerbaar, en is te kopiëren voor Word (vergelijking), als LaTeX of als tekst. Terugrekenen werkt bij elk type, bij een kwadratische lijn met beide oplossingen van de abc-formule. In de grafiek kies je e^(…) of exp(…). Keuzes in [ADR 0007](docs/adr/0007-trendlijnen-zoals-excel.md). Nog te controleren: plakken van de vergelijking in Word.
+
 ### v0.15.0: Standaardreeks
 - Concentratie en signaal aanwijzen, met een kolom voor onbekende monsters die wordt teruggerekend
 - Waarschuwing als een monster buiten het lineaire bereik valt
