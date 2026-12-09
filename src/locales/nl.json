@@ -152,7 +152,8 @@
     "languages": {
       "nl": "Nederlands",
       "en": "Engels"
-    }
+    },
+    "newTest": "Toets"
   },
   "chart": {
     "defaultName": "Grafiek {n}",
@@ -207,7 +208,8 @@
       "errorBars": "Foutbalken",
       "dataLabels": "Datalabels",
       "trendline": "Trendlijn",
-      "equation": "Vergelijking"
+      "equation": "Vergelijking",
+      "significance": "Significantie"
     },
     "axes": "Assen",
     "min": "Begin",
@@ -222,7 +224,9 @@
     "pngHint": "PNG met de resolutie in het bestand: Word en PowerPoint tonen hem direct op deze breedte.",
     "svgHint": "SVG blijft scherp bij vergroten. Word en PowerPoint (Microsoft 365) kunnen SVG invoegen.",
     "exportTooBig": "Deze PNG is te groot voor de browser. Kies een kleinere breedte of resolutie, of sla op als SVG.",
-    "exportFailed": "Opslaan is mislukt. Probeer het opnieuw."
+    "exportFailed": "Opslaan is mislukt. Probeer het opnieuw.",
+    "ci95": "± 95%-BI",
+    "significanceHint": "Sterretjes vergelijken elke staaf met de eerste (Welch t-toets op de herhalingen, zonder correctie voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -242,5 +246,43 @@
     "copied": "Gekopieerd",
     "copyHint": "Plakt in Word als echte tabel, die je daar verder opmaakt.",
     "remove": "Tabel verwijderen"
+  },
+  "test": {
+    "defaultName": "Toets {n}",
+    "kind": "Toets",
+    "kinds": {
+      "ttest": "t-toets (twee groepen)",
+      "paired": "Gepaarde t-toets",
+      "anova": "One-way ANOVA (meer groepen)",
+      "chisq": "Chi-kwadraattoets (tellingen)"
+    },
+    "hints": {
+      "ttest": "Vergelijkt de gemiddelden van twee onafhankelijke groepen. Kies twee kolommen of groepen herhalingen.",
+      "paired": "Vergelijkt twee metingen aan dezelfde rijen, bijvoorbeeld voor en na. Alleen rijen met beide waarden tellen mee.",
+      "anova": "Vergelijkt de gemiddelden van twee of meer groepen. Kies de kolommen of groepen herhalingen.",
+      "chisq": "Kies de kolommen met tellingen. Met één kolom toetst hij tegen een gelijke verdeling over de rijen; met meer kolommen of de verdeling per kolom verschilt (kruistabel, zonder Yates-correctie)."
+    },
+    "welch": "Welch (geen gelijke varianties aangenomen)",
+    "series": "Groepen",
+    "cannot": "Kies de groepen die bij deze toets passen. Elke groep heeft minstens twee getallen nodig.",
+    "copyHint": "Kopieert de tabel en de zin, klaar om in Word te plakken.",
+    "remove": "Toets verwijderen",
+    "words": {
+      "test": "Toets",
+      "statistic": "Toetsgrootheid",
+      "welch": "Welch t-toets",
+      "student": "Student t-toets",
+      "paired": "Gepaarde t-toets",
+      "anova": "One-way ANOVA",
+      "chisq": "Chi-kwadraattoets",
+      "significant": "significant",
+      "notSignificant": "niet significant",
+      "ttestSentence": "Het gemiddelde van {a} ({ma}; n = {na}) verschilt {sig} van dat van {b} ({mb}; n = {nb}): t({df}) = {t}, {p}.",
+      "pairedSentence": "Het gemiddelde verschil tussen {a} en {b} ({d}; n = {n} paren) is {sig}: t({df}) = {t}, {p}.",
+      "anovaSentence": "De gemiddelden van {groups} verschillen {sig}: F({df1}, {df2}) = {F}, {p}.",
+      "chisqSentence": "De verdeling van de tellingen verschilt {sig} van wat bij toeval te verwachten is: χ²({df}) = {chi}, {p}.",
+      "lowExpected": "Let op: een of meer verwachte aantallen zijn kleiner dan 5, dan is de chi-kwadraattoets minder betrouwbaar.",
+      "and": "en"
+    }
   }
 }

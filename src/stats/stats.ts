@@ -91,7 +91,8 @@ export function resolveRef(ds: Dataset, value: string | null | undefined): Serie
   return column >= 0 ? { column } : null
 }
 
-function rowValues(ds: Dataset, row: string[], group: string) {
+/** De geldige herhalingen van een groep in één rij. */
+export function rowValues(ds: Dataset, row: string[], group: string) {
   const values: number[] = []
   ds.columns.forEach((c, i) => {
     if (c.group !== group) return

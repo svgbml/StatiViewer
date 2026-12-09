@@ -4,7 +4,7 @@ Foutbalken bij een groep herhalingen tonen standaard ± 1 SD. De gebruiker kan k
 
 ## Overwogen opties
 
-- **Ook een 95%-betrouwbaarheidsinterval**: uitgesteld tot v1.1.0. Daarvoor is de t-verdeling nodig, en die komt met jStat bij de toetsen.
+- **Ook een 95%-betrouwbaarheidsinterval**: uitgesteld tot v0.9.0, omdat daarvoor de t-verdeling nodig is. Sinds v0.9.0 kan het: gemiddelde ± t(0,975; n − 1) × SEM.
 - **Alleen SD**: afgewezen. SEM wordt in veel verslagen gevraagd en kost bijna niets extra.
 - **Vaste klassenbreedte in plaats van een aantal klassen**: afgewezen. Een aantal klassen is makkelijker te begrijpen voor wie net begint.
 

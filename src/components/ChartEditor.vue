@@ -35,6 +35,7 @@ const toggles = computed(() =>
     if (key === 'errorBars') return hasGroups.value && (numericX.value || type === 'bar')
     if (key === 'dataLabels') return type !== 'boxplot'
     if (key === 'trendline' || key === 'equation') return numericX.value
+    if (key === 'significance') return type === 'bar' && props.chart.y.length === 1 && props.chart.y[0]!.startsWith('g:')
     return true
   }),
 )
@@ -143,12 +144,14 @@ function setBins(e: Event) {
         {{ $t(`chart.toggles.${key}`) }}
       </button>
     </div>
+    <p v-if="toggles.includes('significance') && chart.show.significance" class="hint">{{ $t('chart.significanceHint') }}</p>
     <div class="row">
       <label v-if="toggles.includes('errorBars') && chart.show.errorBars" class="inline">
         {{ $t('chart.errorBars') }}
         <select v-model="chart.errorBars" class="in small">
           <option value="sd">{{ $t('chart.sd') }}</option>
           <option value="sem">{{ $t('chart.sem') }}</option>
+          <option value="ci95">{{ $t('chart.ci95') }}</option>
         </select>
       </label>
       <label v-if="numericX && chart.show.trendline" class="inline check"><input v-model="chart.origin" type="checkbox" />{{ $t('chart.origin') }}</label>

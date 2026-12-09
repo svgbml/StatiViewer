@@ -6,6 +6,8 @@ Een versie is af als alles onder **Klaar als** klopt.
 
 ## Op weg naar v1.0.0
 
+Toetsen en figuren stonden eerst na v1.0.0. Ze zijn naar voren gehaald, zodat de testronde de hele site omvat.
+
 ### v0.1.0: UI-ontwerp
 Het ontwerp van de site als design artifact: de indeling van projecten, datasets, tabellen en grafieken, de plek van de vakjes en de taalknop.
 
@@ -86,30 +88,31 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar**: de site is volledig in het Engels vertaald (een test controleert dat geen tekst ontbreekt), de taalknop onthoudt de keuze, en elke grafiek en tabel heeft een eigen uitvoertaal en decimaalteken.
 
-### v0.9.0: Testronde
-- Jij maakt minstens één echt verslag met StatiViewer
-- Gevonden bugs worden opgelost (als v0.9.1, v0.9.2, ...)
-
-**Klaar als**: er geen bekende bugs meer zijn in de startset, de export en de talen.
-
-### v1.0.0: De site is goed
-De startset werkt zonder bugs, de export werkt, beide talen zijn er, jij hebt de site getest en de UI is vastgesteld via het design artifact.
-
-## Na v1.0.0
-
-### v1.1.0: Toetsen
+### v0.9.0: Toetsen
 - t-toets (onafhankelijk en gepaard), one-way ANOVA, chi-kwadraattoets
 - Uitkomst (toetsgrootheid, vrijheidsgraden, p-waarde) in een tabel
 - Significantiesterretjes in staafdiagrammen, aan of uit met een vakje
+- Foutbalken met een 95%-betrouwbaarheidsinterval (uitgesteld in [ADR 0003](docs/adr/0003-foutbalken-en-histogramklassen.md))
 
 **Klaar als**: alle toetsen getest zijn tegen referentiewaarden uit SciPy of R.
 
-### v1.2.0: Figuren
+**Klaar**: t-toets (Welch of Student), gepaarde t-toets, one-way ANOVA en chi-kwadraattoets, getest tegen SciPy 1.18. Elke toets geeft een tabel en een zin voor het verslag, in de uitvoertaal. Sterretjes in staafdiagrammen en foutbalken met een 95%-betrouwbaarheidsinterval. Keuzes in [ADR 0004](docs/adr/0004-toetsen.md).
+
+### v0.10.0: Figuren
 - Meerdere grafieken als panelen in één figuur, met letters A, B, C
 - Panelen uit verschillende datasets
 - Export als PNG en SVG
 
 **Klaar als**: je een figuur met panelen uit twee datasets kunt exporteren voor een verslag.
+
+### v0.11.0: Testronde
+- Jij maakt minstens één echt verslag met StatiViewer
+- Gevonden bugs worden opgelost (als v0.11.1, v0.11.2, ...)
+
+**Klaar als**: er geen bekende bugs meer zijn in de startset, de toetsen, de figuren, de export en de talen.
+
+### v1.0.0: De site is goed
+De startset werkt zonder bugs, de toetsen en figuren werken, de export werkt, beide talen zijn er, jij hebt de site getest en de UI is vastgesteld via het design artifact.
 
 ## Misschien later
 - Getekende schema's (blokken en pijlen)

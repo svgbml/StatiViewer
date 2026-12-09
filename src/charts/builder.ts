@@ -2,7 +2,8 @@ import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
-import { type SeriesRef, groupValues, regression, resolveRef, rowStats } from '../stats/stats'
+import { type SeriesRef, groupValues, regression, resolveRef, rowStats, rowValues } from '../stats/stats'
+import { stars, tCritical, tTestIndependent } from '../stats/tests'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
 export type StyleName = 'report' | 'presentation' | 'screen'
@@ -17,8 +18,10 @@ export interface Toggles {
   dataLabels: boolean
   trendline: boolean
   equation: boolean
+  /** Sterretjes boven staven: elke staaf vergeleken met de eerste. */
+  significance: boolean
 }
-export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation']
+export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance']
 
 export interface AxisSettings {
   min: number | null
@@ -36,7 +39,7 @@ export interface Chart extends OutputSettings {
   y: string[]
   style: StyleName
   show: Toggles
-  errorBars: 'sd' | 'sem'
+  errorBars: 'sd' | 'sem' | 'ci95'
   origin: boolean
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
   bins: number | null
@@ -68,7 +71,7 @@ const DASHES = [[1, 0], [6, 3], [2, 2], [8, 3, 2, 3], [4, 4], [10, 2]]
 
 export function styleDefaults(style: StyleName, type: ChartType): Toggles {
   const trend = type === 'scatter'
-  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend }
+  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend, significance: false }
 }
 
 /** Een stijl kiezen zet de vakjes terug naar de standaard van die stijl. */
@@ -91,7 +94,8 @@ export function normalizeChart(chart: Chart) {
     delete old.trendline
     delete old.equation
   }
-  if (old.errorBars !== 'sd' && old.errorBars !== 'sem') old.errorBars = 'sd'
+  chart.show.significance ??= false
+  if (old.errorBars !== 'sd' && old.errorBars !== 'sem' && old.errorBars !== 'ci95') old.errorBars = 'sd'
   chart.axes ??= { x: noAxis(), y: noAxis() }
   return chart
 }
@@ -153,6 +157,8 @@ interface Point {
   hi?: number
   series: string
   label: string
+  /** Rijnummer in de dataset. */
+  row: number
 }
 
 /** Per rij een punt: de waarde van een kolom, of het gemiddelde met foutbalk van een groep. */
@@ -174,11 +180,11 @@ function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, l
       if (stats) {
         const s = stats[i]!
         if (s.mean === null) return
-        const spread = chart.errorBars === 'sem' ? s.sem : s.sd
-        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), series, label: significant(s.mean, 3, locale) })
+        const spread = chart.errorBars === 'sem' ? s.sem : chart.errorBars === 'ci95' ? (s.sem === null ? null : s.sem * tCritical(s.n - 1)) : s.sd
+        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), series, label: significant(s.mean, 3, locale), row: i })
       } else {
         const y = parseNumber(r[(ref as { column: number }).column] ?? '')
-        if (y !== null) out.push({ x, y, series, label: significant(y, 3, locale) })
+        if (y !== null) out.push({ x, y, series, label: significant(y, 3, locale), row: i })
       }
     })
   }
@@ -300,6 +306,21 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     layer.push({
       mark: { type: 'text', baseline: 'bottom', dy: chart.type === 'bar' ? -3 : -8, color: '#111827', clip },
       encoding: { x: xEnc, y: yEnc, text: { field: 'label' }, ...offset },
+    })
+  }
+
+  // Sterretjes: elke staaf tegen de eerste (Welch t-toets op de herhalingen van die rijen, zonder correctie).
+  const group = chart.y.length === 1 && chart.y[0]!.startsWith('g:') ? chart.y[0]!.slice(2) : null
+  if (show.significance && chart.type === 'bar' && group && data.length > 1) {
+    const first = rowValues(ds, ds.rows[data[0]!.row]!, group)
+    const marks = data.slice(1).flatMap((p) => {
+      const r = tTestIndependent(rowValues(ds, ds.rows[p.row]!, group), first, true)
+      return r ? [{ x: p.x, y: show.errorBars && p.hi !== undefined ? p.hi : p.y, stars: stars(r.p) }] : []
+    })
+    layer.push({
+      data: { values: marks },
+      mark: { type: 'text', baseline: 'bottom', dy: -4, fontWeight: 600, color: '#111827', clip },
+      encoding: { x: xEnc, y: { field: 'y', type: 'quantitative', scale: yEnc.scale }, text: { field: 'stars' } },
     })
   }
 

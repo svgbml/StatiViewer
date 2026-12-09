@@ -122,7 +122,7 @@ describe('geldige Vega-Lite', () => {
     expect(() => compile(buildSpec(ds, chart, opts))).not.toThrow()
     expect(() => compile(buildSpec(ds, newChart(ds, type, 'Grafiek 1'), opts))).not.toThrow()
     for (const style of ['report', 'presentation', 'screen'] as const) {
-      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true } }
+      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true } }
       expect(() => compile(buildSpec(ds, { ...alles, axes: { x: { min: 1, max: null, log: false }, y: { min: null, max: null, log: true } } }, opts))).not.toThrow()
     }
   })
@@ -236,5 +236,32 @@ describe('oude grafiek uit een ander tabblad', () => {
     delete oud.style
     expect(() => buildSpec(ds, oud as Chart, opts)).not.toThrow()
     expect(oud.show).toBeUndefined()
+  })
+})
+
+describe('95%-betrouwbaarheidsinterval en sterretjes (v0.9.0)', () => {
+  it('tekent foutbalken van het 95%-betrouwbaarheidsinterval met de t-verdeling', () => {
+    const chart = { ...newChart(ds, 'scatter', 'G'), errorBars: 'ci95' as const }
+    const s: Spec = buildSpec(ds, chart, opts)
+    const row = s.data.values[0]
+    const sd = Math.sqrt(((0.002 - row.y) ** 2 + (0.004 - row.y) ** 2 + (0.001 - row.y) ** 2) / 2)
+    // t(0,975; 2) = 4,302652729749462 volgens SciPy.
+    expect(row.hi - row.y).toBeCloseTo((4.302652729749462 * sd) / Math.sqrt(3), 7)
+  })
+
+  it('zet sterretjes boven elke staaf, vergeleken met de eerste', () => {
+    const chart = { ...newChart(ds, 'bar', 'G'), x: `c:${ds.columns[4]!.id}` }
+    chart.show.significance = true
+    const s: Spec = buildSpec(ds, chart, opts)
+    const stars = layers(s).find((l) => l.data && l.mark.type === 'text' && l.encoding.text.field === 'stars')
+    expect(stars).toBeDefined()
+    const labels = stars.data.values.map((v: { x: string; stars: string }) => `${v.x}:${v.stars}`)
+    expect(labels).toEqual(['B:***', 'C:***', 'D:***', 'E:***', 'F:***'])
+  })
+
+  it('laat sterretjes weg als het vakje uit staat', () => {
+    const chart = { ...newChart(ds, 'bar', 'G'), x: `c:${ds.columns[4]!.id}` }
+    const s: Spec = buildSpec(ds, chart, opts)
+    expect(layers(s).some((l) => l.encoding?.text?.field === 'stars')).toBe(false)
   })
 })

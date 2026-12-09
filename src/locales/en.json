@@ -152,7 +152,8 @@
     "languages": {
       "nl": "Dutch",
       "en": "English"
-    }
+    },
+    "newTest": "Test"
   },
   "chart": {
     "defaultName": "Chart {n}",
@@ -207,7 +208,8 @@
       "errorBars": "Error bars",
       "dataLabels": "Data labels",
       "trendline": "Trendline",
-      "equation": "Equation"
+      "equation": "Equation",
+      "significance": "Significance"
     },
     "axes": "Axes",
     "min": "Start",
@@ -222,7 +224,9 @@
     "pngHint": "PNG with the resolution in the file: Word and PowerPoint show it at this width straight away.",
     "svgHint": "SVG stays sharp when enlarged. Word and PowerPoint (Microsoft 365) can insert SVG.",
     "exportTooBig": "This PNG is too large for the browser. Choose a smaller width or resolution, or save as SVG.",
-    "exportFailed": "Saving failed. Please try again."
+    "exportFailed": "Saving failed. Please try again.",
+    "ci95": "± 95% CI",
+    "significanceHint": "Stars compare each bar with the first (Welch t-test on the replicates, without correction for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -242,5 +246,43 @@
     "copied": "Copied",
     "copyHint": "Pastes into Word as a real table that you can format there.",
     "remove": "Delete table"
+  },
+  "test": {
+    "defaultName": "Test {n}",
+    "kind": "Test",
+    "kinds": {
+      "ttest": "t-test (two groups)",
+      "paired": "Paired t-test",
+      "anova": "One-way ANOVA (more groups)",
+      "chisq": "Chi-square test (counts)"
+    },
+    "hints": {
+      "ttest": "Compares the means of two independent groups. Choose two columns or replicate groups.",
+      "paired": "Compares two measurements on the same rows, for example before and after. Only rows with both values count.",
+      "anova": "Compares the means of two or more groups. Choose the columns or replicate groups.",
+      "chisq": "Choose the columns with counts. With one column it tests against an equal distribution over the rows; with more columns it tests whether the distribution differs per column (contingency table, without Yates correction)."
+    },
+    "welch": "Welch (equal variances not assumed)",
+    "series": "Groups",
+    "cannot": "Choose the groups that fit this test. Each group needs at least two numbers.",
+    "copyHint": "Copies the table and the sentence, ready to paste into Word.",
+    "remove": "Delete test",
+    "words": {
+      "test": "Test",
+      "statistic": "Statistic",
+      "welch": "Welch t-test",
+      "student": "Student's t-test",
+      "paired": "Paired t-test",
+      "anova": "One-way ANOVA",
+      "chisq": "Chi-square test",
+      "significant": "significantly",
+      "notSignificant": "not significantly",
+      "ttestSentence": "The mean of {a} ({ma}; n = {na}) differs {sig} from that of {b} ({mb}; n = {nb}): t({df}) = {t}, {p}.",
+      "pairedSentence": "The mean difference between {a} and {b} ({d}; n = {n} pairs) is {sig} different from zero: t({df}) = {t}, {p}.",
+      "anovaSentence": "The means of {groups} differ {sig}: F({df1}, {df2}) = {F}, {p}.",
+      "chisqSentence": "The distribution of the counts differs {sig} from what chance would give: χ²({df}) = {chi}, {p}.",
+      "lowExpected": "Note: one or more expected counts are below 5, which makes the chi-square test less reliable.",
+      "and": "and"
+    }
   }
 }

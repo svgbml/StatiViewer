@@ -43,11 +43,11 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 22. Als gebruiker wil ik per kolom of per groep herhalingen het gemiddelde, de SD, de mediaan, het minimum, het maximum en n zien, zodat ik mijn data snel samenvat.
 23. Als gebruiker wil ik een lineaire regressie met de vergelijking van de lijn en R², zodat ik een ijklijn kan maken.
 24. Als gebruiker wil ik een onbekende concentratie terugrekenen uit een ijklijn, zodat ik monsters kan bepalen.
-25. Als gebruiker wil ik een t-toets (onafhankelijk en gepaard), zodat ik twee groepen kan vergelijken. *(v1.1.0)*
-26. Als gebruiker wil ik een one-way ANOVA, zodat ik meer dan twee groepen kan vergelijken. *(v1.1.0)*
-27. Als gebruiker wil ik een chi-kwadraattoets, zodat ik tellingen per categorie kan toetsen. *(v1.1.0)*
-28. Als gebruiker wil ik de uitkomst van een toets (toetsgrootheid, vrijheidsgraden, p-waarde) in een tabel, zodat ik die in mijn verslag kan zetten. *(v1.1.0)*
-29. Als gebruiker wil ik significantiesterretjes in een staafdiagram aan- of uitzetten, zodat ik verschillen in de grafiek kan laten zien. *(v1.1.0)*
+25. Als gebruiker wil ik een t-toets (onafhankelijk en gepaard), zodat ik twee groepen kan vergelijken. *(v0.9.0)*
+26. Als gebruiker wil ik een one-way ANOVA, zodat ik meer dan twee groepen kan vergelijken. *(v0.9.0)*
+27. Als gebruiker wil ik een chi-kwadraattoets, zodat ik tellingen per categorie kan toetsen. *(v0.9.0)*
+28. Als gebruiker wil ik de uitkomst van een toets (toetsgrootheid, vrijheidsgraden, p-waarde) in een tabel, zodat ik die in mijn verslag kan zetten. *(v0.9.0)*
+29. Als gebruiker wil ik significantiesterretjes in een staafdiagram aan- of uitzetten, zodat ik verschillen in de grafiek kan laten zien. *(v0.9.0)*
 
 ### Grafieken
 30. Als gebruiker wil ik een spreidingsdiagram met trendlijn, zodat ik een verband of ijklijn laat zien.
@@ -84,7 +84,7 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 53. Als gebruiker wil ik dat het decimaalteken in de uitvoer bij de uitvoertaal past (komma of punt) en dat ik het kan overschrijven, zodat de getallen kloppen met de eisen van mijn verslag.
 54. Als gebruiker wil ik dat de uitvoertaal standaard gelijk is aan de taal van de site, zodat ik het meestal niet hoef in te stellen.
 
-### Figuren *(v1.2.0)*
+### Figuren *(v0.10.0)*
 55. Als gebruiker wil ik meerdere grafieken naast en onder elkaar zetten als panelen in één figuur, zodat ik resultaten in één afbeelding kan vergelijken.
 56. Als gebruiker wil ik dat panelen automatisch letters krijgen (A, B, C), zodat ik er in mijn tekst naar kan verwijzen.
 57. Als gebruiker wil ik panelen uit verschillende datasets combineren, zodat bijvoorbeeld de ijklijn en de monsters in één figuur staan.
@@ -102,7 +102,7 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 - **Statistiek.** Een losse statistiekmodule zonder kennis van Vue of Vega-Lite. Beschrijvende statistiek en lineaire regressie schrijven we zelf. Voor de kansverdelingen achter de toetsen (t, F, chi-kwadraat) gebruiken we jStat. SD is de steekproef-SD (delen door n − 1).
 - **Excel.** SheetJS leest en schrijft .xlsx-bestanden.
 - **Opslag.** Projecten worden automatisch bewaard in de browser (IndexedDB), met een korte vertraging na elke wijziging. Er is geen projectbestand.
-- **Gegevensmodel.** Een project bevat datasets, tabellen, grafieken en (vanaf v1.2.0) figuren. Een dataset bestaat uit kolommen. Elke kolom heeft een naam, een eenheid, een soort (getal of tekst) en eventueel een groep herhalingen waar hij bij hoort. Een grafiek en een tabel verwijzen naar precies één dataset. Een figuur verwijst naar meerdere grafieken.
+- **Gegevensmodel.** Een project bevat datasets, tabellen, grafieken en (vanaf v0.10.0) figuren. Een dataset bestaat uit kolommen. Elke kolom heeft een naam, een eenheid, een soort (getal of tekst) en eventueel een groep herhalingen waar hij bij hoort. Een grafiek en een tabel verwijzen naar precies één dataset. Een figuur verwijst naar meerdere grafieken.
 - **Herhalingen in brede vorm.** Herhalingen staan als aparte kolommen in één rij. De gebruiker wijst aan welke kolommen samen één groep herhalingen vormen. Lange vorm (één rij per meting) wordt niet ondersteund.
 - **Lege en foute cellen.** Lege cellen en tekst in een getallenkolom slaat de site over bij berekeningen en grafieken. De site past de data van de gebruiker nooit zelf aan. De n laat zien hoeveel waarden meetellen.
 - **Decimaalteken bij invoer.** Staat er alleen een komma of alleen een punt in een getal, dan is dat het decimaalteken. Staan ze er allebei in, dan is het laatste het decimaalteken en scheidt het andere de duizendtallen (`1.234,5` en `1,234.5`). Getallen uit een Excelbestand krijgen het decimaalteken van de taal van de site.
@@ -119,7 +119,7 @@ StatiViewer is een website die volledig in de browser draait. Je maakt een proje
 - **Wat een goede test is.** Een test controleert wat de gebruiker merkt, dus uitkomsten en geen interne details. Een test voor de SD kijkt of het getal klopt, niet hoe het berekend wordt.
 - **Testframework.** Vitest, passend bij Vite.
 - **Drie testgrenzen**, zo hoog mogelijk gekozen:
-  1. **Statistiekmodule.** Elke berekening (beschrijvend, regressie, en vanaf v1.1.0 de toetsen) wordt getest tegen vaste referentiewaarden uit SciPy, Excel of R, met datasets mét lege en foute cellen. Dit is de belangrijkste testgrens: een foute p-waarde in een verslag is erger dan een lelijke grafiek.
+  1. **Statistiekmodule.** Elke berekening (beschrijvend, regressie, en vanaf v0.9.0 de toetsen) wordt getest tegen vaste referentiewaarden uit SciPy, Excel of R, met datasets mét lege en foute cellen. Dit is de belangrijkste testgrens: een foute p-waarde in een verslag is erger dan een lelijke grafiek.
   2. **Datasetinvoer.** Tekst die uit Excel geplakt is, een CSV-bestand en een Excelbestand gaan erin. Er komt een dataset uit met de juiste kolommen, eenheden, getallen en overgeslagen cellen. Ook decimale komma's en punten worden getest.
   3. **Grafiekbouwer.** Een dataset met instellingen gaat erin, een Vega-Lite-definitie komt eruit. De test controleert wat de gebruiker zou zien: staat de eenheid in de astitel, zijn de rasterlijnen uit als het vakje uit staat, klopt het decimaalteken.
 - **Bestaande voorbeelden.** Er zijn nog geen tests in deze repo. Werkwijze: eerst een falende test, dan de code die hem laat slagen, dan opruimen.
