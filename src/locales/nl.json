@@ -284,5 +284,23 @@
       "lowExpected": "Let op: een of meer verwachte aantallen zijn kleiner dan 5, dan is de chi-kwadraattoets minder betrouwbaar.",
       "and": "en"
     }
+  },
+  "figure": {
+    "defaultName": "Figuur {n}",
+    "new": "Figuur",
+    "newHint": "Nieuwe figuur: meerdere grafieken als panelen A, B, C",
+    "panels": "Panelen",
+    "empty": "Voeg hieronder grafieken toe als panelen.",
+    "noCharts": "Er zijn nog geen grafieken. Maak eerst een grafiek bij een dataset.",
+    "add": "Paneel toevoegen",
+    "choose": "Kies een grafiek",
+    "up": "{name} naar voren",
+    "down": "{name} naar achteren",
+    "removePanel": "{name} uit de figuur halen",
+    "columns": "Naast elkaar",
+    "letters": "Letters A, B, C bij de panelen",
+    "styleHint": "Elk paneel houdt zijn eigen stijl en vakjes; de letters en de lettergrootte komen van het eerste paneel.",
+    "preview": "De figuur verschijnt hier zodra er een paneel in staat.",
+    "remove": "Figuur verwijderen"
   }
 }

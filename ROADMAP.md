@@ -105,6 +105,8 @@ Het ontwerp van de site als design artifact: de indeling van projecten, datasets
 
 **Klaar als**: je een figuur met panelen uit twee datasets kunt exporteren voor een verslag.
 
+**Klaar**: figuren staan als eigen tabblad naast de datasets. Panelen komen uit alle grafieken van het project, met letters A, B, C, een volgorde die je kunt aanpassen, 1 tot 3 naast elkaar, een eigen uitvoertaal, en export als PNG (met resolutie) of SVG.
+
 ### v0.11.0: Testronde
 - Jij maakt minstens één echt verslag met StatiViewer
 - Gevonden bugs worden opgelost (als v0.11.1, v0.11.2, ...)

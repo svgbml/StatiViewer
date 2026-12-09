@@ -86,8 +86,11 @@ function setType(type: ChartType) {
   const c = props.chart
   c.type = type
   if (type === 'histogram') c.y = c.y.slice(0, 1)
-  if (type === 'bar' && c.x && !options.value.some((o) => o.value === c.x)) c.x = null
-  if ((type === 'scatter' || type === 'line') && c.x && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
+  if (type === 'bar' && !options.value.some((o) => o.value === c.x)) {
+    // Een staafdiagram heeft liefst een tekstkolom (categorieën) op de x-as.
+    c.x = options.value.find((o) => o.kind === 'text')?.value ?? options.value.find((o) => !c.y.includes(o.value))?.value ?? null
+  }
+  if ((type === 'scatter' || type === 'line') && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
 }
 
 function toggleY(value: string) {

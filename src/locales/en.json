@@ -284,5 +284,23 @@
       "lowExpected": "Note: one or more expected counts are below 5, which makes the chi-square test less reliable.",
       "and": "and"
     }
+  },
+  "figure": {
+    "defaultName": "Figure {n}",
+    "new": "Figure",
+    "newHint": "New figure: several charts as panels A, B, C",
+    "panels": "Panels",
+    "empty": "Add charts below as panels.",
+    "noCharts": "There are no charts yet. First make a chart for a dataset.",
+    "add": "Add panel",
+    "choose": "Choose a chart",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "removePanel": "Remove {name} from the figure",
+    "columns": "Side by side",
+    "letters": "Letters A, B, C on the panels",
+    "styleHint": "Each panel keeps its own style and toggles; the letters and text size come from the first panel.",
+    "preview": "The figure appears here once it has a panel.",
+    "remove": "Delete figure"
   }
 }
