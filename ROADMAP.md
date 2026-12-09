@@ -331,9 +331,9 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 - Opslaan in Google Drive of OneDrive (87)
 - Samen tegelijk in één project werken (86)
 
-Delen via een link, cloudopslag en samenwerken botsen met [ADR 0001](docs/adr/0001-alle-data-blijft-in-de-browser.md). Voor deze versie begint, beslis jij hoe: bijvoorbeeld een link die de data zelf bevat, peer-to-peer zonder server, of toch een server.
+Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-server.md): de link bevat het project zelf, en cloudopslag gebruikt je eigen Google- of Microsoft-account. Voor samen tegelijk werken (86) is nog een keuze nodig, want dat vraagt een dienst die berichten doorgeeft.
 
-**Klaar als**: een project na een vergissing terug te halen is, en delen werkt zoals in de nieuwe ADR beslist.
+**Klaar als**: een project na een vergissing terug te halen is en een gedeelde link bij iemand anders hetzelfde project opent.
 
 ### v0.37.0: Leren
 - Uitleg bij elke grafieksoort (92) en elke toets, met een voorbeeld (93)
