@@ -6,7 +6,10 @@
     "saved": "Saved in this browser",
     "saving": "Saving…",
     "error": "Not saved: this browser does not allow storage",
-    "siteLanguage": "Site language"
+    "siteLanguage": "Site language",
+    "backup": "Backup",
+    "backupHint": "All datasets of this project as one Excel file. Read a sheet back in later with ‘Open Excel file’.",
+    "backupFile": "{name} - backup"
   },
   "welcome": {
     "title": "Make tables and charts from your own data",

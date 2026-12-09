@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { utils, write } from 'xlsx'
 import { datasetFromRows } from './dataset'
-import { readWorkbook, writeWorkbook } from './excel'
+import { readWorkbook, writeDatasetsWorkbook, writeWorkbook } from './excel'
 
 function workbook(sheets: Record<string, unknown[][]>) {
   const wb = utils.book_new()
@@ -45,5 +45,16 @@ describe('Excelbestand schrijven', () => {
       ['fout', ''],
       ['2', 'x'],
     ])
+  })
+})
+
+describe('reservekopie', () => {
+  it('zet elke dataset op een eigen tabblad, ook bij dezelfde naam', () => {
+    const a = datasetFromRows('IJklijn', [['x'], ['1']], true)
+    const b = datasetFromRows('IJklijn', [['y'], ['2']], true)
+    const c = datasetFromRows('Monsters: week 1/2', [['z'], ['3']], true)
+    const sheets = readWorkbook(writeDatasetsWorkbook([a, b, c]), ',')
+    expect(sheets.map((s) => s.name)).toEqual(['IJklijn', 'IJklijn 2', 'Monsters  week 1 2'])
+    expect(sheets[1]!.rows).toEqual([['y'], ['2']])
   })
 })

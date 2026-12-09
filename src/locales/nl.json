@@ -6,7 +6,10 @@
     "saved": "Bewaard in deze browser",
     "saving": "Bezig met bewaren…",
     "error": "Niet bewaard: deze browser staat opslaan niet toe",
-    "siteLanguage": "Taal van de site"
+    "siteLanguage": "Taal van de site",
+    "backup": "Reservekopie",
+    "backupHint": "Alle datasets van dit project als één Excelbestand. Lees een tabblad later weer in met ‘Excelbestand openen’.",
+    "backupFile": "{name} - reservekopie"
   },
   "welcome": {
     "title": "Maak tabellen en grafieken van je eigen data",

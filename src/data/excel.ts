@@ -23,6 +23,22 @@ function cellText(v: unknown, decimal: ',' | '.') {
 
 /** Een Excelbestand met de dataset; getalkolommen als echte getallen. */
 export function writeWorkbook(ds: Dataset): ArrayBuffer {
+  return writeDatasetsWorkbook([ds])
+}
+
+/** Reservekopie: alle datasets in één Excelbestand, één tabblad per dataset. */
+export function writeDatasetsWorkbook(datasets: Dataset[]): ArrayBuffer {
+  const wb = utils.book_new()
+  for (const ds of datasets) {
+    const base = safeSheetName(ds.name)
+    let name = base
+    for (let i = 2; wb.SheetNames.some((n) => n.toLowerCase() === name.toLowerCase()); i++) name = `${base.slice(0, 31 - String(i).length - 1)} ${i}`
+    utils.book_append_sheet(wb, sheetFor(ds), name)
+  }
+  return write(wb, { type: 'array', bookType: 'xlsx' })
+}
+
+function sheetFor(ds: Dataset) {
   const body = ds.rows.map((r) =>
     r.map((cell, i) => {
       if (cell.trim() === '') return null
@@ -30,9 +46,7 @@ export function writeWorkbook(ds: Dataset): ArrayBuffer {
       return cell
     }),
   )
-  const wb = utils.book_new()
-  utils.book_append_sheet(wb, utils.aoa_to_sheet([ds.columns.map(headerLabel), ...body]), safeSheetName(ds.name))
-  return write(wb, { type: 'array', bookType: 'xlsx' })
+  return utils.aoa_to_sheet([ds.columns.map(headerLabel), ...body])
 }
 
 function safeSheetName(name: string) {

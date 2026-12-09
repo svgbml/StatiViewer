@@ -1,7 +1,18 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import ProjectMenu from './ProjectMenu.vue'
+import { download, fileName } from '../data/download'
 import { setSiteLanguage } from '../i18n'
 import { store } from '../store'
+
+const { t } = useI18n()
+
+async function backup() {
+  const project = store.current.value
+  if (!project) return
+  const { writeDatasetsWorkbook } = await import('../data/excel')
+  download(writeDatasetsWorkbook(project.datasets), fileName(t('header.backupFile', { name: project.name }), 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+}
 </script>
 
 <template>
@@ -15,6 +26,7 @@ import { store } from '../store'
       </span>
     </template>
     <div class="right">
+      <button v-if="store.current.value?.datasets.length" class="backup" :title="$t('header.backupHint')" @click="backup">{{ $t('header.backup') }}</button>
       <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">
         <button :aria-pressed="$i18n.locale === 'nl'" lang="nl" @click="setSiteLanguage('nl')">NL</button>
         <button :aria-pressed="$i18n.locale === 'en'" lang="en" @click="setSiteLanguage('en')">EN</button>
@@ -33,6 +45,8 @@ import { store } from '../store'
 .status.saving .dot { background: var(--border-strong); }
 .status.error { color: var(--danger); }
 .status.error .dot { background: var(--danger); }
+.backup { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
+.backup:hover { background: var(--subtle); }
 .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .seg { display: flex; gap: 2px; padding: 3px; background: #F3F4F6; border-radius: 9px; }
 .seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 13px; color: var(--text-2); }
