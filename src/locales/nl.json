@@ -190,7 +190,17 @@
     "originNote": "R² van een lijn door de oorsprong wordt berekend zoals in Excel en is niet te vergelijken met R² van een lijn met snijpunt.",
     "points": "{n} punten",
     "noFit": "Te weinig punten om een lijn te berekenen: nodig zijn minstens twee rijen met een x en een y, en niet alle x gelijk.",
-    "measured": "Gemeten y"
+    "measured": "Gemeten y",
+    "cv": "CV%",
+    "more": "Meer maten: geometrisch en gewogen gemiddelde",
+    "geomean": "Geometrisch gemiddelde",
+    "geoNote": "Het geometrisch gemiddelde past bij groeifactoren en verhoudingen; het bestaat alleen als alle waarden groter dan 0 zijn.",
+    "weighted": "Gewogen gemiddelde",
+    "values": "Waarden",
+    "weights": "Gewichten",
+    "weightedResult": "Gewogen gemiddelde: {v} (som van de gewichten {w}, {n} rijen)",
+    "weightedNone": "Kies twee verschillende kolommen; gewichten mogen niet negatief zijn en niet allemaal 0.",
+    "cvNote": "CV% = SD / gemiddelde × 100."
   },
   "output": {
     "label": "Uitvoer van {name}",
@@ -552,14 +562,59 @@
       "convert": "Eenheid omrekenen",
       "u": "Onzekerheid (foutenvoortplanting)",
       "backCalc": "Terugrekenen met de standaardreeks",
-      "elapsed": "Verstreken tijd"
+      "elapsed": "Verstreken tijd",
+      "expr": "Eigen formule (=A*2+B)",
+      "cv": "Variatiecoëfficiënt (CV%) van herhalingen",
+      "geomean": "Geometrisch gemiddelde van herhalingen",
+      "normalize": "Normaliseren",
+      "cumsum": "Cumulatieve som",
+      "diff": "Verschil met de vorige rij",
+      "derivative": "Afgeleide (helling per punt)",
+      "auc": "Oppervlakte onder de curve",
+      "interp": "Lege cellen interpoleren"
     },
     "calculated": "Berekend: {what}",
     "backCalc": "{of} teruggerekend naar {x} met de standaardreeks",
     "curveX": "Concentratie van de standaarden",
     "curveY": "Signaal van de standaarden",
     "needCurve": "Kies de concentratie en het signaal van de standaarden.",
-    "elapsed": "Verstreken tijd sinds de eerste rij van {of}"
+    "elapsed": "Verstreken tijd sinds de eerste rij van {of}",
+    "cv": "CV% van {of}",
+    "geomean": "Geometrisch gemiddelde van {of}",
+    "cumsum": "Cumulatieve som van {of}",
+    "diff": "{of} min de vorige rij",
+    "derivative": "Afgeleide van {of} naar {x}",
+    "auc": "Oppervlakte onder {of} tegen {x}, vanaf de eerste rij",
+    "interp": "{of}, lege cellen lineair geïnterpoleerd op {x}",
+    "normalizeModes": {
+      "minmax": "{of} geschaald van 0 tot 1",
+      "first": "{of} gedeeld door de eerste waarde",
+      "max": "{of} gedeeld door het maximum"
+    },
+    "normalizeOptions": {
+      "minmax": "Van 0 tot 1 (min–max)",
+      "first": "Ten opzichte van de eerste waarde",
+      "max": "Ten opzichte van het maximum"
+    },
+    "normalizeMode": "Manier van normaliseren",
+    "xColumn": "x-kolom (zoals tijd of concentratie)",
+    "needX": "Kies de x-kolom; die moet een andere kolom zijn.",
+    "preview": "Eerste uitkomsten: {values}",
+    "expr": {
+      "label": "Formule",
+      "hint": "Kolommen met hun letter (A, B) of naam tussen haken ([Massa]). Rekenen met + − * / ^ en haakjes. Functies: {fns}. Tussen argumenten een puntkomma: round(A; 2).",
+      "insert": "[{name}] in de formule zetten",
+      "needExpr": "Typ een formule, bijvoorbeeld =A*2+B.",
+      "notEmpty": "Een formule geldt voor de hele kolom, maar in deze kolom staan al waarden. Gebruik een lege kolom, of kies in het kolomvenster ‘Eigen formule’.",
+      "errors": {
+        "syntax": "De formule klopt niet bij ‘{what}’. Controleer haakjes en rekentekens.",
+        "unknownRef": "Kolom ‘{what}’ bestaat niet.",
+        "unknownFn": "Functie ‘{what}’ ken ik niet.",
+        "args": "{what}() heeft een ander aantal getallen nodig.",
+        "self": "Een kolom kan niet met zichzelf rekenen.",
+        "empty": "De formule is leeg."
+      }
+    }
   },
   "trend": {
     "type": "Trendlijn",

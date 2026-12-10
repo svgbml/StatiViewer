@@ -11,6 +11,7 @@ import OutliersCard from './OutliersCard.vue'
 import { defaultTrendType } from '../stats/series'
 import SeriesCard from './SeriesCard.vue'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
+import { geometricMean } from '../data/formula'
 
 const props = defineProps<{ dataset: Dataset }>()
 const { t, locale } = useI18n()
@@ -35,8 +36,29 @@ const summary = computed(() => {
     const d = describe(r.values)
     const dec = inputDecimals(r.indexes)
     const f = (v: number | null, extra = 1) => fixed(v, dec + extra, locale.value)
-    return { key: r.key, label: r.label, n: d.n, mean: f(d.mean), sd: f(d.sd), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0) }
+    const cv = d.sd !== null && d.mean ? (100 * d.sd) / Math.abs(d.mean) : null
+    const geo = geometricMean(r.values)
+    return { key: r.key, label: r.label, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo) }
   })
+})
+
+// Gewogen gemiddelde (v0.28.0): Σ wᵢxᵢ / Σ wᵢ over de rijen met allebei een getal.
+const weighted = ref({ of: '', by: '' })
+const numberColumns = computed(() => ds.value.columns.flatMap((c, i) => (c.kind === 'number' ? [{ i, label: headerLabel(c) }] : [])))
+const weightedResult = computed(() => {
+  const a = Number(weighted.value.of)
+  const b = Number(weighted.value.by)
+  if (weighted.value.of === '' || weighted.value.by === '' || a === b) return null
+  const pts = ds.value.rows.flatMap((r) => {
+    const x = parseNumber(r[a] ?? '')
+    const w = parseNumber(r[b] ?? '')
+    return x !== null && w !== null ? [{ x, w }] : []
+  })
+  const sw = pts.reduce((s, p) => s + p.w, 0)
+  if (!pts.length || pts.some((p) => p.w < 0) || sw === 0) return { error: true as const }
+  const v = pts.reduce((s, p) => s + p.w * p.x, 0) / sw
+  const dec = inputDecimals([a]) + 1
+  return { error: false as const, text: t('stats.weightedResult', { v: fixed(v, dec, locale.value), w: significant(sw, 6, locale.value), n: pts.length }) }
 })
 
 const options = computed(() => [
@@ -123,6 +145,7 @@ async function copyText(key: string, text: string) {
             <th>{{ $t('stats.n') }}</th>
             <th>{{ $t('stats.mean') }}</th>
             <th>{{ $t('stats.sd') }}</th>
+            <th :title="$t('stats.cvNote')">{{ $t('stats.cv') }}</th>
             <th>{{ $t('stats.median') }}</th>
             <th>{{ $t('stats.min') }}</th>
             <th>{{ $t('stats.max') }}</th>
@@ -134,6 +157,7 @@ async function copyText(key: string, text: string) {
             <td>{{ r.n }}</td>
             <td>{{ r.mean }}</td>
             <td>{{ r.sd }}</td>
+            <td>{{ r.cv }}</td>
             <td>{{ r.median }}</td>
             <td>{{ r.min }}</td>
             <td>{{ r.max }}</td>
@@ -142,7 +166,24 @@ async function copyText(key: string, text: string) {
       </table>
     </div>
     <p v-else class="hint">{{ $t('stats.noNumbers') }}</p>
-    <p class="hint">{{ $t('stats.sdNote') }}</p>
+    <p class="hint">{{ $t('stats.sdNote') }} {{ $t('stats.cvNote') }}</p>
+    <details v-if="summary.length" class="more">
+      <summary>{{ $t('stats.more') }}</summary>
+      <div class="scroll">
+        <table class="s">
+          <thead><tr><th /><th>{{ $t('stats.geomean') }}</th></tr></thead>
+          <tbody><tr v-for="r in summary" :key="r.key"><th>{{ r.label }}</th><td>{{ r.geo }}</td></tr></tbody>
+        </table>
+      </div>
+      <p class="hint">{{ $t('stats.geoNote') }}</p>
+      <h3>{{ $t('stats.weighted') }}</h3>
+      <div class="pick">
+        <label class="fl">{{ $t('stats.values') }}<select v-model="weighted.of" class="in"><option value="" disabled>—</option><option v-for="c in numberColumns" :key="c.i" :value="String(c.i)">{{ c.label }}</option></select></label>
+        <label class="fl">{{ $t('stats.weights') }}<select v-model="weighted.by" class="in"><option value="" disabled>—</option><option v-for="c in numberColumns" :key="c.i" :value="String(c.i)">{{ c.label }}</option></select></label>
+      </div>
+      <p v-if="weightedResult && !weightedResult.error" class="result" role="status">{{ weightedResult.text }}</p>
+      <p v-else-if="weightedResult" class="hint">{{ $t('stats.weightedNone') }}</p>
+    </details>
 
     <OutliersCard :dataset="dataset" />
 
@@ -262,4 +303,8 @@ h2:first-child { margin-top: 0; }
 .back { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid #F3F4F6; }
 .back .fl { width: 160px; }
 .result { margin: 0 0 8px; font-size: 14px; }
+.more { font-size: 13px; }
+.more > summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
+.more > * + * { margin-top: 8px; }
+.more h3 { margin-top: 14px; font-size: 13px; }
 </style>

@@ -3,14 +3,19 @@ import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { refLabel, seriesOptions } from '../charts/builder'
 import { type Dataset, parseNumber, removeEmptyGroups } from '../data/dataset'
-import { type Formula, type FormulaOp, blankRows, concentrationUnit, conversionFactor, controlRows } from '../data/formula'
+import { ExprError, FUNCTION_NAMES, columnLetter, displayExpr, parseExpr, refsOf, storeExpr } from '../data/expr'
+import { type Formula, type FormulaOp, blankRows, concentrationUnit, conversionFactor, controlRows, evaluate } from '../data/formula'
+import { significant } from '../format'
 import { suggestFormula } from '../data/suggest'
 import { isTimeColumn } from '../data/time'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
-const OPS: FormulaOp[] = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u', 'backCalc', 'elapsed']
+const OPS: FormulaOp[] = ['expr', 'mean', 'sd', 'cv', 'geomean', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'normalize', 'convert', 'u', 'cumsum', 'diff', 'derivative', 'auc', 'interp', 'backCalc', 'elapsed']
+const NORMALIZE = ['minmax', 'first', 'max'] as const
+const needsX = (op: FormulaOp) => op === 'derivative' || op === 'auc' || op === 'interp'
+const groupOnly = (op: FormulaOp) => op === 'mean' || op === 'sd' || op === 'cv' || op === 'geomean'
 const col = computed(() => props.dataset.columns[props.index]!)
 const suggestion = computed(() => (col.value.formula ? null : suggestFormula(props.dataset, props.index)))
 const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && o.value !== `c:${col.value.id}`))
@@ -18,6 +23,7 @@ const label = (ref?: string) => (ref ? refLabel(props.dataset, ref) || (props.da
 
 /** De berekening in woorden, zoals in de kolomkop en het venster. */
 function describe(f: Formula) {
+  if (f.op === 'expr') return `= ${displayExpr(f.expr, props.dataset)}`
   const of = label(f.of)
   switch (f.op) {
     case 'blank':
@@ -29,24 +35,58 @@ function describe(f: Formula) {
       return t('formula.convert', { of, from: f.from, to: f.to })
     case 'backCalc':
       return t('formula.backCalc', { of, x: label(f.x) })
+    case 'derivative':
+    case 'auc':
+    case 'interp':
+      return t(`formula.${f.op}`, { of, x: label(f.x) })
+    case 'normalize':
+      return t(`formula.normalizeModes.${f.mode}`, { of })
     default:
       return t(`formula.${f.op}`, { of })
   }
 }
 
 const editing = ref(false)
-const draft = reactive({ op: 'mean' as FormulaOp, of: '', factor: '', by: '', blank: '', from: '', to: '', molarMass: '', x: '', y: '' })
+const draft = reactive({ op: 'mean' as FormulaOp, of: '', factor: '', by: '', blank: '', from: '', to: '', molarMass: '', x: '', y: '', expr: '', mode: 'minmax' as (typeof NORMALIZE)[number] })
 /** Kolommen met kloktijden of datums, voor verstreken tijd. */
 const timeOptions = computed(() =>
   props.dataset.columns.flatMap((c, i) => (i !== props.index && c.kind === 'text' && isTimeColumn(props.dataset.rows.map((r) => r[i] ?? '')) ? [{ value: `c:${c.id}`, label: c.name, kind: 'text' as const }] : [])),
 )
-const sources = computed(() => (draft.op === 'elapsed' ? timeOptions.value : draft.op === 'mean' || draft.op === 'sd' ? options.value.filter((o) => o.value.startsWith('g:')) : options.value))
+const sources = computed(() => (draft.op === 'elapsed' ? timeOptions.value : groupOnly(draft.op) ? options.value.filter((o) => o.value.startsWith('g:')) : options.value))
+
+/** De vrije formule gelezen, of de fout in gewone taal. */
+const parsed = computed(() => {
+  if (draft.op !== 'expr' || !draft.expr.trim()) return null
+  try {
+    const node = parseExpr(draft.expr, props.dataset)
+    if (refsOf(node).has(`c:${col.value.id}`)) throw new ExprError('self')
+    return { node, error: '' }
+  } catch (e) {
+    if (!(e instanceof ExprError)) throw e
+    return { node: null, error: t(`formula.expr.errors.${e.code}`, { what: e.detail }) }
+  }
+})
+/** Kolomletters zoals in Excel, om in de formule te gebruiken. */
+const letters = computed(() => props.dataset.columns.map((c, i) => ({ letter: columnLetter(i), name: c.name, self: i === props.index })))
+/** De eerste uitkomsten, zodat je ziet of de formule doet wat je bedoelt. */
+const preview = computed(() => {
+  const f = built.value
+  if (!f) return []
+  const res = evaluate(props.dataset, { ...col.value, formula: f })
+  return res.v.slice(0, 4).map((v) => (v === null ? '–' : significant(v, 4, locale.value)))
+})
+function insertRef(name: string) {
+  draft.expr = `${draft.expr}[${name}]`
+}
 
 function startEdit() {
   const f = col.value.formula ?? suggestion.value
-  Object.assign(draft, { op: 'mean', of: '', factor: '', by: '', blank: '', from: '', to: col.value.unit, molarMass: '', x: '', y: '' })
-  if (f) {
+  Object.assign(draft, { op: 'mean', of: '', factor: '', by: '', blank: '', from: '', to: col.value.unit, molarMass: '', x: '', y: '', expr: '', mode: 'minmax' })
+  if (f?.op === 'expr') Object.assign(draft, { op: 'expr', expr: '=' + displayExpr(f.expr, props.dataset) })
+  else if (f) {
     Object.assign(draft, { op: f.op, of: f.of })
+    if ('x' in f && f.x && f.op !== 'backCalc') draft.x = f.x
+    if (f.op === 'normalize') draft.mode = f.mode
     if ('factor' in f && f.factor !== undefined) draft.factor = String(f.factor).replace('.', ',')
     if ('by' in f && f.by) draft.by = f.by
     if ('blank' in f && f.blank) draft.blank = f.blank
@@ -73,6 +113,7 @@ const needsMolarMass = computed(() => {
 
 const built = computed((): Formula | null => {
   const { op, of } = draft
+  if (op === 'expr') return parsed.value?.node ? { op, expr: storeExpr(parsed.value.node) } : null
   if (!of || !sources.value.some((o) => o.value === of)) return null
   if (op === 'times' || op === 'divide') {
     if (draft.by) return { op, of, by: draft.by }
@@ -84,6 +125,8 @@ const built = computed((): Formula | null => {
     return blankRows(props.dataset).length ? { op, of } : null
   }
   if (op === 'percent') return controlRows(props.dataset).length ? { op, of } : null
+  if (needsX(op)) return draft.x && draft.x !== of ? ({ op, of, x: draft.x } as Formula) : null
+  if (op === 'normalize') return { op, of, mode: draft.mode }
   if (op === 'backCalc') return draft.x && draft.y && draft.x !== draft.y ? { op, of, x: draft.x, y: draft.y } : null
   if (op === 'convert') {
     const m = parseNumber(draft.molarMass) ?? undefined
@@ -96,7 +139,9 @@ const built = computed((): Formula | null => {
 /** Waarom Toepassen nog niet kan, in gewone taal. */
 const problem = computed(() => {
   if (built.value) return ''
+  if (draft.op === 'expr') return parsed.value?.error || t('formula.expr.needExpr')
   if (!draft.of) return t('formula.needSource')
+  if (needsX(draft.op)) return t('formula.needX')
   if (draft.op === 'blank' && !draft.blank && !blankRows(props.dataset).length) return t('formula.noBlank')
   if (draft.op === 'percent' && !controlRows(props.dataset).length) return t('formula.noControl')
   if (draft.op === 'convert') return needsMolarMass.value ? t('formula.needMolarMass') : t('formula.badUnits')
@@ -113,7 +158,7 @@ function apply(f: Formula) {
     c.group = null
     removeEmptyGroups(props.dataset)
   }
-  if (!c.unit) c.unit = f.op === 'elapsed' ? 'h' : f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : f.op === 'backCalc' ? unitOf(f.x) : unitOf(f.of)
+  if (!c.unit && f.op !== 'expr') c.unit = f.op === 'cv' ? '%' : f.op === 'normalize' ? '' : f.op === 'elapsed' ? 'h' : f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : f.op === 'backCalc' ? unitOf(f.x) : unitOf(f.of)
   editing.value = false
 }
 function removeFormula() {
@@ -143,7 +188,14 @@ function removeFormula() {
       <select v-model="draft.op" class="in" :aria-label="$t('formula.op')">
         <option v-for="op in OPS" :key="op" :value="op">{{ $t(`formula.ops.${op}`) }}</option>
       </select>
-      <select class="in" :value="draft.of" :aria-label="$t('formula.source')" @change="setSource">
+      <template v-if="draft.op === 'expr'">
+        <input v-model="draft.expr" class="in mono" type="text" spellcheck="false" placeholder="=A*2+B" :aria-label="$t('formula.expr.label')" @keydown.enter.prevent="built && apply(built)" />
+        <p class="hint">{{ $t('formula.expr.hint', { fns: FUNCTION_NAMES.join(', ') }) }}</p>
+        <div class="letters">
+          <button v-for="l in letters" :key="l.letter" class="chip" :disabled="l.self" :title="$t('formula.expr.insert', { name: l.name })" @click="insertRef(l.name)"><b>{{ l.letter }}</b> {{ l.name }}</button>
+        </div>
+      </template>
+      <select v-else class="in" :value="draft.of" :aria-label="$t('formula.source')" @change="setSource">
         <option value="" disabled>{{ $t('formula.source') }}</option>
         <option v-for="o in sources" :key="o.value" :value="o.value">{{ o.label }}</option>
       </select>
@@ -163,6 +215,13 @@ function removeFormula() {
         <span>→</span>
         <input v-model="draft.to" class="in grow" type="text" :placeholder="$t('formula.to')" :aria-label="$t('formula.to')" />
       </div>
+      <select v-if="needsX(draft.op)" v-model="draft.x" class="in" :aria-label="$t('formula.xColumn')">
+        <option value="" disabled>{{ $t('formula.xColumn') }}</option>
+        <option v-for="o in options" :key="o.value" :value="o.value">{{ o.label }}</option>
+      </select>
+      <select v-if="draft.op === 'normalize'" v-model="draft.mode" class="in" :aria-label="$t('formula.normalizeMode')">
+        <option v-for="m in NORMALIZE" :key="m" :value="m">{{ $t(`formula.normalizeOptions.${m}`) }}</option>
+      </select>
       <template v-if="draft.op === 'backCalc'">
         <select v-model="draft.x" class="in" :aria-label="$t('formula.curveX')">
           <option value="" disabled>{{ $t('formula.curveX') }}</option>
@@ -176,7 +235,8 @@ function removeFormula() {
       <label v-if="draft.op === 'convert' && needsMolarMass" class="inline">
         {{ $t('formula.molarMass') }}<input v-model="draft.molarMass" class="in num" type="text" inputmode="decimal" /> g/mol
       </label>
-      <p v-if="problem" class="hint">{{ problem }}</p>
+      <p v-if="problem" class="hint" :class="{ err: draft.op === 'expr' && parsed?.error }">{{ problem }}</p>
+      <p v-else-if="preview.length" class="hint">{{ $t('formula.preview', { values: preview.join(' · ') }) }}</p>
       <div class="row">
         <button class="btn" @click="editing = false">{{ $t('dataset.cancel') }}</button>
         <button class="btn primary" :disabled="!built" @click="built && apply(built)">{{ $t('formula.apply') }}</button>
@@ -205,4 +265,10 @@ function removeFormula() {
 .link { border: 0; background: none; padding: 0; font-size: 13px; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
 .link.danger { color: var(--danger); }
 .hint { margin: 0; font-size: 12px; color: var(--muted); }
+.hint.err { color: var(--danger); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.letters { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip { height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: #FFFFFF; font-size: 12px; color: var(--text-2); }
+.chip b { color: var(--accent-dark); }
+.chip:disabled { opacity: .4; }
 </style>

@@ -296,6 +296,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: alle berekeningen getest zijn tegen NumPy of SciPy.
 
+**Klaar**: eigen formules zoals `=A*2+[Massa]`, in het kolomvenster of met `=` in een cel van een lege kolom, met een eigen parser (geen eval) en foutenvoortplanting. Nieuwe berekende kolommen: CV% en geometrisch gemiddelde van herhalingen, cumulatieve som, verschil met de vorige rij, afgeleide, oppervlakte onder de curve, interpoleren en normaliseren. CV% in de samenvatting; geometrisch en gewogen gemiddelde onder ‘Meer maten’. Getest tegen NumPy 2.5.3 en SciPy 1.18.1. Zie ADR 0020.
+
 ### v0.29.0: Betere statistiek
 - Betrouwbaarheidsinterval bij elke schatting (34) en effectgrootte bij elke toets (39)
 - Power en steekproefgrootte (40)

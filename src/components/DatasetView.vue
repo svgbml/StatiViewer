@@ -8,6 +8,7 @@ import { findSuspects } from '../stats/suspects'
 import { cellRequest } from '../ui'
 import { download, fileName } from '../data/download'
 import { recompute } from '../data/formula'
+import { ExprError, parseExpr, refsOf, storeExpr } from '../data/expr'
 import { nextInSeries } from '../data/quantity'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
@@ -89,6 +90,7 @@ function toggleExcluded() {
 /** Typen in een uitgesloten cel houdt hem uitgesloten. */
 function setCell(r: number, c: number, e: Event) {
   const value = (e.target as HTMLInputElement).value
+  if (formulaError.value && !value.startsWith('=')) formulaError.value = ''
   const row = ds.value.rows[r]!
   row[c] = isExcluded(row[c] ?? '') && value.trim() ? EXCLUDED + value : value
 }
@@ -430,7 +432,44 @@ async function acceptSuggestion(e: KeyboardEvent, r: number, c: number) {
 }
 
 async function onCellKey(e: KeyboardEvent, r: number, c: number) {
+  if (e.key === 'Enter' && (e.target as HTMLInputElement).value.trim().startsWith('=') && typedFormula(r, c, (e.target as HTMLInputElement).value)) {
+    e.preventDefault()
+    return
+  }
   if (!(await acceptSuggestion(e, r, c))) onKey(e, r, c)
+}
+
+// ---- Een formule typen zoals in Excel (v0.28.0, ADR 0020) ----
+const formulaError = ref('')
+/**
+ * `=A*2+B` in een cel maakt van de hele kolom een berekende kolom: dezelfde formule voor elke rij, zoals
+ * doortrekken in Excel. Staan er al andere getallen in de kolom, dan blijft het tekst met een melding.
+ */
+function typedFormula(r: number, c: number, text: string) {
+  const col = ds.value.columns[c]!
+  formulaError.value = ''
+  if (col.formula) return false
+  const others = ds.value.rows.some((row, i) => i !== r && cellText(row[c] ?? '').trim())
+  if (others) {
+    formulaError.value = t('formula.expr.notEmpty')
+    return true
+  }
+  try {
+    const node = parseExpr(text, ds.value)
+    if (refsOf(node).has(`c:${col.id}`)) throw new ExprError('self')
+    ds.value.rows[r]![c] = ''
+    col.formula = { op: 'expr', expr: storeExpr(node) }
+    col.kind = 'number'
+    recompute(ds.value, locale.value)
+    focusCell(Math.min(r + 1, ds.value.rows.length - 1), c)
+  } catch (err) {
+    if (!(err instanceof ExprError)) throw err
+    formulaError.value = exprMessage(err)
+  }
+  return true
+}
+function exprMessage(err: ExprError) {
+  return t(`formula.expr.errors.${err.code}`, { what: err.detail })
 }
 
 function removeRow(r: number) {
@@ -575,6 +614,7 @@ function exportCsv() {
       <span v-if="find.done !== null" class="count" role="status">{{ $t('grid.replaced', { n: find.done }, find.done) }}</span>
       <button class="btn quiet" :aria-label="$t('grid.close')" @click="find = null">✕</button>
     </div>
+    <p v-if="formulaError" class="fxerr" role="alert">{{ formulaError }} <button class="fxx" :aria-label="$t('grid.close')" @click="formulaError = ''">✕</button></p>
     <div v-if="focused || block" class="cellbar" role="toolbar" :aria-label="$t('grid.cellTools')">
       <span class="where">{{ block ? $t('grid.blockSize', { rows: block.r1 - block.r0 + 1, columns: block.c1 - block.c0 + 1 }) : focused ? $t('dataset.cell', { row: focused.r + 1, column: dataset.columns[focused.c]?.name ?? '' }) : '' }}</span>
       <button class="btn" :disabled="!focused || focused.r >= dataset.rows.length" :title="'Shift+F2'" @click="focused && openNote(focused.r, focused.c)">{{ $t('grid.note') }}</button>
@@ -835,6 +875,8 @@ tfoot td { padding: 0 10px !important; text-align: right !important; white-space
 .toggle[aria-pressed="true"] .sw { background: var(--accent); }
 .toggle[aria-pressed="true"] .sw span { transform: translateX(10px); }
 .findbar, .cellbar, .notebar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; }
+.fxerr { margin: 0; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #FEF2F2; color: #991B1B; font-size: 13px; }
+.fxx { border: 0; background: none; color: inherit; margin-left: auto; }
 .cellbar { background: var(--subtle); border-color: transparent; padding: 4px 8px; }
 .cellbar .where { color: var(--text-2); margin-right: 4px; font-variant-numeric: tabular-nums; }
 .fin { height: 32px; min-width: 160px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; }

@@ -3,6 +3,7 @@ import { backCalculate, calibrate } from '../stats/calibration'
 import { describe, resolveRef, rowValues } from '../stats/stats'
 import { type Column, type Dataset, parseNumber } from './dataset'
 import { isIndependent, quantityOf } from './quantity'
+import { ExprError, evalNode, parseExpr, refsOf } from './expr'
 import { elapsed, timeUnit } from './time'
 
 /**
@@ -21,6 +22,16 @@ export type Formula =
   | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null }
   /** Verstreken tijd sinds de eerste rij, uit een kolom met kloktijden of datums; de eenheid is die van de kolom zelf (ADR 0017). */
   | { op: 'elapsed'; of: string }
+  /** Vrije formule (ADR 0020), met verwijzingen als `{c:id}` en `{g:id}`. */
+  | { op: 'expr'; expr: string }
+  /** Per rij over de herhalingen: variatiecoëfficiënt (SD / gemiddelde · 100) of geometrisch gemiddelde. */
+  | { op: 'cv' | 'geomean'; of: string }
+  /** Cumulatieve som en verschil met de vorige rij. */
+  | { op: 'cumsum' | 'diff'; of: string }
+  /** Afgeleide dy/dx, oppervlakte onder de curve (cumulatief, trapeziumregel) en lineair interpoleren van lege cellen. */
+  | { op: 'derivative' | 'auc' | 'interp'; of: string; x: string }
+  /** Normaliseren: min–max naar 0–1, ten opzichte van de eerste waarde, of van het maximum. */
+  | { op: 'normalize'; of: string; mode: 'minmax' | 'first' | 'max' }
 
 export type FormulaOp = Formula['op']
 
@@ -134,6 +145,22 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
     const unit = timeUnit(col.unit)
     return { v: elapsed(ds.rows.map((r) => r[i] ?? ''), unit), u: ds.rows.map(() => null), decimals: { s: 0, min: 1, h: 2, d: 3 }[unit] }
   }
+  if (f.op === 'expr') return evaluateExpr(ds, f.expr, seen)
+  if (f.op === 'cv' || f.op === 'geomean') {
+    const r = resolveRef(ds, f.of)
+    if (!r) return none
+    const rows = ds.rows.map((row) => ('group' in r ? rowValues(ds, row, r.group) : [parseNumber(row[r.column] ?? '')].filter((v): v is number => v !== null)))
+    if (f.op === 'cv')
+      return {
+        v: rows.map((vals) => {
+          const d = describe(vals)
+          return d.sd === null || !d.mean ? null : (100 * d.sd) / Math.abs(d.mean)
+        }),
+        u: ds.rows.map(() => null),
+        decimals: 1,
+      }
+    return { v: rows.map((vals) => geometricMean(vals)), u: ds.rows.map(() => null), decimals: decimalsIn(ds, f.of) + 1 }
+  }
   const x = refResult(ds, f.of, seen)
   const map = (fn: (v: number, u: number | null, i: number) => [number | null, number | null]) => {
     const v: (number | null)[] = []
@@ -210,6 +237,91 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
         decimals: Math.max(decimalsIn(ds, f.x), 2),
       }
     }
+    case 'cumsum': {
+      // Onzekerheid van een som: √(Σ u²) over de rijen tot en met deze.
+      let sum = 0
+      let uu = 0
+      let anyU = false
+      const v: (number | null)[] = []
+      const u: (number | null)[] = []
+      x.v.forEach((xv, i) => {
+        if (xv === null || xv === undefined) {
+          v.push(null)
+          u.push(null)
+          return
+        }
+        sum += xv
+        const xu = x.u[i]
+        if (xu !== null && xu !== undefined) {
+          uu += xu ** 2
+          anyU = true
+        }
+        v.push(sum)
+        u.push(anyU ? Math.sqrt(uu) : null)
+      })
+      return { v, u, decimals: x.decimals }
+    }
+    case 'diff': {
+      // Verschil met de vorige rij met een waarde; lege cellen ertussen worden overgeslagen.
+      let prev: { v: number; u: number | null } | null = null
+      const v: (number | null)[] = []
+      const u: (number | null)[] = []
+      x.v.forEach((xv, i) => {
+        if (xv === null || xv === undefined) {
+          v.push(null)
+          u.push(null)
+          return
+        }
+        const xu = x.u[i] ?? null
+        v.push(prev ? xv - prev.v : null)
+        u.push(prev && (xu !== null || prev.u !== null) ? Math.hypot(xu ?? 0, prev.u ?? 0) : null)
+        prev = { v: xv, u: xu }
+      })
+      return { v, u, decimals: x.decimals }
+    }
+    case 'derivative':
+    case 'auc':
+    case 'interp': {
+      const xs = refResult(ds, f.x, seen)
+      const pts = x.v.flatMap((y, i) => (y !== null && y !== undefined && xs.v[i] !== null && xs.v[i] !== undefined ? [{ i, x: xs.v[i]!, y }] : []))
+      const v: (number | null)[] = ds.rows.map(() => null)
+      if (f.op === 'interp') {
+        const known = [...pts].sort((a, b) => a.x - b.x)
+        ds.rows.forEach((_, i) => {
+          if (x.v[i] !== null && x.v[i] !== undefined) v[i] = x.v[i]!
+          else if (xs.v[i] !== null && xs.v[i] !== undefined) v[i] = interpolate(known, xs.v[i]!)
+        })
+        return { v, u: ds.rows.map(() => null), decimals: x.decimals }
+      }
+      if (pts.length < 2) return none
+      if (f.op === 'derivative') {
+        // Zoals numpy.gradient met x-waarden: tweede orde in het midden, eerste orde aan de randen.
+        const d = gradient(pts.map((p) => p.x), pts.map((p) => p.y))
+        pts.forEach((p, k) => (v[p.i] = d[k]!))
+        const span = Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x))
+        return { v, u: ds.rows.map(() => null), decimals: Math.max(0, x.decimals + Math.ceil(Math.log10(Math.max(span, 1e-12) / pts.length))) + 1 }
+      }
+      // Oppervlakte onder de curve van de eerste rij tot en met deze rij (trapeziumregel), in rijvolgorde.
+      let area = 0
+      pts.forEach((p, k) => {
+        if (k > 0) area += ((p.x - pts[k - 1]!.x) * (p.y + pts[k - 1]!.y)) / 2
+        v[p.i] = area
+      })
+      return { v, u: ds.rows.map(() => null), decimals: Math.max(x.decimals, xs.decimals) + 1 }
+    }
+    case 'normalize': {
+      const vals = x.v.filter((v): v is number => v !== null && v !== undefined)
+      if (!vals.length) return none
+      const min = Math.min(...vals)
+      const max = Math.max(...vals)
+      const ref = f.mode === 'first' ? vals[0]! : max
+      if (f.mode === 'minmax') {
+        if (max === min) return none
+        return { ...map((v, u) => [(v - min) / (max - min), u === null ? null : u / (max - min)]), decimals: 3 }
+      }
+      if (ref === 0) return none
+      return { ...map((v, u) => [v / ref, u === null ? null : Math.abs(u / ref)]), decimals: 3 }
+    }
     case 'convert': {
       const k = conversionFactor(f.from, f.to, f.molarMass)
       if (k === null) return none
@@ -217,6 +329,84 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
       return { ...map((v, u) => [v * k, u === null ? null : u * k]), decimals: Math.max(0, x.decimals + shift) }
     }
   }
+}
+
+export function geometricMean(vals: number[]) {
+  if (!vals.length || vals.some((v) => !(v > 0))) return null
+  return Math.exp(vals.reduce((a, v) => a + Math.log(v), 0) / vals.length)
+}
+
+/** Lineair interpoleren tussen de omliggende punten (gesorteerd op x); buiten het bereik null, zoals niet extrapoleren. */
+export function interpolate(pts: { x: number; y: number }[], at: number) {
+  if (!pts.length || at < pts[0]!.x || at > pts[pts.length - 1]!.x) return null
+  for (let k = 0; k < pts.length; k++) {
+    const p = pts[k]!
+    if (p.x === at) return p.y
+    const q = pts[k + 1]
+    if (q && at > p.x && at < q.x) return p.y + ((q.y - p.y) * (at - p.x)) / (q.x - p.x)
+  }
+  return null
+}
+
+/** Numerieke afgeleide zoals numpy.gradient(y, x) met ongelijke stappen. */
+export function gradient(x: number[], y: number[]) {
+  const n = x.length
+  const d: number[] = []
+  for (let i = 0; i < n; i++) {
+    if (i === 0) d.push((y[1]! - y[0]!) / (x[1]! - x[0]!))
+    else if (i === n - 1) d.push((y[n - 1]! - y[n - 2]!) / (x[n - 1]! - x[n - 2]!))
+    else {
+      const h1 = x[i]! - x[i - 1]!
+      const h2 = x[i + 1]! - x[i]!
+      d.push((-h2 / (h1 * (h1 + h2))) * y[i - 1]! + ((h2 - h1) / (h1 * h2)) * y[i]! + (h1 / (h2 * (h1 + h2))) * y[i + 1]!)
+    }
+  }
+  return d.map((v) => (Number.isFinite(v) ? v : NaN))
+}
+
+/**
+ * Een vrije formule per rij. De onzekerheid volgt uit de onzekerheden van de verwijzingen met de
+ * eerste-orde-regel u² = Σ (∂f/∂xᵢ · uᵢ)², met de afgeleiden numeriek bepaald.
+ */
+function evaluateExpr(ds: Dataset, expr: string, seen: Set<string>): Result {
+  const none: Result = { v: ds.rows.map(() => null), u: ds.rows.map(() => null), decimals: 0 }
+  let node
+  try {
+    node = parseExpr(expr, ds)
+  } catch (e) {
+    if (e instanceof ExprError) return none
+    throw e
+  }
+  const refs = [...refsOf(node)]
+  const res = new Map(refs.map((r) => [r, refResult(ds, r, seen)]))
+  const v: (number | null)[] = []
+  const u: (number | null)[] = []
+  ds.rows.forEach((_, i) => {
+    const vals = new Map(refs.map((r) => [r, res.get(r)!.v[i] ?? null]))
+    const val = evalNode(node, (r) => vals.get(r) ?? null)
+    v.push(val)
+    if (val === null) return u.push(null)
+    let sum = 0
+    let any = false
+    for (const r of refs) {
+      const ur = res.get(r)!.u[i]
+      const xr = vals.get(r)
+      if (ur === null || ur === undefined || xr === null || xr === undefined || ur === 0) continue
+      const h = Math.max(Math.abs(xr) * 1e-6, 1e-9)
+      const up = evalNode(node, (q) => (q === r ? xr + h : (vals.get(q) ?? null)))
+      const dn = evalNode(node, (q) => (q === r ? xr - h : (vals.get(q) ?? null)))
+      if (up === null || dn === null) continue
+      sum += (((up - dn) / (2 * h)) * ur) ** 2
+      any = true
+    }
+    u.push(any ? Math.sqrt(sum) : null)
+  })
+  // Zonder onzekerheid: de decimalen van de invoer, maar minstens 2 significante cijfers bij de mediaan.
+  const inDec = Math.max(0, ...refs.map((r) => res.get(r)!.decimals))
+  const abs = v.filter((x): x is number => x !== null && x !== 0).map(Math.abs).sort((a, b) => a - b)
+  const med = abs.length ? abs[Math.floor((abs.length - 1) / 2)]! : 1
+  const sig = Math.max(0, 1 - Math.floor(Math.log10(med)))
+  return { v, u, decimals: Math.min(Math.max(inDec, sig), 8) }
 }
 
 /** Decimalen bij een onzekerheid: één significant cijfer, twee als dat cijfer een 1 of 2 is. */

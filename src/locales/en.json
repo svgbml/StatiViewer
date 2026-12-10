@@ -190,7 +190,17 @@
     "originNote": "R² of a line through the origin is calculated as in Excel and cannot be compared with R² of a line with an intercept.",
     "points": "{n} points",
     "noFit": "Too few points to fit a line: at least two rows with an x and a y are needed, and not all x can be equal.",
-    "measured": "Measured y"
+    "measured": "Measured y",
+    "cv": "CV%",
+    "more": "More: geometric and weighted mean",
+    "geomean": "Geometric mean",
+    "geoNote": "The geometric mean suits growth factors and ratios; it only exists if all values are above 0.",
+    "weighted": "Weighted mean",
+    "values": "Values",
+    "weights": "Weights",
+    "weightedResult": "Weighted mean: {v} (sum of weights {w}, {n} rows)",
+    "weightedNone": "Choose two different columns; weights may not be negative or all 0.",
+    "cvNote": "CV% = SD / mean × 100."
   },
   "output": {
     "label": "Output of {name}",
@@ -552,14 +562,59 @@
       "convert": "Convert unit",
       "u": "Uncertainty (error propagation)",
       "backCalc": "Back-calculate with the standard curve",
-      "elapsed": "Elapsed time"
+      "elapsed": "Elapsed time",
+      "expr": "Own formula (=A*2+B)",
+      "cv": "Coefficient of variation (CV%) of replicates",
+      "geomean": "Geometric mean of replicates",
+      "normalize": "Normalise",
+      "cumsum": "Cumulative sum",
+      "diff": "Difference from previous row",
+      "derivative": "Derivative (slope per point)",
+      "auc": "Area under the curve",
+      "interp": "Interpolate empty cells"
     },
     "calculated": "Calculated: {what}",
     "backCalc": "{of} back-calculated to {x} with the standard curve",
     "curveX": "Concentration of the standards",
     "curveY": "Signal of the standards",
     "needCurve": "Choose the concentration and signal of the standards.",
-    "elapsed": "Time elapsed since the first row of {of}"
+    "elapsed": "Time elapsed since the first row of {of}",
+    "cv": "CV% of {of}",
+    "geomean": "Geometric mean of {of}",
+    "cumsum": "Cumulative sum of {of}",
+    "diff": "{of} minus the previous row",
+    "derivative": "Derivative of {of} with respect to {x}",
+    "auc": "Area under {of} against {x}, from the first row",
+    "interp": "{of}, empty cells linearly interpolated on {x}",
+    "normalizeModes": {
+      "minmax": "{of} scaled from 0 to 1",
+      "first": "{of} divided by the first value",
+      "max": "{of} divided by the maximum"
+    },
+    "normalizeOptions": {
+      "minmax": "From 0 to 1 (min–max)",
+      "first": "Relative to the first value",
+      "max": "Relative to the maximum"
+    },
+    "normalizeMode": "How to normalise",
+    "xColumn": "x column (such as time or concentration)",
+    "needX": "Choose the x column; it must be another column.",
+    "preview": "First results: {values}",
+    "expr": {
+      "label": "Formula",
+      "hint": "Columns by their letter (A, B) or name in brackets ([Mass]). Calculate with + − * / ^ and brackets. Functions: {fns}. Separate arguments with a semicolon: round(A; 2).",
+      "insert": "Put [{name}] in the formula",
+      "needExpr": "Type a formula, for example =A*2+B.",
+      "notEmpty": "A formula applies to the whole column, but this column already has values. Use an empty column, or choose ‘Own formula’ in the column window.",
+      "errors": {
+        "syntax": "The formula is wrong at ‘{what}’. Check brackets and operators.",
+        "unknownRef": "Column ‘{what}’ does not exist.",
+        "unknownFn": "Unknown function ‘{what}’.",
+        "args": "{what}() needs a different number of values.",
+        "self": "A column cannot use itself.",
+        "empty": "The formula is empty."
+      }
+    }
   },
   "trend": {
     "type": "Trendline",

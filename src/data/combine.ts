@@ -12,7 +12,13 @@ export function duplicateDataset(ds: Dataset, name: string): Dataset {
   const ids = new Map<string, string>()
   for (const c of ds.columns) ids.set(c.id, newId())
   for (const g of ds.groups) ids.set(g.id, newId())
-  const remap = (ref: unknown) => (typeof ref === 'string' && /^[cg]:/.test(ref) ? `${ref.slice(0, 2)}${ids.get(ref.slice(2)) ?? ref.slice(2)}` : ref)
+  const remap = (ref: unknown) =>
+    typeof ref !== 'string'
+      ? ref
+      : /^[cg]:/.test(ref)
+        ? `${ref.slice(0, 2)}${ids.get(ref.slice(2)) ?? ref.slice(2)}`
+        : // Een vrije formule (ADR 0020) bevat verwijzingen als {c:id}.
+          ref.replace(/\{([cg]):([^}]+)\}/g, (_, k: string, id: string) => `{${k}:${ids.get(id) ?? id}}`)
   const copy = JSON.parse(JSON.stringify(ds)) as Dataset
   copy.id = newId()
   copy.name = name
