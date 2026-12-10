@@ -48,7 +48,7 @@ export function methodsParagraphs(project: Project, lang: Lang, version: string,
   // Toetsen, elke soort één keer.
   const kinds: string[] = []
   for (const t of tests) {
-    const key = t.kind === 'ttest' ? (t.welch ? 'ttestWelch' : 'ttestStudent') : t.kind === 'anova' && t.posthoc !== false && t.series.length >= 3 ? 'anovaTukey' : t.kind
+    const key = t.kind === 'ttest' ? (t.welch ? 'ttestWelch' : 'ttestStudent') : t.kind === 'anova' && t.posthoc !== false && t.series.length >= 3 ? 'anovaTukey' : t.kind === 'chisq' && t.expected?.trim() ? (t.expected.trim().toLowerCase() === 'hw' ? 'hardyWeinberg' : 'chisqRatio') : t.kind
     const text = w.tests[key as keyof MW['tests']]
     if (text && !kinds.includes(text)) kinds.push(text)
   }

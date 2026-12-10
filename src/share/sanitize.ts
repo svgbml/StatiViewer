@@ -165,7 +165,7 @@ export function checkTest(v: Obj, ds: Dataset): TestOut {
   const kind = oneOf(TEST_KINDS)(v.kind) ?? 'ttest'
   const t = newTest(ds, kind, str(200)(v.name) ?? 'Toets')
   t.id = v.id as string
-  return onto(t, v, { ...out, series: ids(), welch: bool, posthoc: bool, factors: ids(10), caption: str() })
+  return onto(t, v, { ...out, series: ids(), welch: bool, posthoc: bool, factors: ids(10), expected: str(50), caption: str() })
 }
 
 export function checkFigure(v: Obj): Figure {

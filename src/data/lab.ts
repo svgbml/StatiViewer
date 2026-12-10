@@ -30,6 +30,7 @@ export function parseLabText(text: string): string[][] {
  */
 export function findDataBlock(rows: string[][]): { rows: string[][]; skipped: string[][] } {
   const numeric = (r: string[]) => r.filter((c) => parseNumber(c) !== null).length >= 2
+  const onlyNumbers = (r: string[]) => r.some((c) => parseNumber(c) !== null) && r.every((c) => !c.trim() || parseNumber(c) !== null)
   let best = { from: 0, to: -1 }
   for (let i = 0; i < rows.length; ) {
     if (!numeric(rows[i]!)) {
@@ -37,7 +38,9 @@ export function findDataBlock(rows: string[][]): { rows: string[][]; skipped: st
       continue
     }
     let j = i
-    while (j + 1 < rows.length && numeric(rows[j + 1]!)) j++
+    // Een blok loopt door over rijen met alleen getallen en lege cellen, ook als er maar één getal in staat:
+    // twee groepen van ongelijke grootte (v0.46.0).
+    while (j + 1 < rows.length && (numeric(rows[j + 1]!) || onlyNumbers(rows[j + 1]!))) j++
     if (j - i > best.to - best.from) best = { from: i, to: j }
     i = j + 1
   }

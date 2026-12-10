@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { evaluate } from './formula'
+import { parseTable } from './dataset'
 import { type Layout, findDataBlock, findPlates, heat, ocrToRows, parseLabText, plateToDataset, plateWorksheetHtml, seriesFor, sheetsCsvUrl, wellName } from './lab'
 
 // Zoals een export van een BioTek-platereader (Gen5): apparaatinformatie, dan de plaat met de golflengte erachter.
@@ -97,5 +98,17 @@ describe('werkblad voor een plaatindeling (v0.41.0)', () => {
     expect(html).not.toContain('<img')
     expect(html).toContain('<b>Standaard 0,5 µg/mL</b>: A1, A2')
     expect(html.match(/<td class="w/g)).toHaveLength(96)
+  })
+})
+
+describe('ongelijke groepen', () => {
+  const rows = (...r: string[][]) => r.map((c) => c.join(String.fromCharCode(9))).join(String.fromCharCode(10))
+  it('houdt een rij met één getal aan het eind van het blok', () => {
+    const r = parseTable(rows(['Licht', 'Donker'], ['12,1', '11,2'], ['14,3', '12,0'], ['', '12,2'], ['12,4', '']), 'paste')
+    const b = findDataBlock(r)
+    expect(b.rows).toHaveLength(5)
+    expect(b.skipped).toEqual([])
+    // Apparaatinformatie met tekst blijft eruit.
+    expect(findDataBlock(parseTable(rows(['1', '2'], ['3', '4'], ['Temperatuur', '25']), 'paste')).skipped).toEqual([['Temperatuur', '25']])
   })
 })

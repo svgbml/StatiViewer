@@ -9,6 +9,8 @@ import { store } from '../store'
 import { newTable } from '../tables/table'
 import { enzymeActivity, purification } from '../stats/enzyme'
 import { recovery, validation } from '../stats/analytical'
+import { classResults, uncertaintyBudget } from '../stats/moretests'
+import { ExprError, evalNode, parseExpr, refsOf } from '../data/expr'
 
 /** De rekenhulpen van v0.42.0 (ADR 0034); het venster zelf staat in CalcDialog. */
 defineProps<{ tool: BenchTool }>()
@@ -131,6 +133,51 @@ function valToProject() {
   p.currentFigureId = null
   emit('close')
 }
+
+// Onzekerheidsbudget (v0.46.0): een formule met namen, per naam een waarde en een standaardonzekerheid.
+const bud = reactive({ expr: 'm / (M * V)', vals: {} as Record<string, { x: string; u: string }> })
+const budParsed = computed(() => {
+  try {
+    const node = parseExpr(bud.expr, { columns: [], groups: [] } as unknown as Dataset, true)
+    return { node, names: [...refsOf(node)].map((r) => r.slice(2)), error: false }
+  } catch (e) {
+    if (e instanceof ExprError) return { node: null, names: [] as string[], error: true }
+    throw e
+  }
+})
+const budVal = (name: string) => (bud.vals[name] ??= { x: '', u: '' })
+const budOut = computed(() => {
+  const { node, names } = budParsed.value
+  if (!node || !names.length) return null
+  const inputs = names.map((name) => ({ name, x: num(budVal(name).x), u: num(budVal(name).u) ?? 0 }))
+  if (inputs.some((i) => i.x === null)) return null
+  return uncertaintyBudget((v) => evalNode(node, (ref) => v[ref.slice(2)] ?? null), inputs as { name: string; x: number; u: number }[])
+})
+
+// Resultaten van de klas (v0.46.0): per regel een groep met een of meer metingen, de naam mag ervoor.
+const cls = reactive({ text: '' })
+/** Met een tab of puntkomma is het eerste veld de naam (‘Groep 1’); anders de woorden vóór het eerste getal. */
+const clsGroups = computed(() =>
+  cls.text.split(/\r?\n/).flatMap((line, i) => {
+    const fields = line.trim().split(/\t|;/)
+    let name = ''
+    let rest = line.trim()
+    if (fields.length > 1 && parseNumber(fields[0]!.trim()) === null) {
+      name = fields[0]!.trim()
+      rest = fields.slice(1).join(' ')
+    } else {
+      const words = rest.split(/\s+/)
+      const k = words.findIndex((w) => parseNumber(w) !== null)
+      if (k > 0) {
+        name = words.slice(0, k).join(' ')
+        rest = words.slice(k).join(' ')
+      }
+    }
+    const values = rest.split(/[\s;]+/).map((p) => parseNumber(p)).filter((v): v is number => v !== null)
+    return values.length ? [{ name: name || t('calc.class.group', { n: i + 1 }), values }] : []
+  }),
+)
+const clsOut = computed(() => classResults(clsGroups.value.map((g) => g.values)))
 
 // Telkamer
 const cells = reactive({ chamber: 'neubauer' as Chamber, square: 'large' as Square, counts: '', dead: '', dilution: '2', needed: '' })
@@ -365,6 +412,53 @@ const convOut = computed(() => {
     <p class="hint">{{ $t('calc.recovery.explain') }}</p>
   </section>
 
+  <section v-else-if="tool === 'budget'" class="pane">
+    <p class="hint">{{ $t('calc.budget.hint') }}</p>
+    <label class="fl">{{ $t('calc.budget.formula') }}<input v-model="bud.expr" class="in mono" spellcheck="false" /></label>
+    <p v-if="budParsed.error" class="warn">{{ $t('calc.budget.bad') }}</p>
+    <div v-for="name in budParsed.names" :key="name" class="grid4">
+      <label class="fl">{{ name }}<input v-model="budVal(name).x" class="in" inputmode="decimal" /></label>
+      <label class="fl">u({{ name }})<input v-model="budVal(name).u" class="in" inputmode="decimal" /></label>
+    </div>
+    <div v-if="budOut" class="out" role="status">
+      <p><b>{{ $t('calc.budget.result', { y: show(budOut.y), u: show(budOut.u, 2), rel: budOut.y ? show((100 * budOut.u) / Math.abs(budOut.y), 2) : '–' }) }}</b></p>
+      <table class="t">
+        <thead><tr><th>{{ $t('calc.budget.source') }}</th><th class="n">u</th><th class="n">{{ $t('calc.budget.relU') }}</th><th class="n">|∂f/∂x · u|</th><th class="n">{{ $t('calc.budget.share') }}</th><th /></tr></thead>
+        <tbody>
+          <tr v-for="r in budOut.rows" :key="r.name">
+            <th>{{ r.name }}</th>
+            <td class="n">{{ show(r.u, 2) }}</td>
+            <td class="n">{{ r.x ? `${show((100 * r.u) / Math.abs(r.x), 2)} %` : '–' }}</td>
+            <td class="n">{{ show(r.contribution, 2) }}</td>
+            <td class="n">{{ fixed(100 * r.share, 1) }} %</td>
+            <td><span class="bar" :style="{ width: `${Math.round(80 * r.share)}px` }" /></td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-if="budOut.rows[0] && budOut.rows[0].share > 0">{{ $t('calc.budget.largest', { name: budOut.rows[0].name, s: fixed(100 * budOut.rows[0].share, 0) }) }}</p>
+    </div>
+    <p class="hint">{{ $t('calc.budget.explain') }}</p>
+  </section>
+
+  <section v-else-if="tool === 'class'" class="pane">
+    <p class="hint">{{ $t('calc.class.hint') }}</p>
+    <label class="fl">{{ $t('calc.class.input') }}<textarea v-model="cls.text" class="in area" rows="6" :placeholder="'Groep 1\t10,1 10,3 10,2\nGroep 2\t10,6 10,8\nGroep 3\t9,9 10,0 10,1'" /></label>
+    <div v-if="clsOut" class="out" role="status">
+      <p><b>{{ $t('calc.class.result', { m: show(clsOut.grand), lo: show(clsOut.ci[0]), hi: show(clsOut.ci[1]), k: clsOut.k }) }}</b></p>
+      <p>{{ $t('calc.class.between', { s: show(clsOut.sdMeans, 3) }) }}</p>
+      <table class="t">
+        <thead><tr><th>{{ $t('calc.class.groupCol') }}</th><th class="n">n</th><th class="n">{{ $t('calc.class.mean') }}</th></tr></thead>
+        <tbody><tr v-for="(g, i) in clsGroups" :key="i"><th>{{ g.name }}</th><td class="n">{{ g.values.length }}</td><td class="n">{{ show(clsOut.means[i]) }}</td></tr></tbody>
+      </table>
+      <template v-if="clsOut.anova">
+        <p>{{ $t('calc.class.iso', { sr: show(clsOut.anova.sr, 3), sL: show(clsOut.anova.sL, 3), sR: show(clsOut.anova.sR, 3) }) }}</p>
+        <p :class="{ warn: clsOut.anova.p < 0.05 }">{{ $t(clsOut.anova.p < 0.05 ? 'calc.class.differ' : 'calc.class.same', { F: show(clsOut.anova.F, 3), df1: clsOut.anova.df1, df2: clsOut.anova.df2, p: show(clsOut.anova.p, 2) }) }}</p>
+      </template>
+      <p v-else class="hint">{{ $t('calc.class.single') }}</p>
+    </div>
+    <p class="hint">{{ $t('calc.class.explain') }}</p>
+  </section>
+
   <section v-else-if="tool === 'validation'" class="pane">
     <p class="hint">{{ $t('calc.validation.hint') }}</p>
     <label class="fl">{{ $t('calc.validation.standards') }}<textarea v-model="val.standards" class="in area" rows="5" :placeholder="'0\t0,004\n2\t0,209\n4\t0,398'" /></label>
@@ -422,4 +516,5 @@ const convOut = computed(() => {
 .area { height: auto; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
 .t th { font-weight: 500; }
 .chip:disabled { opacity: .4; }
+.bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--accent); vertical-align: middle; }
 </style>

@@ -2,7 +2,8 @@ import type { Dataset } from '../data/dataset'
 import { decimalsOf, significant } from '../format'
 import { jStat } from '../stats/dist'
 import { kruskal, mannWhitney, pearson, rank, spearman, wilcoxon } from '../stats/nonparam'
-import { type TestOut, formatP, runTest, testInput, testSeriesNames, DUTCH_TEST } from '../stats/testOut'
+import { type TestOut, formatP, goodnessFor, runTest, testInput, testSeriesNames, DUTCH_TEST } from '../stats/testOut'
+import { permutationTest } from '../stats/moretests'
 import { anova, chiSquare, tTestIndependent, tTestPaired } from '../stats/tests'
 import { blandAltman, compareSlopes, fisherExact, rmAnova, twoWayAnova } from '../stats/tests2'
 import { parseNumber } from '../data/dataset'
@@ -279,6 +280,19 @@ export function testSteps(ds: Dataset, test: TestOut, locale: string): Worked | 
       return { steps, questions: [{ id: 'U', symbol: 'U', truth: r.statistic }], p }
     }
 
+    case 'permutation': {
+      if (input.type !== 'two') return null
+      const { a, b } = input
+      const r = permutationTest(a, b)
+      if (!r) return null
+      const ma = sum(a) / a.length
+      const mb = sum(b) / b.length
+      add('meanDiff', 'Δ = x̄₁ − x̄₂', `${f(ma)} − ${f(mb)} = ${f(r.diff)}`)
+      add(r.exact ? 'permAll' : 'permRandom', '', '', { k: String(r.permutations) })
+      steps.push(pStep(r.p, locale, 'p = 2 · min(P(Δ* ≤ Δ), P(Δ* ≥ Δ))'))
+      return { steps, questions: [{ id: 'diff', symbol: 'Δ', truth: r.diff }], p }
+    }
+
     case 'wilcoxon': {
       if (input.type !== 'pairs') return null
       const { a, b } = input
@@ -359,6 +373,20 @@ export function testSteps(ds: Dataset, test: TestOut, locale: string): Worked | 
       const r = chiSquare(t)
       if (!r) return null
       const N = r.n
+      const gof = goodnessFor(t, test.expected)
+      if (gof) {
+        const g = gof.r
+        const O = gof.observed
+        if (gof.hw) {
+          const [aa, ab] = O as [number, number, number]
+          add('hwP', 'p = (2 · AA + Aa) / (2N)', `(2 · ${f(aa)} + ${f(ab)}) / (2 · ${f(N)}) = ${f(gof.hw.alleleP)}`)
+          add('hwExpected', 'E = p²N;  2pqN;  q²N', g.expected.map(f).join(';  '))
+        } else add('expectedRatio', 'Eᵢ = N · rᵢ / Σr', g.expected.map(f).join(';  '))
+        add('chi', 'χ² = Σ (O − E)² / E', `${terms(O.map((o, i) => `(${f(o)} − ${f(g.expected[i]!)})² / ${f(g.expected[i]!)}`))} = ${f(g.chi2)}`)
+        add('df', gof.hw ? 'df = k − 1 − 1' : 'df = k − 1', gof.hw ? `3 − 1 − 1 = 1` : `${O.length} − 1 = ${g.df}`)
+        steps.push(pStep(g.p, locale, 'p = P(χ²(df) ≥ χ²)'))
+        return { steps, questions: [{ id: 'chi', symbol: 'χ²', truth: g.chi2 }, { id: 'df', symbol: 'df', truth: g.df }], p }
+      }
       if ((t[0]?.length ?? 0) === 1) {
         const E = N / t.length
         add('expectedEven', 'E = N / k', `${f(N)} / ${t.length} = ${f(E)}`)

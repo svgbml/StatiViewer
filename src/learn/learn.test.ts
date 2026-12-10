@@ -47,7 +47,7 @@ describe('elke stap heeft een omschrijving in beide talen', () => {
     const c = (d: typeof ds, i: number) => `c:${d.columns[i]!.id}`
     const keys = new Set<string>(describeSteps([1, 2, 3, 4], 'nl')!.steps.map((s) => s.key))
     describeSteps([1, 2, 3], 'nl')!.steps.forEach((s) => keys.add(s.key))
-    const pick: Record<TestKind, number[]> = { ttest: [0, 1], paired: [0, 1], anova: [0, 1, 2], anova2: [0], rmanova: [0, 1, 2], mannwhitney: [0, 1], wilcoxon: [0, 1], kruskal: [0, 1, 2], pearson: [0, 1], spearman: [0, 1], ancova: [0, 1, 2], chisq: [0, 1], fisher: [0, 1], blandaltman: [0, 1] }
+    const pick: Record<TestKind, number[]> = { ttest: [0, 1], paired: [0, 1], anova: [0, 1, 2], anova2: [0], rmanova: [0, 1, 2], mannwhitney: [0, 1], wilcoxon: [0, 1], kruskal: [0, 1, 2], pearson: [0, 1], spearman: [0, 1], ancova: [0, 1, 2], chisq: [0, 1], fisher: [0, 1], blandaltman: [0, 1], permutation: [0, 1] }
     for (const kind of TEST_KINDS) {
       const d = kind === 'chisq' || kind === 'fisher' ? counts : ds
       for (const welch of [true, false]) {

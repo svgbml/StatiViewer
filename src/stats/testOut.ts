@@ -6,12 +6,13 @@ import { groupValues, resolveRef, rowValues, series as seriesValues } from './st
 import { kruskal, levene, mannWhitney, pearson, shapiroWilk, spearman, tukeyHsd, wilcoxon } from './nonparam'
 import { anova, chiSquare, tTestIndependent, tTestPaired } from './tests'
 import { blandAltman, compareSlopes, fisherExact, rmAnova, twoWayAnova } from './tests2'
+import { goodnessOfFit, hardyWeinberg, parseRatio, permutationTest } from './moretests'
 import { type Correction, type Effect, adjustP, effect as makeEffect, chiEffect, cohenD, cohenDz, correlationEffect, differenceCi, epsilonSquared, etaSquared, meanCi, rankBiserial, rankBiserialPaired } from './effect'
 
-export type TestKind = 'ttest' | 'paired' | 'anova' | 'chisq' | 'mannwhitney' | 'wilcoxon' | 'kruskal' | 'pearson' | 'spearman' | 'anova2' | 'rmanova' | 'ancova' | 'fisher' | 'blandaltman'
-export const TEST_KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'anova2', 'rmanova', 'mannwhitney', 'wilcoxon', 'kruskal', 'pearson', 'spearman', 'ancova', 'chisq', 'fisher', 'blandaltman']
+export type TestKind = 'ttest' | 'paired' | 'anova' | 'chisq' | 'mannwhitney' | 'wilcoxon' | 'kruskal' | 'pearson' | 'spearman' | 'anova2' | 'rmanova' | 'ancova' | 'fisher' | 'blandaltman' | 'permutation'
+export const TEST_KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'anova2', 'rmanova', 'mannwhitney', 'permutation', 'wilcoxon', 'kruskal', 'pearson', 'spearman', 'ancova', 'chisq', 'fisher', 'blandaltman']
 /** Toetsen op twee reeksen; de rest neemt er twee of meer. */
-export const TWO_SERIES: TestKind[] = ['ttest', 'paired', 'mannwhitney', 'wilcoxon', 'pearson', 'spearman', 'fisher', 'blandaltman']
+export const TWO_SERIES: TestKind[] = ['ttest', 'paired', 'mannwhitney', 'permutation', 'wilcoxon', 'pearson', 'spearman', 'fisher', 'blandaltman']
 /** Toetsen op één reeks met waarden; de groepen komen uit twee factorkolommen. */
 export const ONE_SERIES: TestKind[] = ['anova2']
 /** Toetsen die alleen losse kolommen nemen, geen groepen herhalingen. */
@@ -32,6 +33,8 @@ export interface TestOut extends OutputSettings {
   posthoc?: boolean
   /** Twee-weg ANOVA: de twee kolommen met de factoren (kolom-id's); de waarden staan in series[0]. */
   factors?: string[]
+  /** Chi-kwadraat op één reeks tellingen (v0.46.0): een verwachte verhouding als ‘9:3:3:1’, of ‘hw’ voor Hardy-Weinberg. */
+  expected?: string
   caption: string
 }
 
@@ -99,6 +102,12 @@ export interface TestWords {
   baTrend: string
   baMean: string
   baDiff: string
+  gofSentence: string
+  hwSentence: string
+  permutation: string
+  permSentence: string
+  permExact: string
+  permRandom: string
   sizes: Record<'negligible' | 'small' | 'medium' | 'large', string>
   effectNames: Record<Effect['kind'], string>
 }
@@ -168,6 +177,12 @@ export const DUTCH_TEST: TestWords = {
   baTrend: 'Het verschil hangt {sig} af van de grootte van de meting (helling {slope}, {p}).',
   baMean: 'Gemiddelde van {a} en {b}',
   baDiff: 'Verschil {a} − {b}',
+  gofSentence: 'De tellingen wijken {sig} af van de verwachte verhouding {ratio}: χ²({df}) = {chi}, {p}.',
+  hwSentence: 'De genotypen wijken {sig} af van het Hardy-Weinberg-evenwicht (allelfrequentie p = {pa}): χ²(1) = {chi}, {p}.',
+  permutation: 'Permutatietoets',
+  permSentence: 'Het gemiddelde van {a} (n = {na}) verschilt {sig} van dat van {b} (n = {nb}): verschil = {d}, permutatietoets {p} ({how}).',
+  permExact: 'alle {k} verdelingen',
+  permRandom: '{k} willekeurige verdelingen',
 }
 
 export function newTest(ds: Dataset, kind: TestKind, name: string): TestOut {
@@ -237,6 +252,7 @@ export function testInput(ds: Dataset, test: TestOut): TestInput | null {
   switch (test.kind) {
     case 'ttest':
     case 'mannwhitney':
+    case 'permutation':
       return s.length === 2 ? { type: 'two', a: values(ds, s[0]!), b: values(ds, s[1]!) } : null
     case 'paired':
     case 'wilcoxon':
@@ -721,10 +737,37 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     }
   }
 
+  if (test.kind === 'permutation') {
+    if (s.length !== 2) return null
+    const [a, b] = [values(ds, s[0]!), values(ds, s[1]!)]
+    const r = permutationTest(a, b)
+    if (!r) return null
+    const d = minus(fixed(r.diff, decimalsFor(ds, s[0]!), locale))
+    const how = fill(r.exact ? w.permExact : w.permRandom, { k: r.permutations.toLocaleString(locale === 'en' ? 'en' : 'nl') })
+    const effect = cohenD(a, b)
+    return {
+      table: table(w.permutation, `Δ = ${d}`, '', r.p),
+      sentence: fill(w.permSentence, { a: seriesName(ds, s[0]!), na: String(a.length), b: seriesName(ds, s[1]!), nb: String(b.length), sig: sig(r.p), d, p: pText(r.p), how }),
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: Math.min(a.length, b.length),
+      p: r.p,
+      warning: null,
+    }
+  }
+
   // Chi-kwadraat: elke kolom een categorie, elke volledige rij een groep tellingen.
   const inp = testInput(ds, test)
   if (inp?.type !== 'counts') return null
   const counts = inp.counts
+  const gof = goodnessFor(counts, test.expected)
+  if (gof) {
+    const r = gof.r
+    const sentence = gof.hw
+      ? fill(w.hwSentence, { sig: sig(r.p), pa: fixed(gof.hw.alleleP, 3, locale), chi: f2(r.chi2), p: pText(r.p) })
+      : fill(w.gofSentence, { sig: sig(r.p), ratio: test.expected!.replace(/\s+/g, ''), df: df(r.df), chi: f2(r.chi2), p: pText(r.p) })
+    return { effectSentence: '', effect: null, minN: r.n, p: r.p, table: table(w.chisq, `χ² = ${f2(r.chi2)}`, df(r.df), r.p), sentence, warning: r.lowExpected ? w.lowExpected : null }
+  }
   const cols = counts[0] ?? []
   const r = chiSquare(counts)
   if (!r) return null
@@ -738,6 +781,23 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     sentence: fill(w.chisqSentence, { sig: sig(r.p), df: df(r.df), chi: f2(r.chi2), p: pText(r.p) }),
     warning: r.lowExpected ? w.lowExpected : null,
   }
+}
+
+/**
+ * Chi-kwadraat op één reeks tellingen met een verwachte verhouding of Hardy-Weinberg (v0.46.0). De tellingen
+ * staan in één kolom (een rij per categorie) of in één rij (een kolom per categorie).
+ */
+export function goodnessFor(counts: number[][], expected: string | undefined) {
+  if (!expected?.trim()) return null
+  const v = (counts[0]?.length ?? 0) === 1 ? counts.map((r) => r[0]!) : counts.length === 1 ? counts[0]! : null
+  if (!v) return null
+  if (expected.trim().toLowerCase() === 'hw') {
+    const hw = v.length === 3 ? hardyWeinberg(v[0]!, v[1]!, v[2]!) : null
+    return hw ? { r: hw, hw, observed: v } : null
+  }
+  const ratio = parseRatio(expected)
+  const r = ratio ? goodnessOfFit(v, ratio) : null
+  return r ? { r, hw: null, observed: v } : null
 }
 
 /** Eén rij per toets voor de toetsentabel (v0.23.0): naam, wat vergeleken is, toetsgrootheid, df, p, effectgrootte

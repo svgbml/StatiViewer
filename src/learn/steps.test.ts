@@ -147,7 +147,7 @@ describe('toetsen met tussenstappen', () => {
       ['6,0', '6,5', '4,4', 'x', '1'],
       ['5,3', '6,0', '4,2', 'y', '2'],
     ])
-    const choose: Record<TestKind, number[]> = { ttest: [0, 1], paired: [0, 1], anova: [0, 1, 2], anova2: [0], rmanova: [0, 1, 2], mannwhitney: [0, 1], wilcoxon: [0, 1], kruskal: [0, 1, 2], pearson: [0, 1], spearman: [0, 1], ancova: [0, 1, 2], chisq: [0, 1], fisher: [0, 1], blandaltman: [0, 1] }
+    const choose: Record<TestKind, number[]> = { ttest: [0, 1], paired: [0, 1], anova: [0, 1, 2], anova2: [0], rmanova: [0, 1, 2], mannwhitney: [0, 1], wilcoxon: [0, 1], kruskal: [0, 1, 2], pearson: [0, 1], spearman: [0, 1], ancova: [0, 1, 2], chisq: [0, 1], fisher: [0, 1], blandaltman: [0, 1], permutation: [0, 1] }
     const counts = make([
       ['Ja', 'Nee'],
       ['12', '5'],

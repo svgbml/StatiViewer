@@ -147,6 +147,13 @@
       "needs": "Paren uit dezelfde rij in dezelfde eenheid; de verschillen ongeveer normaal verdeeld. Een hoge correlatie betekent niet dat methoden overeenkomen; dit plot laat dat wel zien.",
       "h0": "Voor de p-waarde: de bias is nul.",
       "example": "Het alcoholgehalte in vijftien bloedmonsters, gemeten met gaschromatografie en met een enzymatische test."
+    },
+    "permutation": {
+      "what": "Vergelijkt de gemiddelden van twee groepen door de waarden steeds opnieuw over de groepen te verdelen.",
+      "when": "Bij kleine groepen of een scheve verdeling, als je de t-toets niet vertrouwt.",
+      "needs": "Onafhankelijke metingen. Als er geen verschil is, maakt het niet uit in welke groep een waarde staat: dat is precies wat de toets nabootst.",
+      "h0": "De groepen komen uit dezelfde verdeling; het label van de groep zegt niets.",
+      "example": "De groeisnelheid van zes planten met en zeven zonder extra licht."
     }
   },
   "glossary": [

@@ -505,6 +505,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: alle toetsen getest zijn tegen SciPy of R.
 
+**Klaar**: de chi-kwadraattoets op één reeks tellingen neemt een verwachte verhouding (9:3:3:1) of Hardy-Weinberg. Er is een permutatietoets voor twee groepen (exact tot 200 000 verdelingen), en een kolom MAD in de beschrijvende tabel. Twee nieuwe rekenhulpen: een onzekerheidsbudget dat laat zien welke bron het meest bijdraagt, en de resultaten van de klas met s_r, s_L en s_R (ISO 5725-2). Alles getest tegen SciPy. Bij de browsertest bleek dat plakken de laatste rij verloor bij groepen van ongelijke grootte; dat is opgelost. Zie ADR 0038.
+
 ### v0.47.0: Veel variabelen
 - Gemengde modellen met een willekeurig effect voor dag, groep of student (145)
 - PCA (146)

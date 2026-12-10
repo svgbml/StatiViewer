@@ -8,7 +8,8 @@ import { outputNumber } from '../numbering'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
 import { fixed } from '../format'
-import { type TestKind, type TestOut, type TestWords, COLUMNS_ONLY, ONE_SERIES, TEST_KINDS, TWO_SERIES, assumptions, blandAltmanSpec, defaultFactors, formatP, runTest } from '../stats/testOut'
+import { type TestKind, type TestOut, type TestWords, COLUMNS_ONLY, ONE_SERIES, TEST_KINDS, TWO_SERIES, assumptions, blandAltmanSpec, defaultFactors, formatP, runTest, testInput } from '../stats/testOut'
+import { parseRatio } from '../stats/moretests'
 import ChartView from './ChartView.vue'
 import { toHtml, toPlainText } from '../tables/table'
 import OutputLanguage from './OutputLanguage.vue'
@@ -42,6 +43,20 @@ function toggleFactor(id: string) {
 const plotSpec = computed(() => (report.value?.plot ? blandAltmanSpec(report.value.plot, { bias: 'bias', lower: `−${fixed(1.96, 2, loc.value.numbers)} SD`, upper: `+${fixed(1.96, 2, loc.value.numbers)} SD` }) : null))
 const report = computed(() => runTest(props.dataset, props.test, loc.value.numbers, words.value))
 const checks = computed(() => assumptions(props.dataset, props.test))
+
+/** Chi-kwadraat op één reeks tellingen (v0.46.0): de verwachte verhouding of Hardy-Weinberg. */
+const RATIOS = ['1:1', '3:1', '1:2:1', '9:3:3:1', '9:3:4', '9:7']
+const gof = computed(() => {
+  if (props.test.kind !== 'chisq') return null
+  const inp = testInput(props.dataset, props.test)
+  if (inp?.type !== 'counts') return null
+  const c = inp.counts
+  const k = (c[0]?.length ?? 0) === 1 ? c.length : c.length === 1 ? c[0]!.length : 0
+  if (k < 2) return null
+  const e = props.test.expected?.trim() ?? ''
+  const parts = e.toLowerCase() === 'hw' ? 3 : (parseRatio(e)?.length ?? 0)
+  return { k, mismatch: e !== '' && parts !== k ? parts : 0 }
+})
 const num = (v: number) => fixed(v, 3, locale.value)
 const pUi = (p: number) => (p < 0.001 ? `p ${formatP(p, locale.value)}` : `p = ${formatP(p, locale.value)}`)
 /** Uitleg in gewone taal in de taal van de site (v0.29.0). */
@@ -163,8 +178,15 @@ async function copy() {
       <button class="help" :aria-label="$t('learn.explainTest')" :title="$t('learn.explainTest')" @click="learnRequest = { tab: 'tests', id: test.kind }">?</button>
       <label v-if="test.kind === 'ttest'" class="inline check"><input v-model="test.welch" type="checkbox" />{{ $t('test.welch') }}</label>
       <label v-if="test.kind === 'anova' && test.series.length >= 3" class="inline check"><input :checked="test.posthoc !== false" type="checkbox" @change="test.posthoc = ($event.target as HTMLInputElement).checked" />{{ $t('test.posthoc') }}</label>
+      <label v-if="gof" class="inline">
+        {{ $t('test.expected') }}
+        <input class="in ratio" :value="test.expected ?? ''" :placeholder="$t('test.expectedNone')" list="ratio-presets" @input="test.expected = ($event.target as HTMLInputElement).value" />
+        <datalist id="ratio-presets"><option v-for="r in RATIOS" :key="r" :value="r" /><option value="hw">Hardy-Weinberg</option></datalist>
+      </label>
       <label class="inline check practice-toggle"><input v-model="practice" type="checkbox" />{{ $t('learn.practice') }}</label>
     </div>
+    <p v-if="gof" class="hint">{{ $t('test.expectedHint') }}</p>
+    <p v-if="gof?.mismatch" class="hint warnText" role="alert">{{ $t('test.expectedMismatch', { r: gof.mismatch, k: gof.k }) }}</p>
     <details class="chooser">
       <summary>{{ $t('test.chooser.title') }}</summary>
       <div class="qs">
@@ -284,6 +306,8 @@ async function copy() {
 .fl.name { width: 220px; }
 .in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; font-weight: 400; color: var(--text); background: var(--surface); }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.in.ratio { width: 110px; }
+.warnText { color: var(--danger-text); }
 .chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .paper { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }

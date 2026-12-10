@@ -278,7 +278,9 @@
     "to": "to",
     "ci95": "95% CI",
     "meanCi": "95% CI of the mean",
-    "meanCiNote": "The 95% confidence interval (x̄ ± t·s/√n) shows where the true mean probably lies."
+    "meanCiNote": "The 95% confidence interval (x̄ ± t·s/√n) shows where the true mean probably lies.",
+    "mad": "MAD",
+    "madNote": "MAD is the median absolute deviation × 1.4826: equal to the SD for a normal distribution, but not affected by outliers. Median ± MAD is a robust alternative to mean ± SD."
   },
   "output": {
     "label": "Output of {name}",
@@ -543,7 +545,8 @@
       "rmanova": "Repeated-measures ANOVA",
       "ancova": "Comparing slopes (ANCOVA)",
       "fisher": "Fisher's exact test (2×2 counts)",
-      "blandaltman": "Bland-Altman (two methods)"
+      "blandaltman": "Bland-Altman (two methods)",
+      "permutation": "Permutation test (two groups, no assumptions)"
     },
     "hints": {
       "ttest": "Compares the means of two independent groups. Choose two columns or replicate groups.",
@@ -559,7 +562,8 @@
       "rmanova": "Compares two or more measurements on the same samples, for example at t = 0, 1 and 2 hours. Each row is one sample; only complete rows count. With Greenhouse-Geisser correction.",
       "ancova": "Choose the x column first (for example concentration), then two or more y series, for example two standard curves. Tests whether the slopes are equal and, if so, whether the lines are at the same height.",
       "fisher": "Choose two columns with counts; the table must have exactly two complete rows (a 2×2 table). Exact, also with small counts where chi-square is unreliable.",
-      "blandaltman": "Compares two measuring methods on the same samples: the mean difference (bias) and the limits within which 95% of the differences fall. Choose the two columns; only rows with both values count."
+      "blandaltman": "Compares two measuring methods on the same samples: the mean difference (bias) and the limits within which 95% of the differences fall. Choose the two columns; only rows with both values count.",
+      "permutation": "Compares the means of two independent groups by shuffling the values over the groups again and again. Does not assume a normal distribution. Exact with at most 200,000 arrangements, otherwise 20,000 random ones."
     },
     "welch": "Welch (equal variances not assumed)",
     "series": "Groups",
@@ -646,7 +650,13 @@
       "baSentence": "The mean difference between {a} and {b} (bias) is {bias} (95% CI {lo} to {hi}; n = {n} pairs). The limits of agreement (bias ± 1.96 · SD) are {lower} and {upper}.",
       "baTrend": "The difference depends {sig} on the size of the measurement (slope {slope}, {p}).",
       "baMean": "Mean of {a} and {b}",
-      "baDiff": "Difference {a} − {b}"
+      "baDiff": "Difference {a} − {b}",
+      "gofSentence": "The counts differ {sig} from the expected ratio {ratio}: χ²({df}) = {chi}, {p}.",
+      "hwSentence": "The genotypes differ {sig} from Hardy-Weinberg equilibrium (allele frequency p = {pa}): χ²(1) = {chi}, {p}.",
+      "permutation": "Permutation test",
+      "permSentence": "The mean of {a} (n = {na}) differs {sig} from that of {b} (n = {nb}): difference = {d}, permutation test {p} ({how}).",
+      "permExact": "all {k} arrangements",
+      "permRandom": "{k} random arrangements"
     },
     "posthoc": "Pairwise comparisons (Tukey)",
     "assumptions": "Assumptions",
@@ -698,7 +708,11 @@
     },
     "factors": "Groups by",
     "factorsHint": "Choose two columns (text or a few fixed values).",
-    "baPlot": "Bland-Altman plot"
+    "baPlot": "Bland-Altman plot",
+    "expected": "Expected ratio",
+    "expectedNone": "Equal distribution",
+    "expectedHint": "One column of counts, a row per category (or one row with a column per category). Type a ratio such as 3:1 or 9:3:3:1, in the same order as the categories. Hardy-Weinberg expects three rows: AA, Aa and aa.",
+    "expectedMismatch": "The ratio has {r} parts, but there are {k} categories."
   },
   "figure": {
     "defaultName": "Figure {n}",
@@ -1454,7 +1468,9 @@
       "activity": "Enzyme activity",
       "purification": "Purification table",
       "recovery": "Recovery",
-      "validation": "Method validation"
+      "validation": "Method validation",
+      "budget": "Uncertainty budget",
+      "class": "Class results"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
@@ -1760,6 +1776,31 @@
       "datasetName": "Method validation",
       "caption": "Validation of the method: linearity, detection and quantitation limit, repeatability and trueness.",
       "explain": "Same formulas as Excel: SLOPE, INTERCEPT, RSQ, STEYX for s(y/x), STDEV for the SD, and a t-test of the mean against the known value. LOD = 3.3·s(y/x)/a and LOQ = 10·s(y/x)/a (ICH Q2)."
+    },
+    "budget": {
+      "hint": "Type the formula with short names and give the value and the standard uncertainty u for each name. You see which source contributes most.",
+      "formula": "Formula",
+      "bad": "I cannot read this formula. Use names, numbers, + − * / ^ and functions such as sqrt or log.",
+      "result": "Result: {y} ± {u} (relative {rel} %)",
+      "source": "Source",
+      "relU": "Relative u",
+      "share": "Share of u²",
+      "largest": "The largest source is {name} ({s} % of u²). That is where there is most to gain: measuring the other sources more precisely helps little.",
+      "explain": "Following the GUM: u_c² = Σ (∂f/∂xᵢ · uᵢ)², with the derivatives found numerically. This holds for independent sources and small uncertainties. For u, take the standard uncertainty: an SD, or for a tolerance ± a on a pipette or volumetric flask a/√3."
+    },
+    "class": {
+      "hint": "Paste one line per group: the name, a tab, then the measurements (one or more). A name is optional.",
+      "input": "Results per group",
+      "group": "Group {n}",
+      "groupCol": "Group",
+      "mean": "Mean",
+      "result": "Class mean: {m} (95% CI {lo} to {hi}, {k} groups)",
+      "between": "SD between the group means: {s}",
+      "iso": "Repeatability s_r (within groups) = {sr}; spread between groups s_L = {sL}; reproducibility s_R = {sR}.",
+      "differ": "The groups differ more than the replicates within a group explain: F({df1}, {df2}) = {F}, p = {p}. There is a systematic difference between groups, for example from pipettes, calibration lines or way of working.",
+      "same": "The groups do not differ more than you expect from the replicates within a group: F({df1}, {df2}) = {F}, p = {p}.",
+      "single": "With one result per group only the spread between groups can be found. Give several measurements per group for the repeatability.",
+      "explain": "The interval comes from the group means (t with k − 1 degrees of freedom), so every group counts equally. s_r, s_L and s_R follow ISO 5725-2 (one-way ANOVA, also for unequal groups)."
     }
   },
   "model": {
@@ -1917,7 +1958,10 @@
       "kruskal": "the Kruskal-Wallis test",
       "pearson": "Pearson's correlation coefficient",
       "spearman": "Spearman's rank correlation coefficient",
-      "blandaltman": "a Bland-Altman analysis (mean difference with 95% limits of agreement)"
+      "blandaltman": "a Bland-Altman analysis (mean difference with 95% limits of agreement)",
+      "permutation": "a permutation test on the difference in means",
+      "chisqRatio": "the chi-square test against an expected ratio",
+      "hardyWeinberg": "the chi-square test for Hardy-Weinberg equilibrium"
     },
     "alpha": "All tests were two-sided; a p-value below 0.05 was considered significant.",
     "correction": "For multiple tests, p-values were adjusted with the {method} method.",
@@ -2086,7 +2130,12 @@
       "or": "Odds ratio",
       "pTable": "Probability of exactly this table given the margins",
       "bias": "Mean difference (bias)",
-      "limits": "Limits of agreement"
+      "limits": "Limits of agreement",
+      "hwP": "Allele frequency p from the genotypes",
+      "hwExpected": "Expected counts under Hardy-Weinberg",
+      "expectedRatio": "Expected count per category from the ratio",
+      "permAll": "Split the values over the two groups in all {k} ways and compute the difference each time",
+      "permRandom": "Split the values {k} times at random over the two groups and compute the difference each time"
     }
   },
   "palette": {

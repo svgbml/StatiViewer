@@ -278,7 +278,9 @@
     "to": "tot",
     "ci95": "95%-BI",
     "meanCi": "95%-BI van het gemiddelde",
-    "meanCiNote": "Het 95%-betrouwbaarheidsinterval (x̄ ± t·s/√n) geeft aan waar het echte gemiddelde waarschijnlijk ligt."
+    "meanCiNote": "Het 95%-betrouwbaarheidsinterval (x̄ ± t·s/√n) geeft aan waar het echte gemiddelde waarschijnlijk ligt.",
+    "mad": "MAD",
+    "madNote": "MAD is de mediane absolute afwijking × 1,4826: bij een normale verdeling gelijk aan de SD, maar ongevoelig voor uitschieters. Mediaan ± MAD is een robuust alternatief voor gemiddelde ± SD."
   },
   "output": {
     "label": "Uitvoer van {name}",
@@ -543,7 +545,8 @@
       "rmanova": "ANOVA met herhaalde metingen",
       "ancova": "Hellingen vergelijken (ANCOVA)",
       "fisher": "Fisher's exact test (2×2-tellingen)",
-      "blandaltman": "Bland-Altman (twee meetmethoden)"
+      "blandaltman": "Bland-Altman (twee meetmethoden)",
+      "permutation": "Permutatietoets (twee groepen, zonder aannames)"
     },
     "hints": {
       "ttest": "Vergelijkt de gemiddelden van twee onafhankelijke groepen. Kies twee kolommen of groepen herhalingen.",
@@ -559,7 +562,8 @@
       "rmanova": "Vergelijkt twee of meer metingen op dezelfde monsters, bijvoorbeeld op t = 0, 1 en 2 uur. Elke rij is één monster; alleen volledige rijen tellen. Met Greenhouse-Geisser-correctie.",
       "ancova": "Kies eerst de x-kolom (bijvoorbeeld concentratie) en dan twee of meer y-reeksen, bijvoorbeeld twee standaardreeksen. Toetst of de hellingen gelijk zijn, en zo ja of de lijnen even hoog liggen.",
       "fisher": "Kies twee kolommen met tellingen; de tabel moet precies twee volledige rijen hebben (een 2×2-tabel). Exact, ook bij kleine aantallen waar chi-kwadraat niet betrouwbaar is.",
-      "blandaltman": "Vergelijkt twee meetmethoden op dezelfde monsters: het gemiddelde verschil (bias) en de grenzen waarbinnen 95% van de verschillen valt. Kies de twee kolommen; alleen rijen met beide waarden tellen."
+      "blandaltman": "Vergelijkt twee meetmethoden op dezelfde monsters: het gemiddelde verschil (bias) en de grenzen waarbinnen 95% van de verschillen valt. Kies de twee kolommen; alleen rijen met beide waarden tellen.",
+      "permutation": "Vergelijkt de gemiddelden van twee onafhankelijke groepen door de waarden steeds anders over de groepen te verdelen. Neemt geen normale verdeling aan. Exact bij hoogstens 200 000 verdelingen, anders 20 000 willekeurige."
     },
     "welch": "Welch (geen gelijke varianties aangenomen)",
     "series": "Groepen",
@@ -646,7 +650,13 @@
       "baSentence": "Het gemiddelde verschil tussen {a} en {b} (bias) is {bias} (95%-BI {lo} tot {hi}; n = {n} paren). De grenzen van overeenstemming (bias ± 1,96 · SD) zijn {lower} en {upper}.",
       "baTrend": "Het verschil hangt {sig} af van de grootte van de meting (helling {slope}, {p}).",
       "baMean": "Gemiddelde van {a} en {b}",
-      "baDiff": "Verschil {a} − {b}"
+      "baDiff": "Verschil {a} − {b}",
+      "gofSentence": "De tellingen wijken {sig} af van de verwachte verhouding {ratio}: χ²({df}) = {chi}, {p}.",
+      "hwSentence": "De genotypen wijken {sig} af van het Hardy-Weinberg-evenwicht (allelfrequentie p = {pa}): χ²(1) = {chi}, {p}.",
+      "permutation": "Permutatietoets",
+      "permSentence": "Het gemiddelde van {a} (n = {na}) verschilt {sig} van dat van {b} (n = {nb}): verschil = {d}, permutatietoets {p} ({how}).",
+      "permExact": "alle {k} verdelingen",
+      "permRandom": "{k} willekeurige verdelingen"
     },
     "posthoc": "Paarsgewijs vergelijken (Tukey)",
     "assumptions": "Voorwaarden",
@@ -698,7 +708,11 @@
     },
     "factors": "Groepen volgens",
     "factorsHint": "Kies twee kolommen (tekst of een paar vaste waarden).",
-    "baPlot": "Bland-Altman-plot"
+    "baPlot": "Bland-Altman-plot",
+    "expected": "Verwachte verhouding",
+    "expectedNone": "Gelijke verdeling",
+    "expectedHint": "Eén kolom met tellingen, een rij per categorie (of één rij met een kolom per categorie). Typ een verhouding zoals 3:1 of 9:3:3:1, in dezelfde volgorde als de categorieën. Hardy-Weinberg verwacht drie rijen: AA, Aa en aa.",
+    "expectedMismatch": "De verhouding heeft {r} delen, maar er zijn {k} categorieën."
   },
   "figure": {
     "defaultName": "Figuur {n}",
@@ -1454,7 +1468,9 @@
       "activity": "Enzymactiviteit",
       "purification": "Zuiveringstabel",
       "recovery": "Terugvinding",
-      "validation": "Methodevalidatie"
+      "validation": "Methodevalidatie",
+      "budget": "Onzekerheidsbudget",
+      "class": "Resultaten van de klas"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
@@ -1760,6 +1776,31 @@
       "datasetName": "Methodevalidatie",
       "caption": "Validatie van de methode: lineariteit, detectie- en bepalingsgrens, herhaalbaarheid en juistheid.",
       "explain": "Zelfde formules als Excel: HELLING, SNIJPUNT, R.KWADRAAT, STAND.FOUT.YX voor s(y/x), STDEV voor de SD, en een t-toets van het gemiddelde tegen de bekende waarde. LOD = 3,3·s(y/x)/a en LOQ = 10·s(y/x)/a (ICH Q2)."
+    },
+    "budget": {
+      "hint": "Typ de formule met korte namen en geef per naam de waarde en de standaardonzekerheid u. Je ziet welke bron het meest bijdraagt.",
+      "formula": "Formule",
+      "bad": "Deze formule kan ik niet lezen. Gebruik namen, getallen, + − * / ^ en functies zoals sqrt of log.",
+      "result": "Uitkomst: {y} ± {u} (relatief {rel} %)",
+      "source": "Bron",
+      "relU": "u relatief",
+      "share": "Aandeel in u²",
+      "largest": "De grootste bron is {name} ({s} % van u²). Daar valt het meeste te winnen: een nauwkeuriger meting van de andere bronnen helpt weinig.",
+      "explain": "Volgens de GUM: u_c² = Σ (∂f/∂xᵢ · uᵢ)², met de afgeleiden numeriek bepaald. Dat geldt voor onafhankelijke bronnen en kleine onzekerheden. Neem voor u de standaardonzekerheid: een SD, of bij een tolerantie ± a op een pipet of maatkolf a/√3."
+    },
+    "class": {
+      "hint": "Plak per groep één regel: de naam, een tab en dan de metingen (één of meer). Zonder naam mag ook.",
+      "input": "Resultaten per groep",
+      "group": "Groep {n}",
+      "groupCol": "Groep",
+      "mean": "Gemiddelde",
+      "result": "Gemiddelde van de klas: {m} (95%-BI {lo} tot {hi}, {k} groepen)",
+      "between": "SD tussen de groepsgemiddelden: {s}",
+      "iso": "Herhaalbaarheid s_r (binnen groepen) = {sr}; spreiding tussen groepen s_L = {sL}; reproduceerbaarheid s_R = {sR}.",
+      "differ": "De groepen verschillen meer dan de herhalingen binnen een groep verklaren: F({df1}, {df2}) = {F}, p = {p}. Er zit een systematisch verschil tussen groepen, bijvoorbeeld door pipetten, ijklijnen of werkwijze.",
+      "same": "De groepen verschillen niet meer dan je door de herhalingen binnen een groep verwacht: F({df1}, {df2}) = {F}, p = {p}.",
+      "single": "Met één resultaat per groep is alleen de spreiding tussen de groepen te bepalen. Geef per groep meerdere metingen voor de herhaalbaarheid.",
+      "explain": "Het interval komt uit de groepsgemiddelden (t met k − 1 vrijheidsgraden), zodat elke groep even zwaar telt. s_r, s_L en s_R volgen ISO 5725-2 (one-way ANOVA, ook bij ongelijke groepen)."
     }
   },
   "model": {
@@ -1917,7 +1958,10 @@
       "kruskal": "de toets van Kruskal-Wallis",
       "pearson": "de correlatiecoëfficiënt van Pearson",
       "spearman": "de rangcorrelatiecoëfficiënt van Spearman",
-      "blandaltman": "een Bland-Altman-analyse (gemiddeld verschil met 95%-overeenstemmingsgrenzen)"
+      "blandaltman": "een Bland-Altman-analyse (gemiddeld verschil met 95%-overeenstemmingsgrenzen)",
+      "permutation": "een permutatietoets op het verschil in gemiddelde",
+      "chisqRatio": "de chi-kwadraattoets op een verwachte verhouding",
+      "hardyWeinberg": "de chi-kwadraattoets op het Hardy-Weinberg-evenwicht"
     },
     "alpha": "Alle toetsen waren tweezijdig; een p-waarde onder 0,05 gold als significant.",
     "correction": "Bij meerdere toetsen zijn de p-waarden gecorrigeerd met de methode van {method}.",
@@ -2086,7 +2130,12 @@
       "or": "Odds ratio",
       "pTable": "Kans op precies deze tabel bij gelijke randtotalen",
       "bias": "Gemiddeld verschil (bias)",
-      "limits": "Grenzen van overeenstemming"
+      "limits": "Grenzen van overeenstemming",
+      "hwP": "Allelfrequentie p uit de genotypen",
+      "hwExpected": "Verwachte aantallen bij Hardy-Weinberg",
+      "expectedRatio": "Verwacht aantal per categorie uit de verhouding",
+      "permAll": "Verdeel de waarden op alle {k} manieren over de twee groepen en bereken telkens het verschil",
+      "permRandom": "Verdeel de waarden {k} keer willekeurig over de twee groepen en bereken telkens het verschil"
     }
   },
   "palette": {

@@ -147,6 +147,13 @@
       "needs": "Pairs from the same row in the same unit; the differences roughly normally distributed. A high correlation does not mean methods agree; this plot shows whether they do.",
       "h0": "For the p-value: the bias is zero.",
       "example": "The alcohol content of fifteen blood samples, measured by gas chromatography and by an enzymatic assay."
+    },
+    "permutation": {
+      "what": "Compares the means of two groups by splitting the values over the groups again and again.",
+      "when": "With small groups or a skewed distribution, when you do not trust the t-test.",
+      "needs": "Independent measurements. If there is no difference, it does not matter which group a value is in: that is exactly what the test imitates.",
+      "h0": "The groups come from the same distribution; the group label says nothing.",
+      "example": "The growth rate of six plants with and seven without extra light."
     }
   },
   "glossary": [

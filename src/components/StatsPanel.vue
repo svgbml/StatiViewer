@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { mad } from '../stats/moretests'
 import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, groupUnit, headerLabel, parseNumber } from '../data/dataset'
@@ -49,7 +50,8 @@ const summary = computed(() => {
     const cv = d.sd !== null && d.mean ? (100 * d.sd) / Math.abs(d.mean) : null
     const geo = geometricMean(r.values)
     const ci = meanCi(r.values)
-    return { key: r.key, label: r.label, values: r.values, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo), ci: ci ? `${f(ci[0])} ${t('stats.to')} ${f(ci[1])}` : '–' }
+    const m = mad(r.values)
+    return { key: r.key, label: r.label, values: r.values, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), mad: m === null ? '–' : f(m), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo), ci: ci ? `${f(ci[0])} ${t('stats.to')} ${f(ci[1])}` : '–' }
   })
 })
 
@@ -185,6 +187,7 @@ async function copyText(key: string, text: string) {
             <th>{{ $t('stats.sd') }}</th>
             <th :title="$t('stats.cvNote')">{{ $t('stats.cv') }}</th>
             <th>{{ $t('stats.median') }}</th>
+            <th :title="$t('stats.madNote')">{{ $t('stats.mad') }}</th>
             <th>{{ $t('stats.min') }}</th>
             <th>{{ $t('stats.max') }}</th>
           </tr>
@@ -197,6 +200,7 @@ async function copyText(key: string, text: string) {
             <td>{{ r.sd }}</td>
             <td>{{ r.cv }}</td>
             <td>{{ r.median }}</td>
+            <td>{{ r.mad }}</td>
             <td>{{ r.min }}</td>
             <td>{{ r.max }}</td>
           </tr>
@@ -204,7 +208,7 @@ async function copyText(key: string, text: string) {
       </table>
     </div>
     <p v-else class="hint">{{ $t('stats.noNumbers') }}</p>
-    <p v-if="!practice" class="hint">{{ $t('stats.sdNote') }} {{ $t('stats.cvNote') }}</p>
+    <p v-if="!practice" class="hint">{{ $t('stats.sdNote') }} {{ $t('stats.cvNote') }} {{ $t('stats.madNote') }}</p>
     <details v-if="summary.length && !practice" class="more" @toggle="stepsOpen = ($event.target as HTMLDetailsElement).open">
       <summary>{{ $t('learn.stepsTitle') }}</summary>
       <label class="fl">{{ $t('learn.practiceSeries') }}
