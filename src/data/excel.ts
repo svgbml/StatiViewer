@@ -82,7 +82,7 @@ function sheetFor(ds: Dataset) {
 }
 
 /** Excel weigert \ / ? * [ ] :, een apostrof aan begin of eind, en de naam History. */
-function safeSheetName(name: string) {
+export function safeSheetName(name: string) {
   const s =
     name
       .replace(/[\\/?*[\]:]/g, ' ')

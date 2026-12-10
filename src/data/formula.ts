@@ -428,16 +428,20 @@ export function decimalsForU(u: number) {
   return Math.max(0, -exp + (lead <= 2 ? 1 : 0))
 }
 
+/** Eén aantal decimalen per kolom, afgerond op de mediane onzekerheid; een onzekerheidskolom op zichzelf. */
+export function formulaDecimals(col: Column, res: Result) {
+  const roundOnSelf = col.formula?.op === 'u' || col.formula?.op === 'sd'
+  const us = (roundOnSelf ? res.v : res.u).filter((u): u is number => u !== null && u > 0).sort((a, b) => a - b)
+  return (us.length ? decimalsForU(us[Math.floor((us.length - 1) / 2)]!) : null) ?? Math.min(res.decimals, 8)
+}
+
 /** Zet de uitkomsten van alle berekende kolommen in de cellen, afgerond op de onzekerheid. */
 export function recompute(ds: Dataset, locale: string) {
   const fmtLocale = ds.rows.some((r) => r.some((c) => /\d,\d/.test(c))) ? 'nl' : ds.rows.some((r) => r.some((c) => /\d\.\d/.test(c))) ? 'en' : locale
   ds.columns.forEach((col, i) => {
     if (!col.formula) return
     const res = evaluate(ds, col)
-    // Eén aantal decimalen per kolom, afgerond op de mediane onzekerheid; een onzekerheidskolom op zichzelf.
-    const roundOnSelf = col.formula.op === 'u' || col.formula.op === 'sd'
-    const us = (roundOnSelf ? res.v : res.u).filter((u): u is number => u !== null && u > 0).sort((a, b) => a - b)
-    const dec = (us.length ? decimalsForU(us[Math.floor((us.length - 1) / 2)]!) : null) ?? Math.min(res.decimals, 8)
+    const dec = formulaDecimals(col, res)
     ds.rows.forEach((row, r) => {
       const v = res.v[r]
       const text = v === null || v === undefined ? '' : fixed(v, dec, fmtLocale)

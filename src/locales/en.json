@@ -1120,7 +1120,10 @@
       "latex": "LaTeX (.zip with .tex and figures)",
       "all": "Everything: Word, PDF, PowerPoint and LaTeX (.zip)",
       "poster": "Poster (one-page PDF)",
-      "print": "Print"
+      "print": "Print",
+      "markdown": "Markdown (.zip with .md and figures)",
+      "quarto": "Quarto (.zip with .qmd and figures)",
+      "gdocs": "Google Docs: copy and paste there"
     },
     "posterSize": "Poster size",
     "posterColumns": "Number of columns",
@@ -1143,7 +1146,14 @@
     "withOutline": "As a report outline: introduction, methods, results, discussion and the data as an appendix",
     "copyResults": "Copy results",
     "resultsCopied": "The results are on the clipboard.",
-    "noResults": "There are no results to describe yet."
+    "noResults": "There are no results to describe yet.",
+    "docsCopied": "The report is on the clipboard. Paste it into an empty Google Docs document (Ctrl+V).",
+    "otherTitle": "To other programs",
+    "otherHint": "Excel with working formulas, or a script that runs the same analysis again in R or Python. The data is inside the file.",
+    "excelFormulas": "Excel with formulas",
+    "rScript": "R script",
+    "pythonScript": "Python script",
+    "otherDone": "The file has been downloaded."
   },
   "series": {
     "title": "Kind of series",

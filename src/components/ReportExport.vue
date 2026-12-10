@@ -16,8 +16,8 @@ import { tableWords } from '../tables/words'
 const emit = defineEmits<{ message: [{ kind: 'ok' | 'warn' | 'error'; text: string }] }>()
 const { t, locale } = useI18n()
 
-type Format = 'docx' | 'pdf' | 'pptx' | 'latex' | 'all' | 'poster' | 'print'
-const FORMATS: Format[] = ['docx', 'pdf', 'pptx', 'latex', 'all', 'poster', 'print']
+type Format = 'docx' | 'pdf' | 'pptx' | 'latex' | 'markdown' | 'quarto' | 'gdocs' | 'all' | 'poster' | 'print'
+const FORMATS: Format[] = ['docx', 'pdf', 'pptx', 'latex', 'markdown', 'quarto', 'gdocs', 'all', 'poster', 'print']
 const format = ref<Format>('docx')
 const withNotes = ref(true)
 const withData = ref(false)
@@ -60,9 +60,38 @@ const MIME = {
   zip: 'application/zip',
 }
 
+/** Het verslag als HTML met de figuren erin, voor het klembord (Google Docs, v0.53.0). */
+async function reportHtml() {
+  const project = store.current.value!
+  const report = buildReport(project, { site: locale.value, words, notes: withNotes.value, data: withData.value, methods: withMethods.value, outline: withOutline.value, version })
+  const [{ renderAll }, { reportToHtml }] = await Promise.all([import('../export/render'), import('../export/printHtml')])
+  const images = await renderAll(report, 15, 150)
+  const urls = new Map<string, string>()
+  for (const [id, png] of images) if (png) urls.set(id, `data:image/png;base64,${toBase64(png)}`)
+  return reportToHtml(report, urls)
+}
+
+async function copyForDocs() {
+  busy.value = true
+  try {
+    if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('clipboard')
+    // De belofte meteen aan het klembord geven: Safari wil de aanroep direct bij de klik.
+    const html = reportHtml()
+    const text = html.then((h) => new DOMParser().parseFromString(h, 'text/html').body.innerText)
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': html.then((h) => new Blob([h], { type: 'text/html' })), 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })])
+    emit('message', { kind: 'ok', text: t('share.docsCopied') })
+  } catch (e) {
+    console.error(e)
+    emit('message', { kind: 'error', text: t('share.copyTextFailed') })
+  } finally {
+    busy.value = false
+  }
+}
+
 async function make() {
   const project = store.current.value
   if (!project || busy.value) return
+  if (format.value === 'gdocs') return copyForDocs()
   busy.value = true
   const name = t('share.reportFile', { name: project.name })
   try {
@@ -89,6 +118,11 @@ async function make() {
     else if (format.value === 'latex') {
       const { latexZip } = await import('../export/latex')
       download(new Blob([latexZip(report, images, withMethods.value ? await bib() : '') as BlobPart], { type: MIME.zip }), fileName(`${name} LaTeX`, 'zip'), MIME.zip)
+    } else if (format.value === 'markdown' || format.value === 'quarto') {
+      const { markdownZip } = await import('../export/markdown')
+      const quarto = format.value === 'quarto'
+      const base = fileName(name, '').slice(0, -1)
+      download(new Blob([markdownZip(report, images, quarto, base) as BlobPart], { type: MIME.zip }), fileName(`${name} ${quarto ? 'Quarto' : 'Markdown'}`, 'zip'), MIME.zip)
     } else if (format.value === 'all') {
       const [{ zipSync }, { latexZip }] = await Promise.all([import('fflate'), import('../export/latex')])
       const base = fileName(name, '').slice(0, -1)
@@ -107,6 +141,27 @@ async function make() {
     emit('message', { kind: overflow ? 'warn' : 'error', text: overflow ? t('share.posterTooMuch') : t('share.reportFailed') })
   } finally {
     busy.value = false
+  }
+}
+
+/** Naar andere programma's (v0.53.0): Excel met formules en een R- of Python-script. */
+async function exportOther(kind: 'excel' | 'python' | 'r') {
+  const project = store.current.value
+  if (!project) return
+  const lang = locale.value === 'en' ? 'en' : 'nl'
+  try {
+    if (kind === 'excel') {
+      const { writeFormulaWorkbook } = await import('../export/excelFormulas')
+      const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      download(new Blob([writeFormulaWorkbook(project, lang)], { type }), fileName(project.name, 'xlsx'), type)
+    } else {
+      const { analysisScript } = await import('../export/scripts')
+      download(new Blob([analysisScript(project, kind, lang, version)], { type: 'text/plain' }), fileName(project.name, kind === 'python' ? 'py' : 'R'), 'text/plain')
+    }
+    emit('message', { kind: 'ok', text: t('share.otherDone') })
+  } catch (e) {
+    console.error(e)
+    emit('message', { kind: 'error', text: t('share.reportFailed') })
   }
 }
 
@@ -160,6 +215,13 @@ async function copyText(kind: 'methods' | 'citation' | 'results') {
       <button class="link" @click="copyText('results')">{{ $t('share.copyResults') }}</button>
       <button class="link" @click="copyText('citation')">{{ $t('share.copyCitation') }}</button>
     </div>
+    <h3 class="sub">{{ $t('share.otherTitle') }}</h3>
+    <p class="hint">{{ $t('share.otherHint') }}</p>
+    <div class="row">
+      <button class="btn" @click="exportOther('excel')">{{ $t('share.excelFormulas') }}</button>
+      <button class="btn" @click="exportOther('r')">{{ $t('share.rScript') }}</button>
+      <button class="btn" @click="exportOther('python')">{{ $t('share.pythonScript') }}</button>
+    </div>
     <details class="checklist">
       <summary>{{ $t('results.checklist') }} <span class="n">{{ checks.filter((c) => c.ok).length }}/{{ checks.length }}</span></summary>
       <p class="hint">{{ $t('results.checklistHint') }}</p>
@@ -179,6 +241,7 @@ async function copyText(kind: 'methods' | 'citation' | 'results') {
 <style scoped>
 section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-faint); }
 h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; }
+h3.sub { margin-top: 6px; }
 .hint { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
 .check { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .check input { accent-color: var(--accent); }

@@ -580,6 +580,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: het R- en Python-script dezelfde getallen geven als de site.
 
+**Klaar**: het Python-script gaf voor dertien toetsen en een ijklijn dezelfde getallen als de site, tot op 10⁻¹¹. Het R-script gebruikt base R met de opties die het dichtst bij de site liggen; R kon ik hier niet draaien. Excel krijgt echte formules voor berekende kolommen, statistiek en de rechte lijn. Doorgerekend zoals Excel dat doet, kwamen ze overeen met de site. Verder is er een export naar Markdown en Quarto (zip met figuren) en kan het verslag naar Google Docs via het klembord. Zie ADR 0045.
+
 ### v0.54.0: Leren door te doen
 - Punten verslepen en zien hoe helling, R² en p veranderen (188)
 - Fouten zoeken in een slechte grafiek (190)
