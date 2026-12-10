@@ -5,6 +5,14 @@ import { detectQuantity, looksLikeSetting, nextInSeries, refRole } from './quant
 const q = (name: string, unit = '', kind: 'number' | 'text' = 'number') => detectQuantity({ name, unit, kind })
 
 describe('grootheid herkennen', () => {
+  it('kleine v is snelheid, hoofdletter V is volume (v0.43.0)', () => {
+    expect(q('v', 'µM/min')).toBe('rate')
+    expect(q('v')).toBe('rate')
+    expect(q('v0')).toBe('rate')
+    expect(q('V', 'mL')).toBe('volume')
+    expect(q('V')).toBe('volume')
+  })
+
   it('herkent concentraties aan naam en eenheid', () => {
     expect(q('Concentratie')).toBe('concentration')
     expect(q('c')).toBe('concentration')

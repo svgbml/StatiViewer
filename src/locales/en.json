@@ -908,7 +908,24 @@
     "residualHint": "If the residuals lie randomly around zero, a straight line fits. An arc or funnel points to a non-linear relation.",
     "report": "For your report",
     "sentence": "The standard curve ({n} standards, {lo} to {hi}) gave {eq} (R² = {r2}). The limit of detection (LOD = 3.3·σ/a) is {lod} and the limit of quantification (LOQ = 10·σ/a) {loq}, with σ = {sy} the standard error of the residuals.",
-    "sentenceOutside": "{k} of the {m} samples fell outside the range of the standard curve."
+    "sentenceOutside": "{k} of the {m} samples fell outside the range of the standard curve.",
+    "method": "Protein assay",
+    "methods": {
+      "none": "None or another method",
+      "bradford": "Bradford",
+      "bca": "BCA",
+      "lowry": "Lowry"
+    },
+    "methodHint": {
+      "bradford": "Bradford (Coomassie G-250): measure at 595 nm. The standard curve is only straight up to about 1 mg/mL; above that it bends. Then choose a smaller range or a second-order line. Detergents such as SDS interfere.",
+      "bca": "BCA: measure at 562 nm after 30 min at 37 °C. Working range about 20 to 2000 µg/mL. Reducing agents (DTT, mercaptoethanol) and EDTA interfere.",
+      "lowry": "Lowry: measure at 750 nm (or 660 nm). Working range about 10 to 1000 µg/mL. Sensitive to many buffers, such as Tris and detergents; measure the blank in the same buffer."
+    },
+    "dilution": "Dilution of the samples",
+    "dilutionFrom": "The dilution per sample comes from the column ‘{name}’.",
+    "inWell": "Measured (diluted)",
+    "inSample": "In the original sample",
+    "originalName": "{name} in the sample"
   },
   "growth": {
     "title": "Growth curve",
@@ -1058,17 +1075,19 @@
       "titration": "Titration curve",
       "spectrum": "Absorption spectrum",
       "temperature": "Temperature series",
-      "ladder": "DNA ladder (gel)"
+      "ladder": "DNA ladder (gel)",
+      "binding": "Binding curve"
     },
     "hints": {
       "dilution": "Converts each measurement back to the undiluted sample: measurement × dilution factor. A factor like 10 or 100 means the same as 0.1 or 0.01.",
       "doseResponse": "Fits a sigmoid (4PL) to the points. The EC50 is the dose halfway between start and end; for a falling curve it is called IC50. Put the chart's x-axis on a log scale.",
       "kinetics": "Compares zero, first and second order: [A], ln[A] and 1/[A] against time. The straightest line (highest R²) gives the order.",
-      "enzyme": "Fits v = Vmax·[S]/(Km + [S]) directly to the points (non-linear). Lineweaver-Burk is shown below for comparison.",
+      "enzyme": "Fits v = Vmax·[S]/(Km + [S]) directly to the points (non-linear). Lineweaver-Burk, Hanes-Woolf and Eadie-Hofstee are shown below for comparison. With a column for the inhibitor, the site also determines the type of inhibition.",
       "titration": "The equivalence point is where the pH changes fastest. Measure in small steps around that point.",
       "spectrum": "The wavelength with the highest absorbance (λmax), refined with a parabola through the top and the points next to it.",
       "temperature": "The temperature with the highest activity, refined with a parabola through the top and the points next to it.",
-      "ladder": "The log of the fragment size falls linearly with distance. Leave the size empty for an unknown band; the site calculates it."
+      "ladder": "The log of the fragment size falls linearly with distance. Leave the size empty for an unknown band; the site calculates it.",
+      "binding": "Fits B = Bmax·[L]/(Kd + [L]) to the points (binding to one kind of site). The Scatchard plot is shown below for comparison."
     },
     "cannot": "There are not enough suitable points for this.",
     "useTrend": "Use {name} as trendline",
@@ -1098,8 +1117,36 @@
       "sentence": "The reaction is {order} order (R² = {r2}): k = {k}, half-life {half}."
     },
     "enzyme": {
-      "lb": "Lineweaver-Burk (1/v against 1/[S]): Vmax = {vmax}, Km = {km}. That method weighs the lowest concentrations heavily; the non-linear fit is more reliable.",
-      "sentence": "Vmax = {vmax} and Km = {km} (non-linear fit, R² = {r2}, n = {n})."
+      "sentence": "Vmax = {vmax} and Km = {km} (non-linear fit, R² = {r2}, n = {n}).",
+      "linTitle": "Linearisations for comparison",
+      "method": "Method",
+      "mm": "Michaelis-Menten (non-linear)",
+      "lin": {
+        "lb": "Lineweaver-Burk (1/v against 1/[S])",
+        "hanes": "Hanes-Woolf ([S]/v against [S])",
+        "eadie": "Eadie-Hofstee (v against v/[S])"
+      },
+      "linHint": "The linearisations are useful for drawing, but they distort the measurement errors. Lineweaver-Burk weighs the lowest concentrations most; Hanes-Woolf least. Report the non-linear values.",
+      "inhTitle": "Type of inhibition",
+      "inhLong": "The inhibitor concentration per row comes from the column ‘{name}’. Vmax and Km above hold without inhibitor.",
+      "inhWide": "Series at inhibitor concentration {levels}, from the column names. Vmax and Km above hold without inhibitor.",
+      "model": "Model",
+      "weight": "Chance best",
+      "models": {
+        "competitive": "Competitive",
+        "noncompetitive": "Non-competitive",
+        "uncompetitive": "Uncompetitive",
+        "mixed": "Mixed"
+      },
+      "inhNone": "There are too few points to compare the models: you need a series without inhibitor, at least one with inhibitor and 6 points in total.",
+      "inhHint": "All series are fitted at once with the same Vmax, Km and Ki. AICc weighs how well each model fits against its number of parameters; the lowest wins. Competitive: Km rises, Vmax stays. Non-competitive: Vmax drops, Km stays. Uncompetitive: both drop. In Lineweaver-Burk the lines cross on the y-axis, on the x-axis, or run parallel.",
+      "inhSentence": "The best fitting model is {model} inhibition (chance {w}%) with Ki = {ki}.",
+      "modelsAdj": {
+        "competitive": "competitive",
+        "noncompetitive": "non-competitive",
+        "uncompetitive": "uncompetitive",
+        "mixed": "mixed"
+      }
     },
     "titration": {
       "veq": "Equivalence volume",
@@ -1127,6 +1174,16 @@
       "noUnknowns": "Leave the size empty for an unknown band; the calculated size appears here.",
       "fit": "Ladder calibration: log₁₀(size) = {a}·distance + {b} (R² = {r2}, n = {n}).",
       "sentence": "The band at {d} is about {s} bp."
+    },
+    "binding": {
+      "sentence": "Bmax = {bmax} and Kd = {kd} (non-linear fit, one kind of binding site, R² = {r2}, n = {n}).",
+      "scatchard": "Scatchard (B/[L] against B): Kd = {kd}, Bmax = {bmax}. That linear form distorts the measurement errors; the non-linear fit is more reliable.",
+      "unsaturated": "At the highest concentration only {p}% of Bmax is reached. Measure up to higher concentrations (at least 10 × Kd), otherwise Bmax is uncertain."
+    },
+    "arrhenius": {
+      "title": "Arrhenius",
+      "hint": "ln(activity) against 1/T over the {n} points up to the optimum; above it the enzyme denatures. Ea = −slope · R. Q10 says how many times faster the reaction runs at 10 °C warmer.",
+      "sentence": "Up to the optimum, the Arrhenius plot gave an activation energy of {ea} kJ/mol (Q10 = {q10}, n = {n}, R² = {r2})."
     }
   },
   "grid": {
@@ -1340,7 +1397,9 @@
       "molar": "Molar mass",
       "buffer": "Buffer",
       "rf": "Rf (TLC)",
-      "convert": "Convert"
+      "convert": "Convert",
+      "activity": "Enzyme activity",
+      "purification": "Purification table"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
@@ -1580,6 +1639,46 @@
       "from": "Unit",
       "impossible": "not possible (below absolute zero)",
       "explain": "1 cal = 4.184 J (thermochemical), 1 atm = 101,325 Pa = 760 mmHg, 1 eV per particle = 96.485 kJ/mol."
+    },
+    "activity": {
+      "hint": "From the change in absorbance per minute. Choose a substance for ε or enter it yourself.",
+      "eps": {
+        "nadh": "NAD(P)H, 340 nm",
+        "pnp": "p-nitrophenol, 405 nm",
+        "tnb": "TNB (Ellman), 412 nm",
+        "h2o2": "H₂O₂, 240 nm"
+      },
+      "dA": "ΔA per minute",
+      "blank": "ΔA/min blank",
+      "epsilon": "ε (mM⁻¹·cm⁻¹)",
+      "path": "Path length (cm)",
+      "total": "Volume in the cuvette (mL)",
+      "enzyme": "Volume of enzyme (mL)",
+      "dilution": "Enzyme dilution",
+      "protein": "Protein (mg/mL, optional)",
+      "perMl": "{v} U/mL enzyme solution",
+      "perMg": "Specific activity: {v} U/mg",
+      "inCuvette": "In the cuvette: {v} µmol/min",
+      "invalid": "Check the numbers: ε, path length and volumes must be above 0, and the enzyme cannot be more than the total volume.",
+      "explain": "U/mL = ΔA/min · V(cuvette) / (ε · l · V(enzyme)) · dilution. 1 U is 1 µmol per minute. With ε in mM⁻¹·cm⁻¹ and volumes in mL this comes out directly. The ε of p-nitrophenol holds in basic solution (pH > 10)."
+    },
+    "purification": {
+      "hint": "Per step the volume, the protein concentration and the activity. The first step (usually the crude extract) is 100%.",
+      "name": "Step",
+      "volume": "Volume (mL)",
+      "protein": "Protein (mg/mL)",
+      "activity": "Activity (U/mL)",
+      "step": "Step {n}",
+      "add": "Add step",
+      "remove": "Remove step",
+      "totalProtein": "Total protein",
+      "totalActivity": "Total activity",
+      "specific": "Specific activity",
+      "yield": "Yield",
+      "fold": "Purification fold",
+      "datasetName": "Purification table",
+      "caption": "Purification per step: yield relative to the crude extract and purification fold as the increase in specific activity.",
+      "explain": "Total = volume × concentration. Specific activity = total activity / total protein. Yield = total activity / that of the first step. Purification fold = specific activity / that of the first step."
     }
   },
   "model": {
@@ -2032,5 +2131,22 @@
     "foldAxis": "Relative expression (fold change)",
     "noteL": "Fold change by the ΔΔCt method, with {ref} as reference and {control} as control.",
     "noteP": "Fold change by the Pfaffl method, with {ref} as reference and {control} as control."
+  },
+  "plateRate": {
+    "title": "Initial rate per well",
+    "hint": "A kinetic measurement with {n} wells. The slope of each well over the same points is the initial rate (ΔA per unit of time).",
+    "points": "Points",
+    "method": "Which part",
+    "methods": {
+      "first": "The first points",
+      "steepest": "The steepest part (after a lag)"
+    },
+    "well": "Well",
+    "rate": "Initial rate",
+    "window": "From – to",
+    "weak": "In {n} well the line is not straight (R² < 0.98): use fewer points. | In {n} wells the line is not straight (R² < 0.98): use fewer points.",
+    "toDataset": "As dataset with chart",
+    "datasetName": "{name}: initial rate",
+    "note": "Initial rate per well: slope over {n} points ({method})."
   }
 }

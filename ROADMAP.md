@@ -472,6 +472,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een Bradford-reeks met monsters in één keer de eiwitconcentratie in het oorspronkelijke monster geeft, en de kinetische waarden kloppen met SciPy.
 
+**Klaar**: de standaardreeks-kaart rekent met een verdunning (vast of per rij uit een kolom) terug naar het oorspronkelijke monster, ook in de berekende kolom, met hints voor Bradford, BCA en Lowry. Nieuwe rekenhulpen voor enzymactiviteit (U/mL en U/mg) en een zuiveringstabel. Een kaart geeft de beginsnelheid van elke put van een kinetische plaat, met een keuze tussen de eerste punten en het steilste stuk. De enzymkaart toont Lineweaver-Burk, Hanes-Woolf en Eadie-Hofstee naast de niet-lineaire fit en bepaalt het type remming met globale fits en AICc. Er zijn nieuwe reeksen voor binding (Kd, Bmax, Scatchard) en Arrhenius (Ea en Q10 tot het optimum). Alle waarden nagerekend met SciPy. Zie ADR 0035.
+
 ### v0.44.0: Analytische chemie
 - λmax en pieken in een spectrum vinden en labelen (128)
 - Kalibratie met een interne standaard (134)

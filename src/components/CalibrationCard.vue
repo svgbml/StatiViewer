@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { refLabel } from '../charts/builder'
-import { type Dataset, insertColumn } from '../data/dataset'
+import { type Dataset, insertColumn, parseNumber } from '../data/dataset'
+import { quantityOf } from '../data/quantity'
 import { significant } from '../format'
 import { backCalculate, calibrate, residualSpec, unknownRows } from '../stats/calibration'
 import { trendFormula } from '../stats/formula-view'
@@ -31,6 +32,19 @@ function rowName(r: number) {
   return i >= 0 ? ds.value.rows[r]![i]!.trim() : t('calibration.row', { n: r + 1 })
 }
 
+/** Een kolom met de verdunning per monster; anders één verdunning voor alle monsters (v0.43.0). */
+const dilutionCol = computed(() => ds.value.columns.find((c) => c.kind === 'number' && !c.group && quantityOf(c) === 'dilution') ?? null)
+const dilution = ref('1')
+const factorOf = (r: number) => {
+  const k = dilutionCol.value ? parseNumber(ds.value.rows[r]![ds.value.columns.indexOf(dilutionCol.value)] ?? '') : parseNumber(dilution.value)
+  return k === null || !(k > 0) ? null : k < 1 ? 1 / k : k
+}
+const diluted = computed(() => !!dilutionCol.value || (factorOf(0) ?? 1) !== 1)
+
+/** Eiwitbepalingen: golflengte en werkbereik, alleen als hint. */
+const METHODS = ['bradford', 'bca', 'lowry'] as const
+const method = ref<'' | (typeof METHODS)[number]>('')
+
 const unknowns = computed(() => {
   if (!cal.value || !refs.value) return []
   const ys = series(ds.value, refs.value.y)
@@ -40,7 +54,8 @@ const unknowns = computed(() => {
     const yr = refs.value!.y
     const m = 'group' in yr ? Math.max(1, rowValues(ds.value, ds.value.rows[r]!, yr.group).length) : 1
     const b = backCalculate(cal.value!, y, m)
-    return { row: r, name: rowName(r), y: f(y, 4), x: b ? f(b.x) : '', se: b?.se ? f(b.se, 2) : '', outside: !!b?.outside, belowLoq: !!b?.belowLoq && !b?.outside }
+    const k = factorOf(r)
+    return { row: r, name: rowName(r), y: f(y, 4), x: b ? f(b.x) : '', se: b?.se ? f(b.se, 2) : '', original: b && k !== null ? f(b.x * k) : '', originalSe: b?.se && k !== null ? f(b.se * k, 2) : '', outside: !!b?.outside, belowLoq: !!b?.belowLoq && !b?.outside }
   })
 })
 
@@ -79,7 +94,10 @@ function addColumn() {
   const index = ds.value.columns.length
   insertColumn(ds.value, index)
   const col = ds.value.columns[index]!
-  Object.assign(col, { name: t('calibration.columnName', { name: xCol?.name ?? 'x' }), unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}), ...(props.range ? { range: [...props.range] as [number, number] } : {}) } })
+  const k = dilutionCol.value ? null : factorOf(0)
+  const factor = dilutionCol.value ? { by: `c:${dilutionCol.value.id}` } : k !== null && k !== 1 ? { factor: k } : {}
+  const name = diluted.value ? t('calibration.originalName', { name: xCol?.name ?? 'x' }) : t('calibration.columnName', { name: xCol?.name ?? 'x' })
+  Object.assign(col, { name, unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}), ...(props.range ? { range: [...props.range] as [number, number] } : {}), ...factor } })
   added.value = true
   setTimeout(() => (added.value = false), 2500)
 }
@@ -111,14 +129,29 @@ async function copy() {
     </dl>
     <p class="hint">{{ $t('calibration.lodNote') }}</p>
 
+    <label class="fl">
+      <span>{{ $t('calibration.method') }}</span>
+      <select v-model="method">
+        <option value="">{{ $t('calibration.methods.none') }}</option>
+        <option v-for="m in METHODS" :key="m" :value="m">{{ $t(`calibration.methods.${m}`) }}</option>
+      </select>
+    </label>
+    <p v-if="method" class="hint">{{ $t(`calibration.methodHint.${method}`) }}</p>
+
     <h4>{{ $t('calibration.unknowns') }}</h4>
+    <p v-if="dilutionCol" class="hint">{{ $t('calibration.dilutionFrom', { name: dilutionCol.name }) }}</p>
+    <label v-else class="fl">
+      <span>{{ $t('calibration.dilution') }}</span>
+      <input v-model="dilution" inputmode="decimal" />
+    </label>
     <p v-if="!unknowns.length" class="hint">{{ $t('calibration.noUnknowns') }}</p>
     <table v-else class="s">
       <thead>
         <tr>
           <th>{{ $t('calibration.sample') }}</th>
           <th>{{ refLabel(dataset, y) }}</th>
-          <th>{{ refLabel(dataset, x) }}</th>
+          <th>{{ diluted ? $t('calibration.inWell') : refLabel(dataset, x) }}</th>
+          <th v-if="diluted">{{ $t('calibration.inSample') }}</th>
           <th />
         </tr>
       </thead>
@@ -127,6 +160,7 @@ async function copy() {
           <th>{{ u.name }}</th>
           <td>{{ u.y }}</td>
           <td>{{ u.x }}<span v-if="u.se" class="se"> ± {{ u.se }}</span></td>
+          <td v-if="diluted">{{ u.original }}<span v-if="u.originalSe" class="se"> ± {{ u.originalSe }}</span></td>
           <td class="flag">
             <span v-if="u.outside" class="badge bad">{{ $t('calibration.outside') }}</span>
             <span v-else-if="u.belowLoq" class="badge">{{ $t('calibration.belowLoq') }}</span>
@@ -170,6 +204,9 @@ h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.6875rem; font-weight: 600; }
 .badge.bad { background: var(--mark-red); color: var(--danger-text); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.fl { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-2); }
+.fl input, .fl select { height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; }
+.fl input { width: 80px; }
 .btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
 .sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 0.8125rem; line-height: 1.6; }
 </style>

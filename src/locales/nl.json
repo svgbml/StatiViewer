@@ -908,7 +908,24 @@
     "residualHint": "Liggen de residuen willekeurig rond nul, dan past een rechte lijn. Een boog of trechter wijst op een niet-lineair verband.",
     "report": "Voor je verslag",
     "sentence": "De standaardreeks ({n} standaarden, {lo} tot {hi}) gaf {eq} (R² = {r2}). De detectiegrens (LOD = 3,3·σ/a) is {lod} en de bepalingsgrens (LOQ = 10·σ/a) {loq}, met σ = {sy} de standaardfout van de residuen.",
-    "sentenceOutside": "{k} van de {m} monsters viel buiten het meetbereik van de standaardreeks. | {k} van de {m} monsters vielen buiten het meetbereik van de standaardreeks."
+    "sentenceOutside": "{k} van de {m} monsters viel buiten het meetbereik van de standaardreeks. | {k} van de {m} monsters vielen buiten het meetbereik van de standaardreeks.",
+    "method": "Eiwitbepaling",
+    "methods": {
+      "none": "Geen of andere methode",
+      "bradford": "Bradford",
+      "bca": "BCA",
+      "lowry": "Lowry"
+    },
+    "methodHint": {
+      "bradford": "Bradford (Coomassie G-250): meet bij 595 nm. De standaardreeks is alleen recht tot ongeveer 1 mg/mL; daarboven buigt hij af. Kies dan een kleiner bereik of een tweedegraads lijn. Detergentia zoals SDS storen.",
+      "bca": "BCA: meet bij 562 nm na 30 min bij 37 °C. Werkbereik ongeveer 20 tot 2000 µg/mL. Reducerende stoffen (DTT, mercapto-ethanol) en EDTA storen.",
+      "lowry": "Lowry: meet bij 750 nm (of 660 nm). Werkbereik ongeveer 10 tot 1000 µg/mL. Gevoelig voor veel buffers, zoals Tris en detergentia; meet de blanco in dezelfde buffer."
+    },
+    "dilution": "Verdunning van de monsters",
+    "dilutionFrom": "De verdunning per monster komt uit de kolom ‘{name}’.",
+    "inWell": "Gemeten (verdund)",
+    "inSample": "In het oorspronkelijke monster",
+    "originalName": "{name} in het monster"
   },
   "growth": {
     "title": "Groeicurve",
@@ -1058,17 +1075,19 @@
       "titration": "Titratiecurve",
       "spectrum": "Absorptiespectrum",
       "temperature": "Temperatuurreeks",
-      "ladder": "DNA-ladder (gel)"
+      "ladder": "DNA-ladder (gel)",
+      "binding": "Bindingscurve"
     },
     "hints": {
       "dilution": "Rekent elke meting terug naar het onverdunde monster: meting × verdunningsfactor. Een factor als 10 of 100 is hetzelfde als 0,1 of 0,01.",
       "doseResponse": "Past een sigmoïde (4PL) op de punten. De EC50 is de dosis halverwege begin en eind; bij een dalende curve heet hij IC50. Zet de x-as in de grafiek logaritmisch.",
       "kinetics": "Vergelijkt nulde, eerste en tweede orde: [A], ln[A] en 1/[A] tegen de tijd. De rechtste lijn (hoogste R²) geeft de orde.",
-      "enzyme": "Past v = Vmax·[S]/(Km + [S]) rechtstreeks op de punten (niet-lineair). Lineweaver-Burk staat eronder ter vergelijking.",
+      "enzyme": "Past v = Vmax·[S]/(Km + [S]) rechtstreeks op de punten (niet-lineair). Lineweaver-Burk, Hanes-Woolf en Eadie-Hofstee staan eronder ter vergelijking. Met een kolom voor de remmer bepaalt de site ook het type remming.",
       "titration": "Het equivalentiepunt ligt waar de pH het snelst verandert. Meet rond dat punt in kleine stappen.",
       "spectrum": "De golflengte met de hoogste absorbantie (λmax), verfijnd met een parabool door de top en de punten ernaast.",
       "temperature": "De temperatuur met de hoogste activiteit, verfijnd met een parabool door de top en de punten ernaast.",
-      "ladder": "De log van de fragmentgrootte daalt lineair met de afstand. Laat de grootte leeg bij een onbekende band; de site rekent hem uit."
+      "ladder": "De log van de fragmentgrootte daalt lineair met de afstand. Laat de grootte leeg bij een onbekende band; de site rekent hem uit.",
+      "binding": "Past B = Bmax·[L]/(Kd + [L]) op de punten (binding aan één soort plaats). De Scatchard-plot staat eronder ter vergelijking."
     },
     "cannot": "Hiervoor zijn niet genoeg geschikte punten.",
     "useTrend": "{name} als trendlijn gebruiken",
@@ -1098,8 +1117,36 @@
       "sentence": "De reactie is van de {order} orde (R² = {r2}): k = {k}, halfwaardetijd {half}."
     },
     "enzyme": {
-      "lb": "Lineweaver-Burk (1/v tegen 1/[S]): Vmax = {vmax}, Km = {km}. Die methode weegt de laagste concentraties zwaar; de niet-lineaire fit is betrouwbaarder.",
-      "sentence": "Vmax = {vmax} en Km = {km} (niet-lineaire fit, R² = {r2}, n = {n})."
+      "sentence": "Vmax = {vmax} en Km = {km} (niet-lineaire fit, R² = {r2}, n = {n}).",
+      "linTitle": "Linearisaties ter vergelijking",
+      "method": "Methode",
+      "mm": "Michaelis-Menten (niet-lineair)",
+      "lin": {
+        "lb": "Lineweaver-Burk (1/v tegen 1/[S])",
+        "hanes": "Hanes-Woolf ([S]/v tegen [S])",
+        "eadie": "Eadie-Hofstee (v tegen v/[S])"
+      },
+      "linHint": "De linearisaties zijn handig om te tekenen, maar vervormen de meetfouten. Lineweaver-Burk weegt de laagste concentraties het zwaarst; Hanes-Woolf het minst. Rapporteer de niet-lineaire waarden.",
+      "inhTitle": "Type remming",
+      "inhLong": "De remmerconcentratie per rij komt uit de kolom ‘{name}’. Vmax en Km hierboven gelden zonder remmer.",
+      "inhWide": "Reeksen bij remmerconcentratie {levels}, uit de kolomnamen. Vmax en Km hierboven gelden zonder remmer.",
+      "model": "Model",
+      "weight": "Kans beste",
+      "models": {
+        "competitive": "Competitief",
+        "noncompetitive": "Niet-competitief",
+        "uncompetitive": "Uncompetitief",
+        "mixed": "Gemengd"
+      },
+      "inhNone": "Er zijn te weinig punten om de modellen te vergelijken: nodig zijn een reeks zonder remmer, minstens één met remmer en samen 6 punten.",
+      "inhHint": "Alle reeksen worden tegelijk gefit met dezelfde Vmax, Km en Ki. AICc weegt hoe goed elk model past tegen het aantal parameters; het laagste wint. Competitief: Km stijgt, Vmax blijft. Niet-competitief: Vmax daalt, Km blijft. Uncompetitief: beide dalen. In Lineweaver-Burk snijden de lijnen elkaar op de y-as, op de x-as, of lopen ze evenwijdig.",
+      "inhSentence": "Het best passende model is {model} remming (kans {w} %) met Ki = {ki}.",
+      "modelsAdj": {
+        "competitive": "competitieve",
+        "noncompetitive": "niet-competitieve",
+        "uncompetitive": "uncompetitieve",
+        "mixed": "gemengde"
+      }
     },
     "titration": {
       "veq": "Equivalentievolume",
@@ -1127,6 +1174,16 @@
       "noUnknowns": "Laat bij een onbekende band de grootte leeg; dan staat hier de berekende grootte.",
       "fit": "Ijklijn van de ladder: log₁₀(grootte) = {a}·afstand + {b} (R² = {r2}, n = {n}).",
       "sentence": "De band op {d} is ongeveer {s} bp."
+    },
+    "binding": {
+      "sentence": "Bmax = {bmax} en Kd = {kd} (niet-lineaire fit, één soort bindingsplaats, R² = {r2}, n = {n}).",
+      "scatchard": "Scatchard (B/[L] tegen B): Kd = {kd}, Bmax = {bmax}. Die lineaire vorm vervormt de meetfouten; de niet-lineaire fit is betrouwbaarder.",
+      "unsaturated": "Bij de hoogste concentratie is pas {p} % van Bmax bereikt. Meet tot hogere concentraties (minstens 10 × Kd), anders is Bmax onzeker."
+    },
+    "arrhenius": {
+      "title": "Arrhenius",
+      "hint": "ln(activiteit) tegen 1/T over de {n} punten tot het optimum; daarboven denatureert het enzym. Ea = −helling · R. Q10 zegt hoeveel keer sneller de reactie gaat bij 10 °C warmer.",
+      "sentence": "Tot het optimum gaf de Arrhenius-plot een activeringsenergie van {ea} kJ/mol (Q10 = {q10}, n = {n}, R² = {r2})."
     }
   },
   "grid": {
@@ -1340,7 +1397,9 @@
       "molar": "Molaire massa",
       "buffer": "Buffer",
       "rf": "Rf (DLC)",
-      "convert": "Omrekenen"
+      "convert": "Omrekenen",
+      "activity": "Enzymactiviteit",
+      "purification": "Zuiveringstabel"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
@@ -1580,6 +1639,46 @@
       "from": "Eenheid",
       "impossible": "kan niet (onder het absolute nulpunt)",
       "explain": "1 cal = 4,184 J (thermochemisch), 1 atm = 101 325 Pa = 760 mmHg, 1 eV per deeltje = 96,485 kJ/mol."
+    },
+    "activity": {
+      "hint": "Uit de verandering in absorbantie per minuut. Kies een stof voor de ε of vul hem zelf in.",
+      "eps": {
+        "nadh": "NAD(P)H, 340 nm",
+        "pnp": "p-nitrofenol, 405 nm",
+        "tnb": "TNB (Ellman), 412 nm",
+        "h2o2": "H₂O₂, 240 nm"
+      },
+      "dA": "ΔA per minuut",
+      "blank": "ΔA/min blanco",
+      "epsilon": "ε (mM⁻¹·cm⁻¹)",
+      "path": "Weglengte (cm)",
+      "total": "Volume in de cuvet (mL)",
+      "enzyme": "Volume enzym (mL)",
+      "dilution": "Verdunning enzym",
+      "protein": "Eiwit (mg/mL, optioneel)",
+      "perMl": "{v} U/mL enzymoplossing",
+      "perMg": "Specifieke activiteit: {v} U/mg",
+      "inCuvette": "In de cuvet: {v} µmol/min",
+      "invalid": "Controleer de getallen: ε, weglengte en volumes moeten groter dan 0 zijn, en het enzym kan niet meer zijn dan het totale volume.",
+      "explain": "U/mL = ΔA/min · V(cuvet) / (ε · l · V(enzym)) · verdunning. 1 U is 1 µmol per minuut. Met ε in mM⁻¹·cm⁻¹ en volumes in mL komt dat direct uit. De ε van p-nitrofenol geldt in basisch milieu (pH > 10)."
+    },
+    "purification": {
+      "hint": "Per stap het volume, de eiwitconcentratie en de activiteit. De eerste stap (meestal het ruwe extract) is 100 %.",
+      "name": "Stap",
+      "volume": "Volume (mL)",
+      "protein": "Eiwit (mg/mL)",
+      "activity": "Activiteit (U/mL)",
+      "step": "Stap {n}",
+      "add": "Stap toevoegen",
+      "remove": "Stap verwijderen",
+      "totalProtein": "Totaal eiwit",
+      "totalActivity": "Totale activiteit",
+      "specific": "Specifieke activiteit",
+      "yield": "Opbrengst",
+      "fold": "Zuiveringsfactor",
+      "datasetName": "Zuiveringstabel",
+      "caption": "Zuivering per stap: opbrengst ten opzichte van het ruwe extract en zuiveringsfactor als toename van de specifieke activiteit.",
+      "explain": "Totaal = volume × concentratie. Specifieke activiteit = totale activiteit / totaal eiwit. Opbrengst = totale activiteit / die van de eerste stap. Zuiveringsfactor = specifieke activiteit / die van de eerste stap."
     }
   },
   "model": {
@@ -2032,5 +2131,22 @@
     "foldAxis": "Relatieve expressie (fold change)",
     "noteL": "Fold change volgens de ΔΔCt-methode, met {ref} als referentie en {control} als controle.",
     "noteP": "Fold change volgens Pfaffl, met {ref} als referentie en {control} als controle."
+  },
+  "plateRate": {
+    "title": "Beginsnelheid per put",
+    "hint": "Een kinetische meting met {n} putten. De helling van elke put over dezelfde punten is de beginsnelheid (ΔA per tijdseenheid).",
+    "points": "Punten",
+    "method": "Welk stuk",
+    "methods": {
+      "first": "De eerste punten",
+      "steepest": "Het steilste stuk (na een aanloop)"
+    },
+    "well": "Put",
+    "rate": "Beginsnelheid",
+    "window": "Van – tot",
+    "weak": "In {n} put is de lijn niet recht (R² < 0,98): neem minder punten. | In {n} putten is de lijn niet recht (R² < 0,98): neem minder punten.",
+    "toDataset": "Als dataset met grafiek",
+    "datasetName": "{name}: beginsnelheid",
+    "note": "Beginsnelheid per put: helling over {n} punten ({method})."
   }
 }

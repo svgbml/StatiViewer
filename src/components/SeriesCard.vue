@@ -5,6 +5,7 @@ import { type Dataset, headerLabel } from '../data/dataset'
 import { refQuantity } from '../data/quantity'
 import { significant } from '../format'
 import { fitTrend } from '../stats/fit'
+import { arrhenius, binding, eadieHofstee, hanes, inhibition, inhibitionData } from '../stats/enzyme'
 import { type SeriesKind, SERIES_KINDS, detectSeries, dilution, kinetics, ladder, lineweaverBurk, peak, relative, titration } from '../stats/series'
 import { pairs, resolveRef, series as seriesValues } from '../stats/stats'
 
@@ -44,13 +45,36 @@ const result = computed(() => {
       return { kind: 'doseResponse' as const, r: fitTrend(x, y, { type: 'logistic4', degree: 2, period: 2, origin: false }) }
     case 'kinetics':
       return { kind: 'kinetics' as const, r: kinetics(x, y) }
-    case 'enzyme':
-      return { kind: 'enzyme' as const, r: fitTrend(x, y, { type: 'michaelisMenten', degree: 2, period: 2, origin: false }), lb: lineweaverBurk(x, y) }
+    case 'enzyme': {
+      // Met remmer: Michaelis-Menten en de linearisaties alleen op de reeks zonder remmer (v0.43.0).
+      const xr = resolveRef(props.dataset, props.settings.x)
+      const yr = resolveRef(props.dataset, props.settings.y)
+      const inh = xr && yr ? inhibitionData(props.dataset, xr, yr) : null
+      const free = inh ? inh.points.filter((p) => p.i === 0) : null
+      const [s, v] = free && free.length >= 3 ? [free.map((p) => p.s), free.map((p) => p.v)] : [x, y]
+      return {
+        kind: 'enzyme' as const,
+        r: fitTrend(s, v, { type: 'michaelisMenten', degree: 2, period: 2, origin: false }),
+        lin: [
+          { id: 'lb', r: lineweaverBurk(s, v) },
+          { id: 'hanes', r: hanes(s, v) },
+          { id: 'eadie', r: eadieHofstee(s, v) },
+        ],
+        inh: inh ? { ...inh, fits: inhibition(inh.points), levels: [...new Set(inh.points.map((p) => p.i))].sort((a, b) => a - b) } : null,
+      }
+    }
+    case 'binding':
+      return { kind: 'binding' as const, r: binding(x, y) }
     case 'titration':
       return { kind: 'titration' as const, r: titration(x, y) }
     case 'spectrum':
-    case 'temperature':
-      return { kind: kind.value, r: peak(x, y), rel: relative(y), x, y }
+    case 'temperature': {
+      const r = peak(x, y)
+      // Arrhenius alleen over het stijgende deel, tot het optimum; daarboven denatureert het enzym.
+      const rising = r && kind.value === 'temperature' ? x.flatMap((v, i) => (v <= r.xPeak ? [i] : [])) : []
+      const arr = rising.length >= 3 ? arrhenius(rising.map((i) => x[i]!), rising.map((i) => y[i]!), /^K$/.test(xUnit.value.trim())) : null
+      return { kind: kind.value, r, rel: relative(y), x, y, arr }
+    }
     case 'ladder': {
       // De afstand en de grootte mogen op x of y staan.
       const sizeOnX = refQuantity(props.dataset, props.settings.x) === 'size'
@@ -93,14 +117,21 @@ const sentence = computed(() => {
       const b = r.r.best
       return t('series.kinetics.sentence', { order: t(`series.kinetics.${ORDER_WORD[b.order]}`), r2: f(b.r2, 5), k: u(f(b.k, 3), kUnit(b.order)), half: u(f(b.halfLife, 3), xUnit.value) })
     }
-    case 'enzyme':
-      return t('series.enzyme.sentence', { vmax: u(f(r.r.coef[0], 3), yUnit.value), km: u(f(r.r.coef[1], 3), xUnit.value), r2: f(r.r.r2, 5), n: r.r.n })
+    case 'enzyme': {
+      const base = t('series.enzyme.sentence', { vmax: u(f(r.r.coef[0], 3), yUnit.value), km: u(f(r.r.coef[1], 3), xUnit.value), r2: f(r.r.r2, 5), n: r.r.n })
+      const best = r.inh?.fits?.[0]
+      return best ? `${base} ${t('series.enzyme.inhSentence', { model: t(`series.enzyme.modelsAdj.${best.model}`), w: f(best.weight * 100, 2), ki: u(f(best.ki, 3), xUnit.value) })}` : base
+    }
+    case 'binding':
+      return t('series.binding.sentence', { bmax: u(f(r.r.bmax, 3), yUnit.value), kd: u(f(r.r.kd, 3), xUnit.value), r2: f(r.r.r2, 5), n: r.r.n })
     case 'titration':
       return t('series.titration.sentence', { veq: u(f(r.r.veq, 3), xUnit.value), ph: f(r.r.phEq, 3), half: f(r.r.halfPh, 3) })
     case 'spectrum':
       return t('series.spectrum.sentence', { l: u(f(r.r.xPeak, 4), xUnit.value), a: f(r.r.yPeak, 3) })
-    case 'temperature':
-      return t('series.temperature.sentence', { t: u(f(r.r.xPeak, 3), xUnit.value), a: u(f(r.r.yPeak, 3), yUnit.value) })
+    case 'temperature': {
+      const base = t('series.temperature.sentence', { t: u(f(r.r.xPeak, 3), xUnit.value), a: u(f(r.r.yPeak, 3), yUnit.value) })
+      return r.arr ? `${base} ${t('series.arrhenius.sentence', { ea: f(r.arr.ea, 3), q10: f(r.arr.q10, 3), n: r.arr.n, r2: f(r.arr.r2, 4) })}` : base
+    }
     case 'ladder': {
       const first = r.r.unknowns[0]
       const base = t('series.ladder.fit', { a: f(r.r.slope, 4), b: f(r.r.intercept, 4), r2: f(r.r.r2, 5), n: r.r.n })
@@ -111,7 +142,7 @@ const sentence = computed(() => {
 })
 
 /** De niet-lineaire lijn ook in de regressie gebruiken (en zo in de formule hierboven). */
-const trendFor = computed(() => (kind.value === 'doseResponse' ? 'logistic4' : kind.value === 'enzyme' ? 'michaelisMenten' : null))
+const trendFor = computed(() => (kind.value === 'doseResponse' ? 'logistic4' : kind.value === 'enzyme' || kind.value === 'binding' ? 'michaelisMenten' : null))
 function useTrend() {
   if (trendFor.value) props.settings.type = trendFor.value
 }
@@ -190,7 +221,43 @@ async function copy() {
           <dt>K<sub>m</sub></dt><dd>{{ u(f(result.r.coef[1], 4), xUnit) }}</dd>
           <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
         </dl>
-        <p v-if="result.lb" class="hint">{{ $t('series.enzyme.lb', { vmax: u(f(result.lb.vmax, 4), yUnit), km: u(f(result.lb.km, 4), xUnit) }) }}</p>
+        <h4>{{ $t('series.enzyme.linTitle') }}</h4>
+        <table class="t">
+          <thead><tr><th>{{ $t('series.enzyme.method') }}</th><th>V<sub>max</sub></th><th>K<sub>m</sub></th><th>R²</th></tr></thead>
+          <tbody>
+            <tr class="best"><td>{{ $t('series.enzyme.mm') }}</td><td>{{ f(result.r.coef[0], 4) }}</td><td>{{ f(result.r.coef[1], 4) }}</td><td>{{ f(result.r.r2, 4) }}</td></tr>
+            <tr v-for="l in result.lin" :key="l.id"><td>{{ $t(`series.enzyme.lin.${l.id}`) }}</td><td>{{ f(l.r?.vmax, 4) }}</td><td>{{ f(l.r?.km, 4) }}</td><td>{{ f(l.r?.r2, 4) }}</td></tr>
+          </tbody>
+        </table>
+        <p class="hint">{{ $t('series.enzyme.linHint') }}</p>
+
+        <template v-if="result.inh">
+          <h4>{{ $t('series.enzyme.inhTitle') }}</h4>
+          <p class="hint">{{ result.inh.form === 'long' ? $t('series.enzyme.inhLong', { name: result.inh.column }) : $t('series.enzyme.inhWide', { levels: result.inh.levels.map((v) => f(v, 3)).join('; ') }) }}</p>
+          <table v-if="result.inh.fits" class="t">
+            <thead><tr><th>{{ $t('series.enzyme.model') }}</th><th>V<sub>max</sub></th><th>K<sub>m</sub></th><th>K<sub>i</sub></th><th>AICc</th><th>{{ $t('series.enzyme.weight') }}</th></tr></thead>
+            <tbody>
+              <tr v-for="(m, i) in result.inh.fits" :key="m.model" :class="{ best: i === 0 }">
+                <td>{{ $t(`series.enzyme.models.${m.model}`) }}</td><td>{{ f(m.vmax, 4) }}</td><td>{{ f(m.km, 4) }}</td>
+                <td>{{ f(m.ki, 4) }}<span v-if="m.alpha !== null"> (α = {{ f(m.alpha, 3) }})</span></td>
+                <td>{{ f(m.aicc, 4) }}</td><td>{{ m.weight < 0.001 ? `< ${f(0.1, 1)}` : f(m.weight * 100, 2) }} %</td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-else class="hint">{{ $t('series.enzyme.inhNone') }}</p>
+          <p class="hint">{{ $t('series.enzyme.inhHint') }}</p>
+        </template>
+      </template>
+
+      <!-- Binding -->
+      <template v-else-if="result.kind === 'binding'">
+        <dl class="kv">
+          <dt>B<sub>max</sub></dt><dd>{{ u(f(result.r.bmax, 4), yUnit) }}</dd>
+          <dt>K<sub>d</sub></dt><dd>{{ u(f(result.r.kd, 4), xUnit) }}</dd>
+          <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
+        </dl>
+        <p v-if="result.r.scatchard" class="hint">{{ $t('series.binding.scatchard', { kd: u(f(result.r.scatchard.kd, 4), xUnit), bmax: u(f(result.r.scatchard.bmax, 4), yUnit) }) }}</p>
+        <p v-if="result.r.saturation < 0.8" class="hint warnText">{{ $t('series.binding.unsaturated', { p: f(result.r.saturation * 100, 2) }) }}</p>
       </template>
 
       <!-- Titratie -->
@@ -214,6 +281,15 @@ async function copy() {
             <tr v-for="(xv, i) in result.x" :key="i"><td>{{ f(xv, 4) }}</td><td>{{ f(result.y[i], 4) }}</td><td>{{ result.rel[i] === null ? '—' : `${f(result.rel[i], 3)} %` }}</td></tr>
           </tbody>
         </table>
+        <template v-if="result.arr">
+          <h4>{{ $t('series.arrhenius.title') }}</h4>
+          <dl class="kv">
+            <dt>E<sub>a</sub></dt><dd>{{ f(result.arr.ea, 4) }} kJ/mol</dd>
+            <dt>Q<sub>10</sub></dt><dd>{{ f(result.arr.q10, 3) }}</dd>
+            <dt>R²</dt><dd>{{ f(result.arr.r2, 4) }}</dd>
+          </dl>
+          <p class="hint">{{ $t('series.arrhenius.hint', { n: result.arr.n }) }}</p>
+        </template>
       </template>
 
       <!-- DNA-ladder -->
@@ -263,6 +339,7 @@ h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
 .t tr.best td { font-weight: 700; color: var(--accent-dark); }
 .badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.6875rem; }
 .hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+.warnText { color: var(--danger-text); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
 .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }

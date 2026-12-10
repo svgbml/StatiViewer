@@ -19,7 +19,7 @@ export type Formula =
   | { op: 'convert'; of: string; from: string; to: string; molarMass?: number }
   | { op: 'u'; of: string }
   /** Terugrekenen met de standaardreeks: x = concentratie, y = signaal van de standaarden; `of` is het gemeten signaal. */
-  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null }
+  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null; /** Verdunning van het monster: vast, of per rij uit kolom `by` (v0.43.0). Onder 1 is het een fractie. */ factor?: number; by?: string }
   /** Verstreken tijd sinds de eerste rij, uit een kolom met kloktijden of datums; de eenheid is die van de kolom zelf (ADR 0017). */
   | { op: 'elapsed'; of: string }
   /** Vrije formule (ADR 0020), met verwijzingen als `{c:id}` en `{g:id}`. */
@@ -229,10 +229,16 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
       // Een monster met herhalingen: m = het aantal herhalingen in die rij.
       const ofRef = resolveRef(ds, f.of)
       const m = (i: number) => (ofRef && 'group' in ofRef ? Math.max(1, rowValues(ds, ds.rows[i]!, ofRef.group).length) : 1)
+      const by = f.by ? refResult(ds, f.by, seen) : null
+      const factor = (i: number) => {
+        const k = by ? by.v[i] : (f.factor ?? 1)
+        return k === null || k === undefined || !(k > 0) ? null : k < 1 ? 1 / k : k
+      }
       return {
         ...map((v, _u, i) => {
           const r = backCalculate(cal, v, m(i))
-          return r ? [r.x, r.se] : [null, null]
+          const k = factor(i)
+          return r && k !== null ? [r.x * k, r.se === null ? null : r.se * k] : [null, null]
         }),
         decimals: Math.max(decimalsIn(ds, f.x), 2),
       }

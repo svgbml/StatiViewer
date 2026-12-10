@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type BenchTool, BUFFERS, CHAMBERS, type Chamber, SQUARES, type Square, UNITS, type Quantity, buffer, cellCount, convert, molarMass, primerInfo, rfValues, standardSeries } from '../calc/bench'
 import { VOLUME_UNITS } from '../calc/helpers'
@@ -7,6 +7,7 @@ import { type Dataset, newColumn, newId, parseNumber } from '../data/dataset'
 import { significant } from '../format'
 import { store } from '../store'
 import { newTable } from '../tables/table'
+import { enzymeActivity, purification } from '../stats/enzyme'
 
 /** De rekenhulpen van v0.42.0 (ADR 0034); het venster zelf staat in CalcDialog. */
 defineProps<{ tool: BenchTool }>()
@@ -39,6 +40,49 @@ function stdToProject() {
   const ds: Dataset = { id: newId(), name: t('calc.standards.datasetName'), columns: cols, groups: [], rows: r.tubes.map((x) => [dec(x.conc), dec(x.stock), dec(x.diluent)]) }
   p.datasets.push(ds)
   const table = { ...newTable(ds, 'data', t('table.defaultName', { n: (p.tables?.length ?? 0) + 1 })), total: true, caption: t('calc.standards.caption', { stock: std.stock, u: std.cUnit }) }
+  ;(p.tables ??= []).push(table)
+  ds.currentOutput = table.id
+  p.currentDatasetId = ds.id
+  p.currentFigureId = null
+  emit('close')
+}
+
+// Enzymactiviteit (v0.43.0): ε in mM⁻¹·cm⁻¹, volumes in mL.
+const EPSILONS = [
+  { id: 'nadh', e: 6.22 },
+  { id: 'pnp', e: 18.3 },
+  { id: 'tnb', e: 14.15 },
+  { id: 'h2o2', e: 0.0436 },
+] as const
+const act = reactive({ dA: '', blank: '', epsilon: '6,22', path: '1', total: '1', enzyme: '0,05', dilution: '1', protein: '' })
+const actOut = computed(() => {
+  const dA = num(act.dA)
+  return dA === null ? null : enzymeActivity({ dA, blank: num(act.blank) ?? 0, epsilon: num(act.epsilon) ?? NaN, path: num(act.path) ?? NaN, total: num(act.total) ?? NaN, enzyme: num(act.enzyme) ?? NaN, dilution: num(act.dilution) ?? 1, protein: num(act.protein) })
+})
+const setEpsilon = (e: number) => (act.epsilon = String(e).replace('.', locale.value === 'en' ? '.' : ','))
+
+// Zuiveringstabel: volume in mL, eiwit in mg/mL, activiteit in U/mL.
+const steps = ref([
+  { name: '', volume: '', protein: '', activity: '' },
+  { name: '', volume: '', protein: '', activity: '' },
+])
+const purOut = computed(() => purification(steps.value.map((s, i) => ({ name: s.name.trim() || t('calc.purification.step', { n: i + 1 }), volume: num(s.volume) ?? NaN, protein: num(s.protein) ?? NaN, activity: num(s.activity) ?? NaN }))))
+function purToProject() {
+  const r = purOut.value
+  const p = store.current.value
+  if (!r || !p) return
+  const fmt = (v: number | null) => (v === null ? '' : significant(v, 4, locale.value))
+  const cols = [
+    newColumn(t('calc.purification.name'), '', 'text'),
+    newColumn(t('calc.purification.totalProtein'), 'mg'),
+    newColumn(t('calc.purification.totalActivity'), 'U'),
+    newColumn(t('calc.purification.specific'), 'U/mg'),
+    newColumn(t('calc.purification.yield'), '%'),
+    newColumn(t('calc.purification.fold'), ''),
+  ]
+  const ds: Dataset = { id: newId(), name: t('calc.purification.datasetName'), columns: cols, groups: [], rows: r.map((x) => [x.name, fmt(x.totalProtein), fmt(x.totalActivity), fmt(x.specific), fmt(x.yield), fmt(x.fold)]) }
+  p.datasets.push(ds)
+  const table = { ...newTable(ds, 'data', t('table.defaultName', { n: (p.tables?.length ?? 0) + 1 })), caption: t('calc.purification.caption') }
   ;(p.tables ??= []).push(table)
   ds.currentOutput = table.id
   p.currentDatasetId = ds.id
@@ -215,6 +259,57 @@ const convOut = computed(() => {
     <p class="hint">{{ $t('calc.rf.explain') }}</p>
   </section>
 
+  <section v-else-if="tool === 'activity'" class="pane">
+    <p class="hint">{{ $t('calc.activity.hint') }}</p>
+    <div class="row">
+      <button v-for="e in EPSILONS" :key="e.id" class="chip" @click="setEpsilon(e.e)">{{ $t(`calc.activity.eps.${e.id}`) }}</button>
+    </div>
+    <div class="grid4">
+      <label class="fl">{{ $t('calc.activity.dA') }}<input v-model="act.dA" class="in" inputmode="decimal" placeholder="0,150" /></label>
+      <label class="fl">{{ $t('calc.activity.blank') }}<input v-model="act.blank" class="in" inputmode="decimal" placeholder="0" /></label>
+      <label class="fl">{{ $t('calc.activity.epsilon') }}<input v-model="act.epsilon" class="in" inputmode="decimal" /></label>
+      <label class="fl">{{ $t('calc.activity.path') }}<input v-model="act.path" class="in" inputmode="decimal" /></label>
+      <label class="fl">{{ $t('calc.activity.total') }}<input v-model="act.total" class="in" inputmode="decimal" /></label>
+      <label class="fl">{{ $t('calc.activity.enzyme') }}<input v-model="act.enzyme" class="in" inputmode="decimal" /></label>
+      <label class="fl">{{ $t('calc.activity.dilution') }}<input v-model="act.dilution" class="in" inputmode="decimal" /></label>
+      <label class="fl">{{ $t('calc.activity.protein') }}<input v-model="act.protein" class="in" inputmode="decimal" /></label>
+    </div>
+    <div v-if="actOut" class="out" role="status">
+      <p><b>{{ $t('calc.activity.perMl', { v: show(actOut.perMl) }) }}</b></p>
+      <p v-if="actOut.perMg !== null">{{ $t('calc.activity.perMg', { v: show(actOut.perMg) }) }}</p>
+      <p>{{ $t('calc.activity.inCuvette', { v: show(actOut.inCuvette) }) }}</p>
+    </div>
+    <p v-else-if="act.dA.trim()" class="warn">{{ $t('calc.activity.invalid') }}</p>
+    <p class="hint">{{ $t('calc.activity.explain') }}</p>
+  </section>
+
+  <section v-else-if="tool === 'purification'" class="pane">
+    <p class="hint">{{ $t('calc.purification.hint') }}</p>
+    <table class="t steps">
+      <thead><tr><th>{{ $t('calc.purification.name') }}</th><th>{{ $t('calc.purification.volume') }}</th><th>{{ $t('calc.purification.protein') }}</th><th>{{ $t('calc.purification.activity') }}</th><th /></tr></thead>
+      <tbody>
+        <tr v-for="(s, i) in steps" :key="i">
+          <td><input v-model="s.name" class="in" :placeholder="$t('calc.purification.step', { n: i + 1 })" :aria-label="$t('calc.purification.name')" /></td>
+          <td><input v-model="s.volume" class="in" inputmode="decimal" :aria-label="$t('calc.purification.volume')" /></td>
+          <td><input v-model="s.protein" class="in" inputmode="decimal" :aria-label="$t('calc.purification.protein')" /></td>
+          <td><input v-model="s.activity" class="in" inputmode="decimal" :aria-label="$t('calc.purification.activity')" /></td>
+          <td><button class="chip" :disabled="steps.length <= 1" :aria-label="$t('calc.purification.remove')" @click="steps.splice(i, 1)">×</button></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="row"><button class="chip" @click="steps.push({ name: '', volume: '', protein: '', activity: '' })">{{ $t('calc.purification.add') }}</button></div>
+    <div v-if="purOut" class="out" role="status">
+      <table class="t">
+        <thead><tr><th>{{ $t('calc.purification.name') }}</th><th class="n">{{ $t('calc.purification.totalProtein') }} (mg)</th><th class="n">{{ $t('calc.purification.totalActivity') }} (U)</th><th class="n">{{ $t('calc.purification.specific') }} (U/mg)</th><th class="n">{{ $t('calc.purification.yield') }}</th><th class="n">{{ $t('calc.purification.fold') }}</th></tr></thead>
+        <tbody>
+          <tr v-for="x in purOut" :key="x.name"><td>{{ x.name }}</td><td class="n">{{ show(x.totalProtein) }}</td><td class="n">{{ show(x.totalActivity) }}</td><td class="n">{{ show(x.specific) }}</td><td class="n">{{ fixed(x.yield, 0) }} %</td><td class="n">{{ fixed(x.fold, 1) }}</td></tr>
+        </tbody>
+      </table>
+      <button class="btn btn-primary" @click="purToProject">{{ $t('calc.standards.toTable') }}</button>
+    </div>
+    <p class="hint">{{ $t('calc.purification.explain') }}</p>
+  </section>
+
   <section v-else class="pane">
     <div class="row">
       <button v-for="q in Object.keys(UNITS) as Quantity[]" :key="q" class="chip" :class="{ on: conv.q === q }" @click="setQuantity(q)">{{ $t(`calc.convert.${q}`) }}</button>
@@ -252,4 +347,6 @@ const convOut = computed(() => {
 .chip.on { border-color: var(--accent); background: var(--accent-light); font-weight: 600; }
 .btn-primary { align-self: flex-start; height: 38px; font-size: 0.8125rem; }
 .btn-primary:disabled { opacity: .5; }
+.steps td { padding: 2px 4px 2px 0; border: 0; }
+.chip:disabled { opacity: .4; }
 </style>

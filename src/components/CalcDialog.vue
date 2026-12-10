@@ -14,7 +14,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 
 type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix' | 'power' | BenchTool
-const TOOLS: Tool[] = ['dilution', 'serial', 'standards', 'solution', 'molar', 'buffer', 'beer', 'cells', 'mix', 'primer', 'rf', 'convert', 'yield', 'error', 'power']
+const TOOLS: Tool[] = ['dilution', 'serial', 'standards', 'solution', 'molar', 'buffer', 'beer', 'activity', 'cells', 'mix', 'primer', 'rf', 'convert', 'yield', 'purification', 'error', 'power']
 const isBench = (x: Tool): x is BenchTool => (BENCH_TOOLS as readonly string[]).includes(x)
 const tool = ref<Tool>('dilution')
 

@@ -7,8 +7,8 @@ import { regression } from './stats'
  * Soorten meetreeksen die de site herkent aan de grootheden van x en y, met de berekening die erbij hoort
  * (ADR 0014). Een standaardreeks en een groeicurve hebben al een eigen kaart.
  */
-export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
-export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'titration', 'spectrum', 'temperature', 'ladder']
+export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'binding' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
+export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'binding', 'titration', 'spectrum', 'temperature', 'ladder']
 
 export function detectSeries(ds: Dataset, x: string | null | undefined, y: string | null | undefined): SeriesKind | null {
   const qx = refQuantity(ds, x)
@@ -19,6 +19,9 @@ export function detectSeries(ds: Dataset, x: string | null | undefined, y: strin
   if (qx === 'wavelength') return 'spectrum'
   if (qx === 'temperature') return 'temperature'
   if (qx === 'concentration' && qy === 'rate') return 'enzyme'
+  // Binding: de naam van y zegt het (gebonden, bound), want de grootheid is vaak een signaal of een massa.
+  const yName = y ? ds.columns.find((c) => (y.startsWith('g:') ? c.group === y.slice(2) : c.id === y.slice(2)))?.name ?? '' : ''
+  if ((qx === 'concentration' || /ligand/i.test(ds.columns.find((c) => c.id === x?.slice(2))?.name ?? '')) && /gebonden|bound|binding|^B(\s|\(|$)/i.test(yName)) return 'binding'
   if (qx === 'dose' || (qx === 'concentration' && qy === 'percentage')) return 'doseResponse'
   if (qx === 'time' && (qy === 'concentration' || qy === 'absorbance')) return 'kinetics'
   return null

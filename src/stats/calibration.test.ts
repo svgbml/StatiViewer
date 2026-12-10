@@ -68,6 +68,25 @@ describe('terugrekenen als berekende kolom', () => {
     expect(ds.rows[8]![3]).toBe('1,352')
   })
 
+  it('rekent met de verdunning terug naar het oorspronkelijke monster (v0.43.0)', () => {
+    const ds = bradford()
+    const [, x, y] = ds.columns.map((c) => `c:${c.id}`)
+    ds.columns.push({ id: 'k', name: 'In het monster', unit: 'mg/mL', kind: 'number', group: null, formula: { op: 'backCalc', of: y!, x: x!, y: y!, factor: 10 } })
+    ds.rows.forEach((r) => r.push(''))
+    const res = evaluate(ds, ds.columns[3]!)
+    expect(res.v[7]).toBeCloseTo(5.206083434379917, 11)
+    expect(res.u[7]).toBeCloseTo(0.04899860672946433, 11)
+    // Een fractie (0,1) is dezelfde verdunning; per rij uit een kolom kan ook.
+    ds.columns[3]!.formula = { op: 'backCalc', of: y!, x: x!, y: y!, factor: 0.1 }
+    expect(evaluate(ds, ds.columns[3]!).v[7]).toBeCloseTo(5.206083434379917, 11)
+    ds.columns.push({ id: 'f', name: 'Verdunning', unit: '', kind: 'number', group: null })
+    ds.rows.forEach((r, i) => r.push(i === 7 ? '20' : ''))
+    ds.columns[3]!.formula = { op: 'backCalc', of: y!, x: x!, y: y!, by: 'c:f' }
+    const per = evaluate(ds, ds.columns[3]!)
+    expect(per.v[7]).toBeCloseTo(10.412166868759834, 10)
+    expect(per.v[8]).toBeNull()
+  })
+
   it('stelt terugrekenen voor bij een kolom die `BSA berekend` heet', () => {
     const ds = bradford()
     ds.columns.push({ id: 'k', name: 'BSA berekend', unit: 'mg/mL', kind: 'number', group: null })
