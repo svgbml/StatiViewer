@@ -309,7 +309,14 @@
       "boxplot": "Box plot",
       "pie": "Pie",
       "violin": "Violin",
-      "beeswarm": "Beeswarm"
+      "beeswarm": "Beeswarm",
+      "qq": "Q-Q",
+      "volcano": "Volcano",
+      "forest": "Forest",
+      "contour": "Contour",
+      "surface": "3D surface",
+      "radar": "Radar",
+      "venn": "Venn"
     },
     "x": "x-axis",
     "y": "y-axis",
@@ -419,7 +426,14 @@
     "breakHint": "A broken axis leaves out the part between two values, for example to show a large and a small value together. Mention it in your caption; a broken axis can make a difference look larger.",
     "typeHints": {
       "violin": "Each chosen series becomes a violin: the width shows where the values lie (kernel density), with the median as a white dot and the quartiles as a black bar.",
-      "beeswarm": "Each chosen series becomes a column with all individual values side by side, with a line at the median."
+      "beeswarm": "Each chosen series becomes a column with all individual values side by side, with a line at the median.",
+      "qq": "Each series against the normal distribution. If the points lie on the dashed line, the series is roughly normal; an arc points to skewness, bending ends to heavy tails.",
+      "volcano": "x: log₂ fold change, y: the column with p-values (becomes −log₁₀ p). Coloured are the points with p < 0.05 and a difference of at least 2 times (|log₂ FC| ≥ 1). With ‘Labels’ the names of the ten strongest are shown.",
+      "forest": "x: a text column with the names (studies, groups). Choose three series in this order: estimate, lower and upper limit of the interval. The dashed line is at 0, or at 1 for ratios (odds ratio, RR, HR).",
+      "contour": "x and two series: y and the outcome z. A quadratic response surface is fitted through the points (z = b₀ + b₁x + b₂y + b₃x² + b₄y² + b₅xy); the colours and white lines show that surface, the crosses the measurements.",
+      "surface": "The same response surface as in Contour, as a 3D wireframe. Useful to see the shape; reading values works better in the contour plot.",
+      "radar": "x: a text column with the names; each name becomes a line. Choose at least three series as axes. Each axis runs from 0 to the largest value on that axis.",
+      "venn": "Choose two or three columns with names (for example genes or species). The numbers count how many names fall in each region; capitals do not matter. The circles are the same size, even if the lists are not."
     },
     "errorColY": "± y from column",
     "errorColX": "± x from column",
@@ -469,7 +483,14 @@
     },
     "gif": "Animation (GIF)",
     "gifHint": "Saves the animation as a GIF, for a presentation",
-    "animHint": "The animation shows the rows one by one, on the axes of the whole chart. The trendline appears in the last frame."
+    "animHint": "The animation shows the rows one by one, on the axes of the whole chart. The trendline appears in the last frame.",
+    "quantiles": "Theoretical quantiles (normal)",
+    "inset": "Zoom in the corner",
+    "insetXFrom": "x from",
+    "insetXTo": "x to",
+    "insetYFrom": "y from",
+    "insetYTo": "y to",
+    "insetHint": "Give an x range (and optionally a y range) to show that part enlarged in a corner of the chart. The corner with the fewest points is chosen; a dashed frame shows where the part is."
   },
   "table": {
     "defaultName": "Table {n}",

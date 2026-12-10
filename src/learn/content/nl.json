@@ -47,6 +47,48 @@
       "when": "Bij weinig tot middelmatig veel metingen per groep (tot zo'n honderd): je ziet elke waarde.",
       "example": "De concentratie van een geneesmiddel in het bloed van acht proefdieren per dosis.",
       "careful": "Bij heel veel metingen wordt het een vlek; kies dan een boxplot of vioolplot."
+    },
+    "qq": {
+      "what": "Zet de gemeten waarden uit tegen wat je bij een normale verdeling zou verwachten.",
+      "when": "Om te zien of je een t-toets of ANOVA mag doen, of om scheefheid en uitschieters te vinden.",
+      "example": "De residuen van een ijklijn, of de lengte van 30 planten.",
+      "careful": "Bij weinig metingen (minder dan 10) wijken punten altijd een beetje af; kijk naar een duidelijk patroon, niet naar één punt."
+    },
+    "volcano": {
+      "what": "Per gen of eiwit het verschil (log₂ fold change) tegen hoe zeker dat verschil is (−log₁₀ p).",
+      "when": "Bij veel tegelijk gemeten genen of eiwitten, zoals qPCR-panels, RNA-seq of proteomics.",
+      "example": "Duizend genen in behandelde tegen onbehandelde cellen.",
+      "careful": "Bij duizenden toetsen zijn er altijd ‘significante’ punten door toeval: gebruik gecorrigeerde p-waarden (FDR) als je die hebt."
+    },
+    "forest": {
+      "what": "Een schatting met haar betrouwbaarheidsinterval per groep of studie, onder elkaar.",
+      "when": "Om effecten uit meerdere groepen, studies of modellen te vergelijken.",
+      "example": "Het effect van een meststof in vijf proefvelden, elk met een 95%-interval.",
+      "careful": "Snijdt een interval de stippellijn, dan is dat effect niet significant. Let op de schaal: verhoudingen horen op een log-schaal."
+    },
+    "contour": {
+      "what": "Een landkaart van een uitkomst die van twee instellingen afhangt, met hoogtelijnen.",
+      "when": "Bij een proefopzet met twee factoren op meerdere niveaus (response surface), om het optimum te vinden.",
+      "example": "De opbrengst van een enzym bij verschillende pH en temperatuur.",
+      "careful": "Het oppervlak is een kwadratisch model; buiten de gemeten punten is het een gok."
+    },
+    "surface": {
+      "what": "Hetzelfde oppervlak als de contourplot, maar als draadmodel in 3D.",
+      "when": "Voor een eerste indruk van de vorm: een top, een zadel of een helling.",
+      "example": "De opbrengst als functie van pH en temperatuur.",
+      "careful": "Een 3D-plaatje vertekent; lees waarden af in de contourplot."
+    },
+    "radar": {
+      "what": "Meerdere kenmerken per monster op assen in een cirkel; elk monster wordt een veelhoek.",
+      "when": "Om profielen van een paar monsters op veel kenmerken te vergelijken.",
+      "example": "Het smaakprofiel (zoet, zuur, bitter, …) van vier appelrassen.",
+      "careful": "De vorm hangt af van de volgorde van de assen, en oppervlakken zijn moeilijk te vergelijken. Bij meer dan vijf monsters wordt het onleesbaar."
+    },
+    "venn": {
+      "what": "Overlap tussen twee of drie lijsten: hoeveel namen in één, twee of alle drie voorkomen.",
+      "when": "Bij lijsten van genen, soorten of stoffen uit verschillende metingen of bronnen.",
+      "example": "Genen die omhoog gaan bij drie verschillende behandelingen.",
+      "careful": "De cirkels zijn niet naar grootte getekend; lees de getallen."
     }
   },
   "tests": {

@@ -1,3 +1,4 @@
+import { SPECIAL_TYPES, type SpecialType, insetLayers, specialSpec } from './special'
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, cellText, cellValue, groupUnit, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
 import { columnTimes, isTimeColumn, parseDateTime, timeFormat } from '../data/time'
@@ -13,11 +14,13 @@ import { stars, tCritical, tTestIndependent } from '../stats/tests'
 import { beeswarm, violins } from './shapes'
 import { trendBand } from '../stats/ci'
 
-export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm'
+export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm' | SpecialType
 /** Alle grafieksoorten, in de volgorde van de keuzelijst. */
-export const CHART_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm']
+export const CHART_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm', ...SPECIAL_TYPES]
 /** Grafieksoorten zonder x-kolom: elke reeks is een categorie. */
-export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm']
+export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm', 'qq', 'venn']
+/** Grafieken met categorieën (een tekstkolom) op x. */
+export const TEXT_X: ChartType[] = ['bar', 'pie', 'forest', 'radar']
 export type StyleName = 'report' | 'presentation' | 'screen'
 
 /** De vakjes: onderdelen van een grafiek die aan of uit kunnen. */
@@ -128,11 +131,13 @@ export interface Chart extends OutputSettings {
   /** Gekozen tijdschriftstijl en de bijbehorende exportbreedte. */
   journal?: string | null
   exportWidthCm?: number | null
+  /** Ingezoomd stukje in de hoek (v0.48.0): x-bereik en eventueel y-bereik. */
+  inset?: { x: [number, number]; y?: [number, number] | null } | null
 }
 
 export interface BuildOptions {
   locale: string
-  words: { count: string; value: string }
+  words: { count: string; value: string; quantiles?: string }
   /** Alle datasets van het project, voor reeksen uit een andere dataset. */
   datasets?: Dataset[]
 }
@@ -284,6 +289,17 @@ export function refLabel(ds: Dataset, value: string | null, withUnit = true) {
   return withUnit ? headerLabel(label) : label.name
 }
 
+/** Hoeveel reeksen een grafiek wil: forest plot 3 (schatting, onder, boven), contour 2 (y en z), radar alle, Venn 2 of 3 lijsten. */
+export function defaultY(type: ChartType, options: { value: string; kind: string }[], x: string | null, y: string | null): string[] {
+  const numeric = options.filter((o) => o.kind === 'number' && o.value !== x).map((o) => o.value)
+  const start = y && y !== x ? [y, ...numeric.filter((v) => v !== y)] : numeric
+  if (type === 'forest') return start.slice(0, 3)
+  if (type === 'contour' || type === 'surface') return start.slice(0, 2)
+  if (type === 'radar') return start.slice(0, 8)
+  if (type === 'venn') return options.filter((o) => o.kind === 'text').map((o) => o.value).slice(0, 3).concat(numeric).slice(0, 3)
+  return y ? [y] : []
+}
+
 export function newChart(ds: Dataset, type: ChartType, name: string, style: StyleName = 'report'): Chart {
   const options = seriesOptions(ds)
   const numeric = options.filter((o) => o.kind === 'number').map((o) => o.value)
@@ -299,14 +315,14 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
     null
   const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
   const text = texts.find((v) => refRole(ds, v) === 'label') ?? texts[0]
-  const x = (type === 'bar' || type === 'pie') && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
+  const x = TEXT_X.includes(type) && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
   return {
     id: newId(),
     datasetId: ds.id,
     name,
     type,
     x,
-    y: y ? [y] : [],
+    y: defaultY(type, options, x, y),
     style,
     show: styleDefaults(style, type),
     errorBars: 'sd',
@@ -503,6 +519,14 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
 
   if (chart.type === 'pie') return pieSpec(ds, chart, base, st, opts)
   if (chart.type === 'violin' || chart.type === 'beeswarm') return distributionSpec(ds, chart, base, st, opts, title, multi)
+  if ((SPECIAL_TYPES as string[]).includes(chart.type)) {
+    const sp = specialSpec(chart.type as SpecialType, {
+      ds, x: chart.x, y: chart.y, label: (r) => refLabel(ds, r, show.units), title, xTitle: chart.xTitle, yTitle: chart.yTitle, palette: pal, color: chart.colors?.[chart.y[0] ?? ''] ?? (chart.palette && chart.palette !== 'okabe' ? pal[0]! : st.color),
+      point: st.point, stroke: st.stroke, width: base.width, height: base.height, fontSize: st.fontSize, dataLabels: show.dataLabels, legend: show.legend,
+      quantiles: opts.words.quantiles ?? (opts.locale === 'en' ? 'Theoretical quantiles (normal)' : 'Theoretische kwantielen (normaal)'),
+    })
+    return { ...base, ...(sp ?? { data: { values: [] }, mark: 'point' }) } as TopLevelSpec
+  }
 
   const xRef = resolveRef(ds, chart.x)
   // Een tekstkolom met kloktijden of datums wordt een echte tijdas (ADR 0017); trendlijnen en
@@ -690,6 +714,9 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     return { ...base, layer: [{ data: { values: data }, layer }, { data: { values: right }, layer: rightLayers }], resolve: { scale: { y: 'independent' } } } as TopLevelSpec
   }
 
+  // Ingezoomd stukje in de hoek (v0.48.0), alleen bij getallen op beide assen zonder log-schaal.
+  if (chart.inset && numericX && (chart.type === 'scatter' || chart.type === 'line') && !chart.axes.x.log && !chart.axes.y.log)
+    layer.push(...insetLayers(data.map((p) => ({ x: p.x as number, y: p.y, series: p.series })), chart.inset, color, st.point))
   const spec = { ...base, data: { values: data }, layer }
   const brk = chart.yBreak
   if (brk && brk[0] < brk[1] && (chart.type !== 'bar' || !stacked) && !chart.axes.y.log) {

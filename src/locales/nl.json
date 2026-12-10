@@ -309,7 +309,14 @@
       "boxplot": "Boxplot",
       "pie": "Taart",
       "violin": "Viool",
-      "beeswarm": "Beeswarm"
+      "beeswarm": "Beeswarm",
+      "qq": "Q-Q",
+      "volcano": "Vulkaan",
+      "forest": "Forest",
+      "contour": "Contour",
+      "surface": "3D-oppervlak",
+      "radar": "Radar",
+      "venn": "Venn"
     },
     "x": "x-as",
     "y": "y-as",
@@ -419,7 +426,14 @@
     "breakHint": "Een gebroken as laat het stuk tussen twee waarden weg, bijvoorbeeld om een grote en een kleine waarde samen te tonen. Noem het in je bijschrift; een gebroken as kan een verschil groter laten lijken.",
     "typeHints": {
       "violin": "Elke gekozen reeks wordt een viool: de breedte toont waar de waarden liggen (kerndichtheid), met de mediaan als wit punt en de kwartielen als zwarte balk.",
-      "beeswarm": "Elke gekozen reeks wordt een kolom met alle losse waarden naast elkaar, met een streep bij de mediaan."
+      "beeswarm": "Elke gekozen reeks wordt een kolom met alle losse waarden naast elkaar, met een streep bij de mediaan.",
+      "qq": "Elke reeks tegen de normale verdeling. Liggen de punten op de stippellijn, dan is de reeks ongeveer normaal verdeeld; een boog wijst op scheefheid, afbuigende uiteinden op dikke staarten.",
+      "volcano": "x: log₂ fold change, y: de kolom met p-waarden (wordt −log₁₀ p). Gekleurd zijn de punten met p < 0,05 en een verschil van minstens 2 keer (|log₂ FC| ≥ 1). Met ‘Getallen’ staan de namen van de tien sterkste erbij.",
+      "forest": "x: een tekstkolom met de namen (studies, groepen). Kies drie reeksen in deze volgorde: schatting, ondergrens en bovengrens van het interval. De stippellijn staat op 0, of op 1 bij verhoudingen (odds ratio, RR, HR).",
+      "contour": "x en twee reeksen: y en de uitkomst z. Er wordt een kwadratisch responsoppervlak door de punten gepast (z = b₀ + b₁x + b₂y + b₃x² + b₄y² + b₅xy); de kleuren en witte lijnen tonen dat oppervlak, de kruisjes de metingen.",
+      "surface": "Hetzelfde responsoppervlak als bij Contour, als draadmodel in 3D. Handig om de vorm te zien; aflezen gaat beter in de contourplot.",
+      "radar": "x: een tekstkolom met de namen; elke naam wordt een lijn. Kies minstens drie reeksen als assen. Elke as loopt van 0 tot de grootste waarde op die as.",
+      "venn": "Kies twee of drie kolommen met namen (bijvoorbeeld genen of soorten). De getallen tellen hoeveel namen in elk gebied vallen; hoofdletters tellen niet. De cirkels zijn even groot, ook als de lijsten dat niet zijn."
     },
     "errorColY": "± y uit kolom",
     "errorColX": "± x uit kolom",
@@ -469,7 +483,14 @@
     },
     "gif": "Animatie (GIF)",
     "gifHint": "Bewaart de animatie als GIF, voor een presentatie",
-    "animHint": "De animatie laat de rijen één voor één verschijnen, op de assen van de hele grafiek. De trendlijn komt in het laatste beeld."
+    "animHint": "De animatie laat de rijen één voor één verschijnen, op de assen van de hele grafiek. De trendlijn komt in het laatste beeld.",
+    "quantiles": "Theoretische kwantielen (normaal)",
+    "inset": "Inzoomen in de hoek",
+    "insetXFrom": "x van",
+    "insetXTo": "x tot",
+    "insetYFrom": "y van",
+    "insetYTo": "y tot",
+    "insetHint": "Geef een x-bereik (en eventueel een y-bereik) om dat stukje vergroot in een hoek van de grafiek te tonen. De hoek met de minste punten wordt gekozen; een stippelkader toont waar het stukje ligt."
   },
   "table": {
     "defaultName": "Tabel {n}",

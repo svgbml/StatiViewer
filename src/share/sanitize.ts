@@ -136,6 +136,7 @@ export function checkChart(v: Obj, ds: Dataset): Chart {
     fontSize: nullable(num(4, 96)),
     journal: nullable(str(100)),
     exportWidthCm: nullable(num(1, 200)),
+    inset: nullable(obj({ x: pair, y: nullable(pair) }, { y: null }, ['x'])),
   })
 }
 

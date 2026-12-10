@@ -47,6 +47,48 @@
       "when": "With few to moderately many measurements per group (up to about a hundred): you see every value.",
       "example": "The blood concentration of a drug in eight animals per dose.",
       "careful": "With very many measurements it becomes a blob; choose a box plot or violin plot instead."
+    },
+    "qq": {
+      "what": "Plots the measured values against what you would expect from a normal distribution.",
+      "when": "To see whether a t-test or ANOVA is allowed, or to find skewness and outliers.",
+      "example": "The residuals of a calibration line, or the length of 30 plants.",
+      "careful": "With few measurements (fewer than 10) points always deviate a little; look for a clear pattern, not one point."
+    },
+    "volcano": {
+      "what": "Per gene or protein the difference (log₂ fold change) against how certain that difference is (−log₁₀ p).",
+      "when": "With many genes or proteins measured at once, such as qPCR panels, RNA-seq or proteomics.",
+      "example": "A thousand genes in treated against untreated cells.",
+      "careful": "With thousands of tests there are always ‘significant’ points by chance: use corrected p-values (FDR) if you have them."
+    },
+    "forest": {
+      "what": "An estimate with its confidence interval per group or study, one below the other.",
+      "when": "To compare effects from several groups, studies or models.",
+      "example": "The effect of a fertiliser in five field trials, each with a 95% interval.",
+      "careful": "If an interval crosses the dashed line, that effect is not significant. Mind the scale: ratios belong on a log scale."
+    },
+    "contour": {
+      "what": "A map of an outcome that depends on two settings, with contour lines.",
+      "when": "With a design of two factors at several levels (response surface), to find the optimum.",
+      "example": "The yield of an enzyme at different pH and temperature.",
+      "careful": "The surface is a quadratic model; outside the measured points it is a guess."
+    },
+    "surface": {
+      "what": "The same surface as the contour plot, but as a 3D wireframe.",
+      "when": "For a first impression of the shape: a peak, a saddle or a slope.",
+      "example": "The yield as a function of pH and temperature.",
+      "careful": "A 3D picture distorts; read values from the contour plot."
+    },
+    "radar": {
+      "what": "Several properties per sample on axes in a circle; each sample becomes a polygon.",
+      "when": "To compare profiles of a few samples on many properties.",
+      "example": "The taste profile (sweet, sour, bitter, …) of four apple varieties.",
+      "careful": "The shape depends on the order of the axes, and areas are hard to compare. With more than five samples it becomes unreadable."
+    },
+    "venn": {
+      "what": "Overlap between two or three lists: how many names occur in one, two or all three.",
+      "when": "With lists of genes, species or substances from different measurements or sources.",
+      "example": "Genes that go up under three different treatments.",
+      "careful": "The circles are not drawn to size; read the numbers."
     }
   },
   "tests": {

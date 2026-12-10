@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { TopLevelSpec } from 'vega-lite'
 import { animationRows, canAnimate, frameInput, frameSizes, framesToGif, pinDomains } from '../charts/animate'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TOGGLES, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { calcView } from '../data/checks'
@@ -36,7 +36,11 @@ const confirming = ref(false)
 const options = computed(() => seriesOptions(props.dataset))
 const numeric = computed(() => options.value.filter((o) => o.kind === 'number'))
 const usesX = computed(() => !NO_X.includes(props.chart.type))
-const xOptions = computed(() => (props.chart.type === 'bar' || props.chart.type === 'pie' ? options.value : numeric.value))
+const xOptions = computed(() => (TEXT_X.includes(props.chart.type) ? options.value : numeric.value))
+/** Reeksen om te kiezen: bij een Venn-diagram ook tekstkolommen (lijsten met namen). */
+const yChoices = computed(() => (props.chart.type === 'venn' ? options.value : numeric.value))
+const SPECIAL = ['qq', 'volcano', 'forest', 'contour', 'surface', 'radar', 'venn']
+const HINTED = ['violin', 'beeswarm', ...SPECIAL]
 const hasGroups = computed(() => props.chart.y.some((y) => y.startsWith('g:')))
 const numericX = computed(() => props.chart.type === 'scatter' || props.chart.type === 'line')
 const single = computed(() => props.chart.type === 'histogram' || props.chart.type === 'pie')
@@ -61,6 +65,12 @@ function setBreak(i: 0 | 1, e: Event) {
 const toggles = computed(() =>
   TOGGLES.filter((key: keyof Toggles) => {
     const type = props.chart.type
+    if (SPECIAL.includes(type)) {
+      if (key === 'legend') return type === 'radar' || (type === 'qq' && props.chart.y.length > 1)
+      if (key === 'dataLabels') return type === 'volcano' || type === 'forest'
+      if (key === 'grid' || key === 'axisTitles' || key === 'units') return type !== 'venn' && type !== 'radar' && type !== 'surface'
+      return false
+    }
     if (key === 'legend') return type === 'pie' || (props.chart.y.length + (props.chart.y2?.length ?? 0) > 1 && type !== 'histogram' && type !== 'violin' && type !== 'beeswarm')
     if (key === 'errorBars') return numericX.value || (hasGroups.value && type === 'bar' && !stacked.value)
     if (key === 'band') return numericX.value && props.chart.show.trendline && (props.chart.trend.type === 'linear' || props.chart.trend.type === 'polynomial')
@@ -140,7 +150,7 @@ function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
 const loc = computed(() => outputLocales(locale.value, props.chart))
 const buildOpts = computed(() => ({
   locale: loc.value.numbers,
-  words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+  words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }), quantiles: t('chart.quantiles', {}, { locale: loc.value.words }) },
   datasets: (store.current.value?.datasets ?? []).map(calcView),
 }))
 const spec = computed(() => buildSpec(props.dataset, props.chart, buildOpts.value))
@@ -421,6 +431,19 @@ function setType(type: ChartType) {
     c.x = options.value.find((o) => o.kind === 'text')?.value ?? options.value.find((o) => !c.y.includes(o.value))?.value ?? null
   }
   if ((type === 'scatter' || type === 'line') && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
+  // Nieuwe soorten (v0.48.0): tekst op x bij forest en radar, getallen bij vulkaan en contour; genoeg reeksen.
+  if ((type === 'forest' || type === 'radar') && !options.value.some((o) => o.value === c.x && o.kind === 'text')) c.x = options.value.find((o) => o.kind === 'text')?.value ?? c.x
+  if ((type === 'volcano' || type === 'contour' || type === 'surface') && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
+  const want = type === 'forest' ? 3 : type === 'contour' || type === 'surface' ? 2 : type === 'radar' ? 3 : type === 'venn' ? 2 : 1
+  if (c.y.length < want || (type === 'venn' && c.y.length > 3)) c.y = defaultY(type, options.value, c.x, c.y[0] ?? null)
+  if (type === 'volcano') c.y = c.y.slice(0, 1)
+}
+function setInset(i: 0 | 1 | 2 | 3, e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  const cur: (number | null)[] = [props.chart.inset?.x[0] ?? null, props.chart.inset?.x[1] ?? null, props.chart.inset?.y?.[0] ?? null, props.chart.inset?.y?.[1] ?? null]
+  cur[i] = v
+  const [a, b, c, d] = cur as [number | null, number | null, number | null, number | null]
+  props.chart.inset = a !== null && b !== null && a !== b ? { x: [Math.min(a, b), Math.max(a, b)], y: c !== null && d !== null && c !== d ? [Math.min(c, d), Math.max(c, d)] : null } : null
 }
 
 // Een kolom die naar de x-as gaat, is geen y-reeks meer.
@@ -468,7 +491,7 @@ function setBins(e: Event) {
         {{ single ? $t('chart.values') : $t('chart.y') }}
         <div class="chips">
           <button
-            v-for="o in numeric"
+            v-for="o in yChoices"
             :key="o.value"
             class="chip"
             :class="{ on: chart.y.includes(o.value) }"
@@ -492,7 +515,7 @@ function setBins(e: Event) {
       <label v-if="chart.y.length > 1" class="inline check"><input type="checkbox" :checked="!!chart.bar?.stacked" @change="setBar('stacked', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.stacked') }}</label>
       <label class="inline check"><input type="checkbox" :checked="!!chart.bar?.horizontal" @change="setBar('horizontal', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.horizontal') }}</label>
     </div>
-    <p v-if="chart.type === 'violin' || chart.type === 'beeswarm'" class="hint">{{ $t(`chart.typeHints.${chart.type}`) }}</p>
+    <p v-if="HINTED.includes(chart.type)" class="hint">{{ $t(`chart.typeHints.${chart.type}`) }}</p>
 
     <div class="row" role="group" :aria-label="$t('chart.parts')" data-part="parts" :class="{ flash: flash === 'parts' }">
       <button v-for="key in toggles" :key="key" class="chip" :class="{ on: chart.show[key] }" :aria-pressed="chart.show[key]" :disabled="key === 'equation' && !chart.show.trendline" @click="toggle(key)">
@@ -707,8 +730,16 @@ function setBins(e: Event) {
         <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.breakFrom')" :placeholder="$t('chart.breakFrom')" :value="chart.yBreak?.[0] ?? ''" @change="setBreak(0, $event)" />
         <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.breakTo')" :placeholder="$t('chart.breakTo')" :value="chart.yBreak?.[1] ?? ''" @change="setBreak(1, $event)" />
       </div>
+      <div v-if="numericX" class="row">
+        <span class="label">{{ $t('chart.inset') }}</span>
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.insetXFrom')" :placeholder="$t('chart.insetXFrom')" :value="chart.inset?.x[0] ?? ''" @change="setInset(0, $event)" />
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.insetXTo')" :placeholder="$t('chart.insetXTo')" :value="chart.inset?.x[1] ?? ''" @change="setInset(1, $event)" />
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.insetYFrom')" :placeholder="$t('chart.insetYFrom')" :value="chart.inset?.y?.[0] ?? ''" @change="setInset(2, $event)" />
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.insetYTo')" :placeholder="$t('chart.insetYTo')" :value="chart.inset?.y?.[1] ?? ''" @change="setInset(3, $event)" />
+      </div>
       <p class="hint">{{ $t('chart.logHint') }}</p>
       <p class="hint">{{ $t('chart.breakHint') }}</p>
+      <p v-if="numericX" class="hint">{{ $t('chart.insetHint') }}</p>
     </details>
 
     <details v-if="numericX" class="texts" :open="notesOpen" @toggle="notesOpen = ($event.target as HTMLDetailsElement).open">

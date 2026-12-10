@@ -529,6 +529,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: elke nieuwe grafiek werkt met een echte dataset en als PNG en SVG te exporteren is.
 
+**Klaar**: zeven nieuwe grafieksoorten: Q-Q-plot, vulkaanplot, forest plot, contourplot en 3D-oppervlak (met een kwadratisch responsoppervlak), radargrafiek en Venn-diagram. Spreidings- en lijndiagrammen kunnen een ingezoomd stukje in de hoek tonen. Elke soort wordt in de tests gecompileerd; het rekenwerk klopt met SciPy en NumPy. Zie ADR 0040.
+
 ### v0.49.0: Foto's in figuren
 - Een foto als paneel in een figuur, met labels en pijlen (161)
 - Schaalbalk op een microscoopfoto (162)

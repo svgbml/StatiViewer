@@ -34,7 +34,7 @@ function openPanel(i: number | null) {
 const spec = computed(() =>
   buildFigureSpec(props.figure, charts.value, props.project.datasets.map(calcView), {
     locale: loc.value.numbers,
-    words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+    words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }), quantiles: t('chart.quantiles', {}, { locale: loc.value.words }) },
     datasets: props.project.datasets.map(calcView),
   }),
 )
