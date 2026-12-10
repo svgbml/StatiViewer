@@ -93,7 +93,7 @@ export function photoSpec(p: Photo, width: number, fontSize: number, locale: str
     })
     layer.push(
       { data: { values: marks }, mark: { type: 'tick', thickness: 1.5, size: Math.max(10, width / 25), orient: 'horizontal' }, encoding: { x: x('x'), y: y('y'), color: { field: 'ladder', type: 'nominal', scale: { domain: [true, false], range: ['#56B4E9', '#E69F00'] }, legend: null } } },
-      { data: { values: marks }, mark: { type: 'text', align: 'left', dx: Math.max(6, width / 50), fontSize: Math.max(8, fontSize - 2), color: '#FFFFFF', stroke: '#111827', strokeWidth: 0.3 }, encoding: { x: x('x'), y: y('y'), text: { field: 't' } } },
+      { data: { values: marks }, mark: { type: 'text', align: 'left', dx: Math.max(10, width / 12), fontSize: Math.max(8, fontSize - 2), color: '#FFFFFF', stroke: '#111827', strokeWidth: 0.3 }, encoding: { x: x('x'), y: y('y'), text: { field: 't' } } },
     )
   }
   return { width, height, layer, config: { view: { stroke: null }, axis: { grid: false } } }

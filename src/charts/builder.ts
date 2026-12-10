@@ -300,13 +300,43 @@ export function refLabel(ds: Dataset, value: string | null, withUnit = true) {
 }
 
 /** Hoeveel reeksen een grafiek wil: forest plot 3 (schatting, onder, boven), contour 2 (y en z), radar alle, Venn 2 of 3 lijsten. */
-export function defaultY(type: ChartType, options: { value: string; kind: string }[], x: string | null, y: string | null): string[] {
+/**
+ * Kolommen herkend aan hun naam (v0.51.1): bij een vulkaanplot de fold change en de p-waarde,
+ * bij een forest plot schatting, ondergrens en bovengrens. Null als de namen niets zeggen.
+ */
+export function namedPicks(type: ChartType, options: { value: string; kind: string; label?: string }[]): { x?: string; y: string[] } | null {
+  const num = options.filter((o) => o.kind === 'number')
+  const find = (re: RegExp, not: string[] = []) => num.find((o) => re.test(o.label ?? '') && !not.includes(o.value))?.value
+  // Een los woord: geen letter ervoor of erna (zo telt ‘p’ in ‘pH’ niet).
+  const word = (alts: string) => new RegExp(`(?<![a-z])(${alts})(?![a-z])`, 'i')
+  if (type === 'volcano') {
+    const x = find(/fold|log2|log₂|lfc/i) ?? find(word('fc'))
+    const y = find(word('p|p-?waarde|p-?value|padj|q|fdr'), x ? [x] : [])
+    return x && y ? { x, y: [y] } : null
+  }
+  if (type === 'forest') {
+    const lo = find(/onder|lower|2[,.]5 ?%/i) ?? find(word('lo'))
+    const hi = find(/boven|upper|97[,.]5 ?%/i, lo ? [lo] : []) ?? find(word('hi'), lo ? [lo] : [])
+    const est = find(/schat|estim|effect|ratio|verschil|diff|gemiddeld|mean/i, [lo ?? '', hi ?? '']) ?? find(word('or|rr|hr'), [lo ?? '', hi ?? ''])
+    return est && lo && hi ? { y: [est, lo, hi] } : null
+  }
+  return null
+}
+
+export function defaultY(type: ChartType, options: { value: string; kind: string; label?: string }[], x: string | null, y: string | null): string[] {
+  const named = namedPicks(type, options)
+  if (named) return named.y
   const numeric = options.filter((o) => o.kind === 'number' && o.value !== x).map((o) => o.value)
   const start = y && y !== x ? [y, ...numeric.filter((v) => v !== y)] : numeric
   if (type === 'forest') return start.slice(0, 3)
   if (type === 'contour' || type === 'surface') return start.slice(0, 2)
   if (type === 'radar') return start.slice(0, 8)
-  if (type === 'venn') return options.filter((o) => o.kind === 'text').map((o) => o.value).slice(0, 3).concat(numeric).slice(0, 3)
+  if (type === 'venn') {
+    // Bij drie of meer tekstkolommen is de eerste meestal de naam van de rij, geen lijst.
+    const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
+    const lists = texts.length >= 3 ? texts.slice(1) : texts
+    return lists.length >= 2 ? lists.slice(0, 3) : [...lists, ...numeric].slice(0, 3)
+  }
   return y ? [y] : []
 }
 
@@ -326,10 +356,12 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
   const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
   const text = texts.find((v) => refRole(ds, v) === 'label') ?? texts[0]
   const x = TEXT_X.includes(type) && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
+  const named = namedPicks(type, options)
+  if (named) return { ...newChart(ds, 'scatter', name, style), type, x: named.x ?? x, y: named.y, show: styleDefaults(style, type) }
   if (type === 'map') {
     // Kaart: lengtegraad op x, breedtegraad als eerste reeks, herkend aan de kolomnaam.
     const named = (re: RegExp) => numeric.find((v) => re.test(refLabel(ds, v, false)))
-    const lon = named(/lon|lengte|long|lng|oost|east/i) ?? numeric[0] ?? null
+    const lon = named(/lon|lengte|long|lng|oost|east/i) ?? numeric[0] ?? null
     const lat = named(/lat|breedte|noord|north/i) ?? numeric.find((v) => v !== lon) ?? null
     const rest = numeric.find((v) => v !== lon && v !== lat)
     return { ...newChart(ds, 'scatter', name, style), type, x: lon, y: [lat, rest].filter((v): v is string => !!v), show: styleDefaults(style, type) }
@@ -453,6 +485,10 @@ function scale(axis: AxisSettings) {
   }
 }
 
+/** Een lege grafiek: de editor toont dan dat er te weinig gegevens zijn (v0.51.1). */
+const EMPTY = { data: { values: [] }, mark: 'point', usermeta: { empty: true } }
+export const isEmptySpec = (spec: unknown) => !!(spec as { usermeta?: { empty?: boolean } }).usermeta?.empty
+
 /** Dataset waarin uitgesloten cellen weer meetellen: voor ‘met en zonder uitgesloten punten’ (167). */
 export function includeAll(ds: Dataset): Dataset {
   return { ...ds, rows: ds.rows.map((r) => r.map((c) => (isExcluded(c) ? cellText(c) : c))) }
@@ -557,13 +593,13 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   if (chart.type === 'pie') return pieSpec(ds, chart, base, st, opts)
   if (chart.type === 'violin' || chart.type === 'beeswarm') return distributionSpec(ds, chart, base, st, opts, title, multi)
   if (chart.type === 'photo') {
-    if (!chart.photo) return { ...base, data: { values: [] }, mark: 'point' } as TopLevelSpec
+    if (!chart.photo) return { ...base, ...EMPTY } as TopLevelSpec
     const p = photoSpec(chart.photo, base.width, st.fontSize, opts.locale)
-    return { ...base, ...p, config: { ...base.config, ...p.config }, layer: [...p.layer, ...annotationLayers(chart.annotations ?? [], st, true)] } as TopLevelSpec
+    return { ...base, ...p, config: { ...base.config, ...p.config }, layer: [...p.layer, ...annotationLayers(chart.annotations ?? [], st, true, true)] } as TopLevelSpec
   }
   if (chart.type === 'map') {
     const m = mapSpec(ds, chart.x, chart.y, { label: (r) => refLabel(ds, r, show.units), width: base.width, height: base.height, point: st.point, fontSize: st.fontSize, dataLabels: show.dataLabels, locale: opts.locale })
-    return { ...base, ...(m ?? { data: { values: [] }, mark: 'point' }) } as TopLevelSpec
+    return { ...base, ...(m ?? EMPTY) } as TopLevelSpec
   }
   if ((SPECIAL_TYPES as string[]).includes(chart.type)) {
     const sp = specialSpec(chart.type as SpecialType, {
@@ -571,7 +607,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
       point: st.point, stroke: st.stroke, width: base.width, height: base.height, fontSize: st.fontSize, dataLabels: show.dataLabels, legend: show.legend,
       quantiles: opts.words.quantiles ?? (opts.locale === 'en' ? 'Theoretical quantiles (normal)' : 'Theoretische kwantielen (normaal)'),
     })
-    return { ...base, ...(sp ?? { data: { values: [] }, mark: 'point' }) } as TopLevelSpec
+    return { ...base, ...(sp ?? EMPTY) } as TopLevelSpec
   }
 
   const xRef = resolveRef(ds, chart.x)
@@ -928,7 +964,9 @@ function distributionSpec(ds: Dataset, chart: Chart, base: Base, st: (typeof STY
 }
 
 /** Tekst bij een punt, met een pijl van de tekst naar het punt (in pixels, zodat hij niet meeschaalt). */
-function annotationLayers(notes: Annotation[], st: (typeof STYLES)[StyleName], clip: boolean): object[] {
+function annotationLayers(notes: Annotation[], st: (typeof STYLES)[StyleName], clip: boolean, light = false): object[] {
+  // Op een foto wit met een donkere rand: leesbaar op een lichte en een donkere ondergrond.
+  const ink = light ? '#FFFFFF' : '#111827'
   return notes.flatMap((n) => {
     const datum = { x: n.x, y: n.y, text: n.text, _k: 'note', id: n.id }
     const enc = { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' } }
@@ -940,7 +978,7 @@ function annotationLayers(notes: Annotation[], st: (typeof STYLES)[StyleName], c
     const out: object[] = [
       {
         data: { values: [datum] },
-        mark: { type: 'text', dx: n.dx, dy: n.dy, color: '#111827', fontWeight: 500, clip },
+        mark: { type: 'text', dx: n.dx, dy: n.dy, color: ink, fontWeight: 500, clip, ...(light ? { stroke: '#111827', strokeWidth: 0.35 } : {}) },
         encoding: { ...enc, text: { field: 'text' } },
       },
     ]
@@ -948,12 +986,12 @@ function annotationLayers(notes: Annotation[], st: (typeof STYLES)[StyleName], c
       out.push(
         {
           data: { values: [datum] },
-          mark: { type: 'rule', color: '#111827', strokeWidth: 1.2, xOffset: n.dx * start, yOffset: n.dy * start, x2Offset: n.dx * end, y2Offset: n.dy * end, clip },
+          mark: { type: 'rule', color: ink, strokeWidth: 1.2, xOffset: n.dx * start, yOffset: n.dy * start, x2Offset: n.dx * end, y2Offset: n.dy * end, clip },
           encoding: { ...enc, x2: { field: 'x' }, y2: { field: 'y' } },
         },
         {
           data: { values: [datum] },
-          mark: { type: 'point', shape: 'triangle-up', filled: true, color: '#111827', size: 40, angle, xOffset: n.dx * end, yOffset: n.dy * end, opacity: 1, clip },
+          mark: { type: 'point', shape: 'triangle-up', filled: true, color: ink, size: 40, angle, xOffset: n.dx * end, yOffset: n.dy * end, opacity: 1, clip },
           encoding: enc,
         },
       )

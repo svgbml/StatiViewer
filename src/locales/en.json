@@ -501,7 +501,8 @@
     "compare": "With and without excluded points side by side",
     "compareHint": "On the left the excluded points count, on the right they do not. This shows what leaving them out does to the trend line and the result.",
     "starsLetters": "Letters after Tukey",
-    "significanceLettersHint": "Each bar gets letters after the Tukey test over all bars. Bars sharing a letter do not differ significantly (α = 0.05); a belongs to the highest bar."
+    "significanceLettersHint": "Each bar gets letters after the Tukey test over all bars. Bars sharing a letter do not differ significantly (α = 0.05); a belongs to the highest bar.",
+    "notEnough": "There is nothing to draw with these columns. See the explanation above for the columns this type needs."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -1358,7 +1359,8 @@
     },
     "found": "no matches | 1 match | {n} matches",
     "hiddenRows": "1 hidden row | {n} hidden rows",
-    "hiddenColumns": "1 hidden column | {n} hidden columns"
+    "hiddenColumns": "1 hidden column | {n} hidden columns",
+    "rowHeader": "Row"
   },
   "tools": {
     "open": "Combine and arrange…",
@@ -2442,6 +2444,25 @@
       "pie": "{type} of {y} over {k} parts. The largest part is {hi} ({hiV}), the smallest {lo} ({loV}).",
       "distribution": "{type}. Per series the count, median and range: {list}.",
       "generic": "{type} of {y}."
+    },
+    "typeNames": {
+      "scatter": "Scatter plot",
+      "line": "Line chart",
+      "bar": "Bar chart",
+      "pie": "Pie chart",
+      "histogram": "Histogram",
+      "boxplot": "Box plot",
+      "violin": "Violin plot",
+      "beeswarm": "Beeswarm plot",
+      "qq": "Q-Q plot",
+      "volcano": "Volcano plot",
+      "forest": "Forest plot",
+      "contour": "Contour plot",
+      "surface": "3D surface",
+      "radar": "Radar chart",
+      "venn": "Venn diagram",
+      "map": "Map",
+      "photo": "Photo"
     }
   }
 }

@@ -115,7 +115,7 @@ export function altFacts(ds: Dataset, chart: Chart, fmt: (v: number) => string):
       return { kind: chart.type === 'pie' ? 'pie' : 'bar', params: { y: ys, x: label(chart.x), k: items.length, hi: hi.c, hiV: fmt(hi.v), lo: lo.c, loV: fmt(lo.v) } }
     }
   }
-  if (y && NO_X.includes(chart.type) && chart.type !== 'photo') {
+  if (y && NO_X.includes(chart.type) && chart.type !== 'photo' && chart.type !== 'venn') {
     const parts = chart.y.map((r) => {
       const s = describe(values(ds, r))
       return s.n ? `${refLabel(ds, r, true)}: n = ${s.n}, ${fmt(Number(s.median!.toPrecision(3)))} (${fmt(s.min!)}–${fmt(s.max!)})` : ''

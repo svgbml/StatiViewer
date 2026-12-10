@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { TopLevelSpec } from 'vega-lite'
 import { animationRows, canAnimate, frameInput, frameSizes, framesToGif, pinDomains } from '../charts/animate'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, BASIC_TYPES, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, hasExcluded, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, BASIC_TYPES, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, namedPicks, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, hasExcluded, isEmptySpec, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { calcView } from '../data/checks'
@@ -163,7 +163,7 @@ const fmtNum = (v: number) => (loc.value.numbers === 'nl' ? String(v).replace('.
 const suggestedAlt = computed(() => {
   if (props.chart.type === 'photo') return props.chart.title || props.chart.name
   const f = altFacts(calcView(props.dataset), props.chart, fmtNum)
-  const typeName = t(`chart.types.${props.chart.type}`, {}, { locale: loc.value.words })
+  const typeName = t(`alt.typeNames.${props.chart.type}`, {}, { locale: loc.value.words })
   return t(`alt.kinds.${f.kind}`, { ...f.params, type: typeName }, { locale: loc.value.words })
 })
 const altLabel = computed(() => props.chart.alt?.trim() || suggestedAlt.value)
@@ -450,7 +450,19 @@ function setType(type: ChartType) {
   if ((type === 'forest' || type === 'radar') && !options.value.some((o) => o.value === c.x && o.kind === 'text')) c.x = options.value.find((o) => o.kind === 'text')?.value ?? c.x
   if ((type === 'volcano' || type === 'contour' || type === 'surface') && !numeric.value.some((o) => o.value === c.x)) c.x = numeric.value.find((o) => !c.y.includes(o.value))?.value ?? null
   const want = type === 'forest' ? 3 : type === 'contour' || type === 'surface' ? 2 : type === 'radar' ? 3 : type === 'venn' ? 2 : 1
-  if (c.y.length < want || (type === 'venn' && c.y.length > 3)) c.y = defaultY(type, options.value, c.x, c.y[0] ?? null)
+  // Venn wil lijsten met namen; staan er getallen, dan opnieuw kiezen.
+  const textRefs = options.value.filter((o) => o.kind === 'text').map((o) => o.value)
+  const vennNumbers = type === 'venn' && textRefs.length >= 2 && c.y.some((v) => !textRefs.includes(v))
+  // Andersom: na een Venn-diagram horen er bij elke andere soort getallen te staan.
+  if (type !== 'venn' && c.y.some((v) => textRefs.includes(v))) c.y = c.y.filter((v) => !textRefs.includes(v))
+  if (type !== 'venn' && type !== 'photo' && !c.y.length) c.y = defaultY(type, options.value, c.x, numeric.value.find((o) => o.value !== c.x)?.value ?? null)
+  if (c.y.length < want || (type === 'venn' && c.y.length > 3) || vennNumbers) c.y = defaultY(type, options.value, c.x, c.y[0] ?? null)
+  // Herkenbare kolomnamen (log2FC en p, schatting/onder/boven) gaan voor (v0.51.1).
+  const named = namedPicks(type, options.value)
+  if (named) {
+    if (named.x) c.x = named.x
+    c.y = named.y
+  }
   if (type === 'volcano') c.y = c.y.slice(0, 1)
   if (type === 'map') {
     const m = newChart(props.dataset, 'map', c.name)
@@ -635,6 +647,7 @@ function setBins(e: Event) {
     </div>
     <div class="stage">
       <p v-if="chart.type === 'photo' ? !chart.photo : !chart.y.length || (usesX && !chart.x)" class="hint">{{ $t(chart.type === 'photo' ? 'photo.first' : 'chart.pick') }}</p>
+      <p v-else-if="isEmptySpec(spec)" class="hint">{{ $t('chart.notEnough') }}</p>
       <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="altLabel" :editable="!anim" @pick="onPick" />
       <table v-if="srTable && srTable.rows.length" class="sr-only">
         <caption>{{ $t('alt.tableCaption', { name: chart.title || chart.name }) }}</caption>

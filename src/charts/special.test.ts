@@ -61,3 +61,23 @@ describe('elke nieuwe grafieksoort compileert met echte gegevens', () => {
     expect(() => compile(spec as never)).not.toThrow()
   })
 })
+
+describe('kolommen herkend aan hun naam (v0.51.1)', () => {
+  it('vulkaan: log2FC en p, niet pH; forest: schatting, onder, boven', async () => {
+    const { namedPicks, seriesOptions, CHART_TYPES } = await import('./builder')
+    const ds = datasetFromRows('D', [['Gen', 'pH', 'log2FC', 'p', 'Onder', 'Schatting', 'Boven'], ['a', '7', '1,2', '0,01', '0,5', '1', '1,5']], true)
+    const opts = seriesOptions(ds)
+    const name = (ref?: string) => ds.columns.find((c) => `c:${c.id}` === ref)?.name
+    const v = namedPicks('volcano', opts)!
+    expect([name(v.x), ...v.y.map(name)]).toEqual(['log2FC', 'p'])
+    expect(namedPicks('forest', opts)!.y.map(name)).toEqual(['Schatting', 'Onder', 'Boven'])
+    expect(newChart(ds, 'volcano', 'V').y.map(name)).toEqual(['p'])
+    expect(namedPicks('volcano', seriesOptions(datasetFromRows('E', [['pH', 'Temp'], ['7', '20']], true)))).toBeNull()
+    // Elke soort heeft een naam voor de knop en voor de alt-tekst, in beide talen.
+    for (const loc of [await import('../locales/nl.json'), await import('../locales/en.json')])
+      for (const t of CHART_TYPES) {
+        expect(loc.chart.types[t as keyof typeof loc.chart.types], t).toBeTruthy()
+        expect(loc.alt.typeNames[t as keyof typeof loc.alt.typeNames], t).toBeTruthy()
+      }
+  })
+})

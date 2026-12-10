@@ -70,7 +70,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 <template>
   <div class="app">
     <AppHeader />
-    <WorkspaceView v-if="store.current.value" :key="store.current.value.id" />
+    <!-- Eén hoofdgebied met een kop, voor schermlezers (axe-core: landmark-one-main, page-has-heading-one). -->
+    <main v-if="store.current.value" class="workspace-main">
+      <h1 class="sr-only">{{ store.current.value.name }} · StatiViewer</h1>
+      <WorkspaceView :key="store.current.value.id" />
+    </main>
     <WelcomeView v-else />
     <LearnDialog v-if="learnRequest" />
     <CommandPalette v-if="paletteOpen" />
@@ -105,6 +109,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
+.workspace-main { display: contents; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .footer { height: 32px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); flex: none; }
 .version { margin-left: auto; }

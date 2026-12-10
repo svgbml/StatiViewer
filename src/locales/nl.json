@@ -501,7 +501,8 @@
     "compare": "Met en zonder uitgesloten punten naast elkaar",
     "compareHint": "Links tellen de uitgesloten punten mee, rechts niet. Zo zie je wat het weglaten met de trendlijn en de uitkomst doet.",
     "starsLetters": "Letters na Tukey",
-    "significanceLettersHint": "Elke staaf krijgt letters na de Tukey-toets over alle staven. Staven met een gemeenschappelijke letter verschillen niet significant (α = 0,05); a hoort bij de hoogste staaf."
+    "significanceLettersHint": "Elke staaf krijgt letters na de Tukey-toets over alle staven. Staven met een gemeenschappelijke letter verschillen niet significant (α = 0,05); a hoort bij de hoogste staaf.",
+    "notEnough": "Met deze kolommen valt er niets te tekenen. Kijk bij de uitleg hierboven welke kolommen deze soort nodig heeft."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -1358,7 +1359,8 @@
     },
     "found": "geen treffers | 1 treffer | {n} treffers",
     "hiddenRows": "1 rij verborgen | {n} rijen verborgen",
-    "hiddenColumns": "1 kolom verborgen | {n} kolommen verborgen"
+    "hiddenColumns": "1 kolom verborgen | {n} kolommen verborgen",
+    "rowHeader": "Rij"
   },
   "tools": {
     "open": "Combineren en ordenen…",
@@ -2442,6 +2444,25 @@
       "pie": "{type} van {y} over {k} delen. Het grootste deel is {hi} ({hiV}), het kleinste {lo} ({loV}).",
       "distribution": "{type}. Per reeks het aantal, de mediaan en het bereik: {list}.",
       "generic": "{type} van {y}."
+    },
+    "typeNames": {
+      "scatter": "Spreidingsdiagram",
+      "line": "Lijngrafiek",
+      "bar": "Staafdiagram",
+      "pie": "Taartdiagram",
+      "histogram": "Histogram",
+      "boxplot": "Boxplot",
+      "violin": "Vioolplot",
+      "beeswarm": "Beeswarm-plot",
+      "qq": "Q-Q-plot",
+      "volcano": "Vulkaanplot",
+      "forest": "Forest plot",
+      "contour": "Contourplot",
+      "surface": "3D-oppervlak",
+      "radar": "Radargrafiek",
+      "venn": "Venn-diagram",
+      "map": "Kaart",
+      "photo": "Foto"
     }
   }
 }

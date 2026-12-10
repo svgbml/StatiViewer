@@ -724,19 +724,19 @@ function exportCsv() {
       <table ref="table" class="g" data-tour="grid">
         <thead>
           <tr v-if="dataset.groups.length" class="groups">
-            <th class="rn" />
+            <th class="rn" role="none" />
             <template v-for="(s, i) in segments" :key="i">
-              <th :colspan="s.span">
+              <th :colspan="s.span" :role="s.group ? undefined : 'none'">
                 <div v-if="s.group" class="group">
                   <span class="bracket" />{{ $t('dataset.replicates', { name: groupName(s.group), n: groupSize(s.group) }) }}<span class="bracket" />
                 </div>
               </th>
-              <th v-if="s.calc" colspan="2" />
+              <th v-if="s.calc" colspan="2" role="none" />
             </template>
-            <th class="addc" />
+            <th class="addc" role="none" />
           </tr>
           <tr>
-            <th class="rn" />
+            <th class="rn"><span class="sr-only">{{ $t('grid.rowHeader') }}</span></th>
             <template v-for="{ col, c } in visible" :key="col.id">
               <th
                 :class="{ num: col.kind === 'number', open: editing?.index === c, fx: col.formula, sel: selected.includes(c), drop: dragOver === c && dragFrom !== c }"
