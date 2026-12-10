@@ -11,6 +11,7 @@ import { resolveRef, rowValues, series } from '../stats/stats'
 import ChartView from './ChartView.vue'
 
 const props = defineProps<{ dataset: Dataset; x: string; y: string; origin: boolean; range?: [number, number] | null }>()
+const emit = defineEmits<{ 'set-y': [ref: string] }>()
 const { t, locale } = useI18n()
 const ds = computed(() => props.dataset)
 
@@ -40,6 +41,28 @@ const factorOf = (r: number) => {
   return k === null || !(k > 0) ? null : k < 1 ? 1 / k : k
 }
 const diluted = computed(() => !!dilutionCol.value || (factorOf(0) ?? 1) !== 1)
+
+/**
+ * Interne standaard (v0.44.0): een kolom met het signaal van de interne standaard. Dan kalibreer je op de
+ * verhouding analyt / interne standaard; die corrigeert voor verschillen in injectievolume en opwerking.
+ */
+const isName = (name: string) => /(interne|internal) standa/i.test(name) || /^IS(\s|\(|$)/.test(name.trim())
+const internal = computed(() => {
+  const yCol = props.y.startsWith('c:') ? ds.value.columns.find((c) => c.id === props.y.slice(2)) : undefined
+  const isCol = ds.value.columns.find((c) => c.kind === 'number' && isName(c.name) && `c:${c.id}` !== props.x && `c:${c.id}` !== props.y)
+  const usesRatio = !!yCol?.formula && yCol.formula.op === 'divide' && !!yCol.formula.by && ds.value.columns.some((c) => `c:${c.id}` === (yCol.formula as { by?: string }).by && isName(c.name))
+  return { isCol: usesRatio ? undefined : isCol, usesRatio }
+})
+function useRatio() {
+  const isCol = internal.value.isCol
+  if (!isCol) return
+  const yCol = ds.value.columns.find((c) => (props.y.startsWith('g:') ? c.group === props.y.slice(2) : c.id === props.y.slice(2)))
+  const index = ds.value.columns.length
+  insertColumn(ds.value, index)
+  const col = ds.value.columns[index]!
+  Object.assign(col, { name: t('calibration.ratioName', { y: yCol?.name ?? 'y', is: isCol.name }), unit: '', kind: 'number', group: null, formula: { op: 'divide', of: props.y, by: `c:${isCol.id}` } })
+  emit('set-y', `c:${col.id}`)
+}
 
 /** Eiwitbepalingen: golflengte en werkbereik, alleen als hint. */
 const METHODS = ['bradford', 'bca', 'lowry'] as const
@@ -129,6 +152,11 @@ async function copy() {
     </dl>
     <p class="hint">{{ $t('calibration.lodNote') }}</p>
 
+    <p v-if="internal.usesRatio" class="hint">{{ $t('calibration.ratioUsed') }}</p>
+    <div v-else-if="internal.isCol" class="row">
+      <button class="btn" @click="useRatio">{{ $t('calibration.useRatio', { name: internal.isCol.name }) }}</button>
+      <span class="hint">{{ $t('calibration.ratioHint') }}</span>
+    </div>
     <label class="fl">
       <span>{{ $t('calibration.method') }}</span>
       <select v-model="method">

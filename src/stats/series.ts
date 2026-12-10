@@ -7,12 +7,16 @@ import { regression } from './stats'
  * Soorten meetreeksen die de site herkent aan de grootheden van x en y, met de berekening die erbij hoort
  * (ADR 0014). Een standaardreeks en een groeicurve hebben al een eigen kaart.
  */
-export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'binding' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
-export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'binding', 'titration', 'spectrum', 'temperature', 'ladder']
+export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'binding' | 'addition' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
+export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'binding', 'addition', 'titration', 'spectrum', 'temperature', 'ladder']
 
 export function detectSeries(ds: Dataset, x: string | null | undefined, y: string | null | undefined): SeriesKind | null {
   const qx = refQuantity(ds, x)
   const qy = refQuantity(ds, y)
+  // Standaardadditie: de naam van x zegt het; bij een pH op y is het een titratie.
+  const xCol = x ? ds.columns.find((c) => c.id === x.slice(2)) : undefined
+  const volumeUnit = /^[mµu]?l$/i.test(xCol?.unit.trim() ?? '')
+  if (xCol && /standaardadditie|standard addition|toegevoegd|added|spike/i.test(xCol.name) && qy !== 'ph' && !volumeUnit) return 'addition'
   if ((qx === 'distance' && qy === 'size') || (qx === 'size' && qy === 'distance')) return 'ladder'
   if (qx === 'dilution') return 'dilution'
   if (qx === 'volume' && qy === 'ph') return 'titration'

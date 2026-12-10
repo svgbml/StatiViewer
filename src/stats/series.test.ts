@@ -24,6 +24,10 @@ describe('herkennen van reeksen', () => {
     expect(kind(['Temperatuur (°C)', 'Activiteit (U/min)'])).toBe('temperature')
     expect(kind(['Afstand (cm)', 'Grootte (bp)'])).toBe('ladder')
     expect(kind(['Concentratie (mg/L)', 'Absorbantie'])).toBeNull()
+    expect(kind(['[S] (mM)', 'v (µM/min)'])).toBe('enzyme')
+    expect(kind(['Ligand (nM)', 'Gebonden (fmol)'])).toBe('binding')
+    expect(kind(['Toegevoegd (mg/L)', 'Absorbantie'])).toBe('addition')
+    expect(kind(['Toegevoegd (mL)', 'pH'])).toBe('titration')
   })
 })
 

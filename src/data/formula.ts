@@ -206,15 +206,17 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
     case 'times':
     case 'divide': {
       const by = f.by ? refResult(ds, f.by, seen) : null
-      return {
-        ...map((v, u, i) => {
-          const k = by ? by.v[i] : (f.factor ?? null)
-          if (k === null || k === undefined || (f.op === 'divide' && k === 0)) return [null, null]
-          const m = f.op === 'times' ? k : 1 / k
-          return [v * m, u === null ? null : Math.abs(u * m)]
-        }),
-        decimals: x.decimals,
-      }
+      const out = map((v, u, i) => {
+        const k = by ? by.v[i] : (f.factor ?? null)
+        if (k === null || k === undefined || (f.op === 'divide' && k === 0)) return [null, null]
+        const m = f.op === 'times' ? k : 1 / k
+        return [v * m, u === null ? null : Math.abs(u * m)]
+      })
+      // Een verhouding (piekoppervlak / interne standaard) is veel kleiner dan de teller: houd minstens 4 significante cijfers (v0.44.0).
+      const mags = out.v.filter((v): v is number => v !== null && v !== 0).map(Math.abs).sort((a, b) => a - b)
+      const median = mags.length ? mags[Math.floor((mags.length - 1) / 2)]! : 0
+      const sig = median > 0 ? Math.max(0, 3 - Math.floor(Math.log10(median))) : 0
+      return { ...out, decimals: Math.min(8, Math.max(x.decimals, sig)) }
     }
     case 'percent': {
       const c = over(x, controlRows(ds))

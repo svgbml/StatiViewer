@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CONC_UNITS, MIX_PRESETS, type MixComponent, VOLUME_UNITS, masterMix, reactionYield, recovery, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from '../calc/helpers'
+import { CONC_UNITS, MIX_PRESETS, type MixComponent, VOLUME_UNITS, masterMix, reactionYield, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from '../calc/helpers'
 import { type Dataset, newColumn, newId, parseNumber } from '../data/dataset'
 import { BENCH_TOOLS, type BenchTool } from '../calc/bench'
 import CalcBench from './CalcBench.vue'
@@ -14,7 +14,7 @@ const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 
 type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix' | 'power' | BenchTool
-const TOOLS: Tool[] = ['dilution', 'serial', 'standards', 'solution', 'molar', 'buffer', 'beer', 'activity', 'cells', 'mix', 'primer', 'rf', 'convert', 'yield', 'purification', 'error', 'power']
+const TOOLS: Tool[] = ['dilution', 'serial', 'standards', 'solution', 'molar', 'buffer', 'beer', 'activity', 'cells', 'mix', 'primer', 'rf', 'convert', 'yield', 'recovery', 'purification', 'validation', 'error', 'power']
 const isBench = (x: Tool): x is BenchTool => (BENCH_TOOLS as readonly string[]).includes(x)
 const tool = ref<Tool>('dilution')
 
@@ -53,9 +53,8 @@ const beerOut = computed(() => {
   return { ...r, cShown: r.c! / C_FACTOR[beer.cUnit]!, original: (r.c! / C_FACTOR[beer.cUnit]!) * (num(beer.dilution) ?? 1) }
 })
 
-const yld = reactive({ mass: '', mr: '', ratio: '1', mp: '', actual: '', found: '', added: '', background: '0' })
+const yld = reactive({ mass: '', mr: '', ratio: '1', mp: '', actual: '' })
 const yldOut = computed(() => reactionYield(num(yld.mass) ?? NaN, num(yld.mr) ?? NaN, num(yld.ratio) ?? NaN, num(yld.mp) ?? NaN, num(yld.actual) ?? NaN))
-const recOut = computed(() => recovery(num(yld.found) ?? NaN, num(yld.added) ?? NaN, num(yld.background) ?? 0))
 
 const err = reactive({ measured: '', reference: '' })
 const errOut = computed(() => relativeError(num(err.measured) ?? NaN, num(err.reference) ?? NaN))
@@ -227,14 +226,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         <div v-if="yldOut" class="out" role="status">
           <p><b>{{ $t('calc.yield.result', { th: show(yldOut.theoretical), p: show(yldOut.percent, 3) }) }}</b></p>
         </div>
-        <h3>{{ $t('calc.recovery.title') }}</h3>
-        <p class="hint">{{ $t('calc.recovery.hint') }}</p>
-        <div class="grid4">
-          <label class="fl">{{ $t('calc.recovery.found') }}<input v-model="yld.found" class="in" inputmode="decimal" /></label>
-          <label class="fl">{{ $t('calc.recovery.added') }}<input v-model="yld.added" class="in" inputmode="decimal" /></label>
-          <label class="fl">{{ $t('calc.recovery.background') }}<input v-model="yld.background" class="in" inputmode="decimal" /></label>
-        </div>
-        <div v-if="recOut !== null && yld.found.trim()" class="out" role="status"><p><b>{{ $t('calc.recovery.result', { p: show(recOut, 3) }) }}</b></p></div>
       </section>
 
       <section v-else-if="tool === 'error'" class="pane">

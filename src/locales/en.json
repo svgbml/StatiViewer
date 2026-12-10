@@ -925,7 +925,11 @@
     "dilutionFrom": "The dilution per sample comes from the column ‘{name}’.",
     "inWell": "Measured (diluted)",
     "inSample": "In the original sample",
-    "originalName": "{name} in the sample"
+    "originalName": "{name} in the sample",
+    "useRatio": "Calibrate on the ratio with ‘{name}’",
+    "ratioHint": "The ratio analyte / internal standard corrects for differences in injection volume and sample preparation.",
+    "ratioUsed": "Calibration with internal standard: y is the ratio analyte / internal standard.",
+    "ratioName": "{y} / {is}"
   },
   "growth": {
     "title": "Growth curve",
@@ -1076,7 +1080,8 @@
       "spectrum": "Absorption spectrum",
       "temperature": "Temperature series",
       "ladder": "DNA ladder (gel)",
-      "binding": "Binding curve"
+      "binding": "Binding curve",
+      "addition": "Standard addition"
     },
     "hints": {
       "dilution": "Converts each measurement back to the undiluted sample: measurement × dilution factor. A factor like 10 or 100 means the same as 0.1 or 0.01.",
@@ -1087,7 +1092,8 @@
       "spectrum": "The wavelength with the highest absorbance (λmax), refined with a parabola through the top and the points next to it.",
       "temperature": "The temperature with the highest activity, refined with a parabola through the top and the points next to it.",
       "ladder": "The log of the fragment size falls linearly with distance. Leave the size empty for an unknown band; the site calculates it.",
-      "binding": "Fits B = Bmax·[L]/(Kd + [L]) to the points (binding to one kind of site). The Scatchard plot is shown below for comparison."
+      "binding": "Fits B = Bmax·[L]/(Kd + [L]) to the points (binding to one kind of site). The Scatchard plot is shown below for comparison.",
+      "addition": "Signal against the added amount of standard. The line extended to y = 0 crosses the x-axis at −c: c is the concentration in the measured solution."
     },
     "cannot": "There are not enough suitable points for this.",
     "useTrend": "Use {name} as trendline",
@@ -1157,7 +1163,14 @@
     },
     "spectrum": {
       "max": "λmax",
-      "sentence": "The absorption maximum is at λmax = {l} (A = {a})."
+      "sentence": "The absorption maximum is at λmax = {l} (A = {a}).",
+      "peaks": "Peaks",
+      "threshold": "Minimum height",
+      "prominence": "Prominence",
+      "noPeaks": "No peaks above this threshold.",
+      "peaksHint": "A peak counts if it rises at least this fraction of the range above the higher of the two valleys next to it (prominence, as in SciPy). The wavelength is refined with a parabola through the top.",
+      "label": "Put the peaks as labels in the chart | Put the peaks as labels in the {n} charts",
+      "labelled": "Labels added"
     },
     "temperature": {
       "max": "Optimum",
@@ -1184,6 +1197,13 @@
       "title": "Arrhenius",
       "hint": "ln(activity) against 1/T over the {n} points up to the optimum; above it the enzyme denatures. Ea = −slope · R. Q10 says how many times faster the reaction runs at 10 °C warmer.",
       "sentence": "Up to the optimum, the Arrhenius plot gave an activation energy of {ea} kJ/mol (Q10 = {q10}, n = {n}, R² = {r2})."
+    },
+    "addition": {
+      "c": "Concentration in the solution",
+      "ci": "95% confidence interval",
+      "slope": "Slope (sensitivity)",
+      "how": "c = intercept / slope, with the standard error after Miller & Miller. Standard addition corrects for the matrix, but not for a blank: subtract that first. Then calculate back with the dilution of the sample.",
+      "sentence": "With standard addition ({n} points, R² = {r2}) the concentration in the measured solution was {c} ± {se} (95% CI {lo} to {hi})."
     }
   },
   "grid": {
@@ -1387,7 +1407,7 @@
       "serial": "Serial dilution",
       "solution": "Make a solution",
       "beer": "Beer-Lambert",
-      "yield": "Yield and recovery",
+      "yield": "Yield",
       "error": "Relative error",
       "mix": "Reaction mix",
       "power": "Power",
@@ -1399,7 +1419,9 @@
       "rf": "Rf (TLC)",
       "convert": "Convert",
       "activity": "Enzyme activity",
-      "purification": "Purification table"
+      "purification": "Purification table",
+      "recovery": "Recovery",
+      "validation": "Method validation"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
@@ -1447,14 +1469,6 @@
       "mp": "Molar mass of product (g/mol)",
       "actual": "Mass of product obtained (g)",
       "result": "Theoretical {th} g; yield {p}%."
-    },
-    "recovery": {
-      "title": "Recovery",
-      "hint": "What you find back as a percentage of what you added (spike), after subtracting what was already in the sample.",
-      "found": "Found",
-      "added": "Added",
-      "background": "Already present (blank)",
-      "result": "Recovery {p}%."
     },
     "error": {
       "hint": "How far your measurement is from a true or literature value.",
@@ -1679,6 +1693,40 @@
       "datasetName": "Purification table",
       "caption": "Purification per step: yield relative to the crude extract and purification fold as the increase in specific activity.",
       "explain": "Total = volume × concentration. Specific activity = total activity / total protein. Yield = total activity / that of the first step. Purification fold = specific activity / that of the first step."
+    },
+    "recovery": {
+      "hint": "Measure the same sample with and without a known added amount (spike). Separate replicates with ;.",
+      "spiked": "Spiked sample (measured)",
+      "unspiked": "Sample without spike (measured)",
+      "added": "Added (same unit)",
+      "result": "Recovery: {r}%",
+      "each": "Per replicate: {list}",
+      "outside": "Outside 80–120%: check the spike, the matrix or the calibration. Which limit applies depends on the concentration and the guideline.",
+      "explain": "Recovery = (spiked − without spike) / added × 100%, using the mean of the measurements without spike."
+    },
+    "validation": {
+      "hint": "Paste the standards as two columns (concentration and signal), and the repeated determinations of one sample. With a known value, trueness follows too.",
+      "standards": "Standards: concentration and signal per line",
+      "replicates": "Repeated determinations, separated by ;",
+      "reference": "Known value (optional)",
+      "n": "Number of standards",
+      "range": "Range",
+      "slope": "Slope ± SE",
+      "intercept": "Intercept ± SE",
+      "sy": "s(y/x)",
+      "repN": "Number of replicates",
+      "mean": "Mean",
+      "ci": "95% CI of the mean",
+      "bias": "Bias",
+      "recovery": "Recovery",
+      "tTest": "t-test against the known value",
+      "rsdHigh": "The RSD is above 5%: check whether one measurement is off, or repeat the determination.",
+      "biasSig": "The mean differs significantly from the known value (p < 0.05): the method may not be accurate.",
+      "item": "Characteristic",
+      "value": "Value",
+      "datasetName": "Method validation",
+      "caption": "Validation of the method: linearity, detection and quantitation limit, repeatability and trueness.",
+      "explain": "Same formulas as Excel: SLOPE, INTERCEPT, RSQ, STEYX for s(y/x), STDEV for the SD, and a t-test of the mean against the known value. LOD = 3.3·s(y/x)/a and LOQ = 10·s(y/x)/a (ICH Q2)."
     }
   },
   "model": {

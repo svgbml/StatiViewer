@@ -925,7 +925,11 @@
     "dilutionFrom": "De verdunning per monster komt uit de kolom ‘{name}’.",
     "inWell": "Gemeten (verdund)",
     "inSample": "In het oorspronkelijke monster",
-    "originalName": "{name} in het monster"
+    "originalName": "{name} in het monster",
+    "useRatio": "Kalibreer op de verhouding met ‘{name}’",
+    "ratioHint": "De verhouding analyt / interne standaard corrigeert voor verschillen in injectievolume en opwerking.",
+    "ratioUsed": "Kalibratie met interne standaard: y is de verhouding analyt / interne standaard.",
+    "ratioName": "{y} / {is}"
   },
   "growth": {
     "title": "Groeicurve",
@@ -1076,7 +1080,8 @@
       "spectrum": "Absorptiespectrum",
       "temperature": "Temperatuurreeks",
       "ladder": "DNA-ladder (gel)",
-      "binding": "Bindingscurve"
+      "binding": "Bindingscurve",
+      "addition": "Standaardadditie"
     },
     "hints": {
       "dilution": "Rekent elke meting terug naar het onverdunde monster: meting × verdunningsfactor. Een factor als 10 of 100 is hetzelfde als 0,1 of 0,01.",
@@ -1087,7 +1092,8 @@
       "spectrum": "De golflengte met de hoogste absorbantie (λmax), verfijnd met een parabool door de top en de punten ernaast.",
       "temperature": "De temperatuur met de hoogste activiteit, verfijnd met een parabool door de top en de punten ernaast.",
       "ladder": "De log van de fragmentgrootte daalt lineair met de afstand. Laat de grootte leeg bij een onbekende band; de site rekent hem uit.",
-      "binding": "Past B = Bmax·[L]/(Kd + [L]) op de punten (binding aan één soort plaats). De Scatchard-plot staat eronder ter vergelijking."
+      "binding": "Past B = Bmax·[L]/(Kd + [L]) op de punten (binding aan één soort plaats). De Scatchard-plot staat eronder ter vergelijking.",
+      "addition": "Signaal tegen de toegevoegde hoeveelheid standaard. De lijn doorgetrokken tot y = 0 snijdt de x-as bij −c: c is de concentratie in de gemeten oplossing."
     },
     "cannot": "Hiervoor zijn niet genoeg geschikte punten.",
     "useTrend": "{name} als trendlijn gebruiken",
@@ -1157,7 +1163,14 @@
     },
     "spectrum": {
       "max": "λmax",
-      "sentence": "Het absorptiemaximum ligt bij λmax = {l} (A = {a})."
+      "sentence": "Het absorptiemaximum ligt bij λmax = {l} (A = {a}).",
+      "peaks": "Pieken",
+      "threshold": "Minimale hoogte",
+      "prominence": "Prominentie",
+      "noPeaks": "Geen pieken boven deze drempel.",
+      "peaksHint": "Een piek telt als hij minstens dit deel van het bereik boven het hoogste dal ernaast uitsteekt (prominentie, zoals in SciPy). De golflengte is verfijnd met een parabool door de top.",
+      "label": "Zet de pieken als label in de grafiek | Zet de pieken als label in de {n} grafieken",
+      "labelled": "Labels toegevoegd"
     },
     "temperature": {
       "max": "Optimum",
@@ -1184,6 +1197,13 @@
       "title": "Arrhenius",
       "hint": "ln(activiteit) tegen 1/T over de {n} punten tot het optimum; daarboven denatureert het enzym. Ea = −helling · R. Q10 zegt hoeveel keer sneller de reactie gaat bij 10 °C warmer.",
       "sentence": "Tot het optimum gaf de Arrhenius-plot een activeringsenergie van {ea} kJ/mol (Q10 = {q10}, n = {n}, R² = {r2})."
+    },
+    "addition": {
+      "c": "Concentratie in de oplossing",
+      "ci": "95%-betrouwbaarheidsinterval",
+      "slope": "Helling (gevoeligheid)",
+      "how": "c = snijpunt / helling, met de standaardfout volgens Miller & Miller. Standaardadditie corrigeert voor de matrix, maar niet voor een blanco: trek die eerst af. Reken daarna terug met de verdunning van het monster.",
+      "sentence": "Met standaardadditie ({n} punten, R² = {r2}) was de concentratie in de gemeten oplossing {c} ± {se} (95%-BI {lo} tot {hi})."
     }
   },
   "grid": {
@@ -1387,7 +1407,7 @@
       "serial": "Verdunningsreeks",
       "solution": "Oplossing maken",
       "beer": "Lambert-Beer",
-      "yield": "Rendement en terugwinning",
+      "yield": "Rendement",
       "error": "Relatieve fout",
       "mix": "Reactiemix",
       "power": "Power en aantal metingen",
@@ -1399,7 +1419,9 @@
       "rf": "Rf (DLC)",
       "convert": "Omrekenen",
       "activity": "Enzymactiviteit",
-      "purification": "Zuiveringstabel"
+      "purification": "Zuiveringstabel",
+      "recovery": "Terugvinding",
+      "validation": "Methodevalidatie"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
@@ -1447,14 +1469,6 @@
       "mp": "Molaire massa product (g/mol)",
       "actual": "Verkregen massa product (g)",
       "result": "Theoretisch {th} g; rendement {p}%."
-    },
-    "recovery": {
-      "title": "Terugwinning (recovery)",
-      "hint": "Wat je terugvindt als percentage van wat je toevoegde (spike), na aftrek van wat er al in het monster zat.",
-      "found": "Gevonden",
-      "added": "Toegevoegd",
-      "background": "Al aanwezig (blanco)",
-      "result": "Terugwinning {p}%."
     },
     "error": {
       "hint": "Afwijking van je meting ten opzichte van een ware of literatuurwaarde.",
@@ -1679,6 +1693,40 @@
       "datasetName": "Zuiveringstabel",
       "caption": "Zuivering per stap: opbrengst ten opzichte van het ruwe extract en zuiveringsfactor als toename van de specifieke activiteit.",
       "explain": "Totaal = volume × concentratie. Specifieke activiteit = totale activiteit / totaal eiwit. Opbrengst = totale activiteit / die van de eerste stap. Zuiveringsfactor = specifieke activiteit / die van de eerste stap."
+    },
+    "recovery": {
+      "hint": "Meet hetzelfde monster met en zonder een bekende toegevoegde hoeveelheid (spike). Herhalingen scheiden met ;.",
+      "spiked": "Gespiket monster (gemeten)",
+      "unspiked": "Monster zonder spike (gemeten)",
+      "added": "Toegevoegd (zelfde eenheid)",
+      "result": "Terugvinding: {r} %",
+      "each": "Per herhaling: {list}",
+      "outside": "Buiten 80–120 %: controleer de spike, de matrix of de kalibratie. Welke grens geldt, hangt af van de concentratie en de richtlijn.",
+      "explain": "Terugvinding = (gespiket − zonder spike) / toegevoegd × 100 %, met het gemiddelde van de metingen zonder spike."
+    },
+    "validation": {
+      "hint": "Plak de standaarden als twee kolommen (concentratie en signaal), en de herhaalde bepalingen van één monster. Met een bekende waarde erbij volgt ook de juistheid.",
+      "standards": "Standaarden: concentratie en signaal per regel",
+      "replicates": "Herhaalde bepalingen, gescheiden door ;",
+      "reference": "Bekende waarde (optioneel)",
+      "n": "Aantal standaarden",
+      "range": "Bereik",
+      "slope": "Helling ± SE",
+      "intercept": "Snijpunt ± SE",
+      "sy": "s(y/x)",
+      "repN": "Aantal herhalingen",
+      "mean": "Gemiddelde",
+      "ci": "95%-BI van het gemiddelde",
+      "bias": "Afwijking (bias)",
+      "recovery": "Terugvinding",
+      "tTest": "t-toets tegen de bekende waarde",
+      "rsdHigh": "De RSD is hoger dan 5 %: kijk of één meting afwijkt, of herhaal de bepaling.",
+      "biasSig": "Het gemiddelde wijkt significant af van de bekende waarde (p < 0,05): de methode is mogelijk niet juist.",
+      "item": "Kenmerk",
+      "value": "Waarde",
+      "datasetName": "Methodevalidatie",
+      "caption": "Validatie van de methode: lineariteit, detectie- en bepalingsgrens, herhaalbaarheid en juistheid.",
+      "explain": "Zelfde formules als Excel: HELLING, SNIJPUNT, R.KWADRAAT, STAND.FOUT.YX voor s(y/x), STDEV voor de SD, en een t-toets van het gemiddelde tegen de bekende waarde. LOD = 3,3·s(y/x)/a en LOQ = 10·s(y/x)/a (ICH Q2)."
     }
   },
   "model": {

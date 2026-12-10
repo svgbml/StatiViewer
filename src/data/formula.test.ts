@@ -144,6 +144,16 @@ describe('berekenen', () => {
   })
 })
 
+describe('verhouding met een interne standaard (v0.44.0)', () => {
+  it('houdt minstens 4 significante cijfers bij delen door een kolom', () => {
+    const ds = datasetFromRows('d', [['Piekoppervlak', 'Interne standaard'], ['1020', '5100'], ['5100', '4800']], true)
+    ds.columns.push({ id: 'r', name: 'Verhouding', unit: '', kind: 'number', group: null, formula: { op: 'divide', of: `c:${ds.columns[0]!.id}`, by: `c:${ds.columns[1]!.id}` } })
+    ds.rows.forEach((r) => r.push(''))
+    recompute(ds, 'nl')
+    expect(ds.rows.map((r) => r[2])).toEqual(['0,2000', '1,0625'])
+  })
+})
+
 describe('verstreken tijd (v0.25.0)', () => {
   it('rekent uren of minuten sinds de eerste rij, in de eenheid van de kolom', () => {
     const ds = datasetFromRows('Groei', [['Tijd', 'OD'], ['8:00', '0,05'], ['8:45', '0,07'], ['10:30', '0,12']], true)

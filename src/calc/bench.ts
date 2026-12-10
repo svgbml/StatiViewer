@@ -5,7 +5,7 @@
  */
 
 /** De rekenhulpen van deze versie, als tabbladen in het rekenvenster. */
-export const BENCH_TOOLS = ['standards', 'cells', 'primer', 'molar', 'buffer', 'rf', 'convert', 'activity', 'purification'] as const
+export const BENCH_TOOLS = ['standards', 'cells', 'primer', 'molar', 'buffer', 'rf', 'convert', 'activity', 'purification', 'recovery', 'validation'] as const
 export type BenchTool = (typeof BENCH_TOOLS)[number]
 
 // ---- Celtelling met een telkamer ----

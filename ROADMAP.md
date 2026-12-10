@@ -483,6 +483,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: het validatierapport voor een voorbeeldmethode dezelfde getallen geeft als een uitwerking in Excel.
 
+**Klaar**: de spectrumkaart vindt alle pieken (prominentie zoals SciPy) en zet ze als labels in de grafiek. Met een kolom ‘Interne standaard’ kalibreert de standaardreeks op de verhouding. Standaardadditie is een nieuwe soort reeks, met de concentratie en de fout volgens Miller & Miller. Nieuwe rekenhulpen voor terugvinding met herhalingen en een methodevalidatie (lineariteit, LOD en LOQ, herhaalbaarheid en juistheid) waarvan de getallen gelijk zijn aan de Excel-functies, nagerekend met SciPy. Delen door een kolom houdt nu minstens vier significante cijfers. Zie ADR 0036.
+
 ### v0.45.0: Regressie en methodevergelijking
 - Zien of een rechte lijn wel past (lack-of-fit- en Mandel-toets), met een voorstel voor het lineaire bereik als de reeks afbuigt (139)
 - Gewogen regressie met 1/x of 1/x² (140)

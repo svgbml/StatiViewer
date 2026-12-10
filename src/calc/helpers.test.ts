@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MIX_PRESETS, masterMix, reactionYield, recovery, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from './helpers'
+import { MIX_PRESETS, masterMix, reactionYield, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from './helpers'
 
 // Voorbeelden zoals in practicumhandleidingen (BSA-reeks, NaCl-oplossing, NADH bij 340 nm, aspirinesynthese).
 describe('C1·V1 = C2·V2', () => {
@@ -54,9 +54,7 @@ describe('rendement en fouten', () => {
     expect(r.theoretical).toBeCloseTo(2.6087, 4)
     expect(r.percent).toBeCloseTo(69.0, 1)
   })
-  it('terugwinning en relatieve fout', () => {
-    expect(recovery(9.6, 10)).toBeCloseTo(96, 10)
-    expect(recovery(12.1, 10, 2.5)).toBeCloseTo(96, 10)
+  it('relatieve fout', () => {
     const e = relativeError(9.7, 9.81)!
     expect(e.absolute).toBeCloseTo(-0.11, 10)
     expect(e.relative).toBeCloseTo(-1.1213, 4)

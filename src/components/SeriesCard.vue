@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, headerLabel } from '../data/dataset'
+import { type Dataset, headerLabel, newId } from '../data/dataset'
+import { store } from '../store'
+import { findPeaks, standardAddition } from '../stats/analytical'
 import { refQuantity } from '../data/quantity'
 import { significant } from '../format'
 import { fitTrend } from '../stats/fit'
@@ -65,6 +67,8 @@ const result = computed(() => {
     }
     case 'binding':
       return { kind: 'binding' as const, r: binding(x, y) }
+    case 'addition':
+      return { kind: 'addition' as const, r: standardAddition(x, y) }
     case 'titration':
       return { kind: 'titration' as const, r: titration(x, y) }
     case 'spectrum':
@@ -122,6 +126,8 @@ const sentence = computed(() => {
       const best = r.inh?.fits?.[0]
       return best ? `${base} ${t('series.enzyme.inhSentence', { model: t(`series.enzyme.modelsAdj.${best.model}`), w: f(best.weight * 100, 2), ki: u(f(best.ki, 3), xUnit.value) })}` : base
     }
+    case 'addition':
+      return t('series.addition.sentence', { c: u(f(r.r.c, 3), xUnit.value), se: f(r.r.se, 2), lo: f(r.r.ci[0], 3), hi: f(r.r.ci[1], 3), n: r.r.n, r2: f(r.r.r2, 5) })
     case 'binding':
       return t('series.binding.sentence', { bmax: u(f(r.r.bmax, 3), yUnit.value), kd: u(f(r.r.kd, 3), xUnit.value), r2: f(r.r.r2, 5), n: r.r.n })
     case 'titration':
@@ -143,6 +149,24 @@ const sentence = computed(() => {
 
 /** De niet-lineaire lijn ook in de regressie gebruiken (en zo in de formule hierboven). */
 const trendFor = computed(() => (kind.value === 'doseResponse' ? 'logistic4' : kind.value === 'enzyme' || kind.value === 'binding' ? 'michaelisMenten' : null))
+/** Pieken in een spectrum (v0.44.0): drempel als deel van het bereik van y. */
+const peakThreshold = ref(0.05)
+const peaks = computed(() => (kind.value === 'spectrum' ? findPeaks(data.value.x, data.value.y, peakThreshold.value) : []))
+/** De grafieken van deze dataset waar de pieken als label in kunnen. */
+const charts = computed(() => (store.current.value?.charts ?? []).filter((c) => c.datasetId === props.dataset.id && c.x === props.settings.x))
+const labelled = ref(false)
+function labelPeaks() {
+  for (const c of charts.value) {
+    const notes = (c.annotations ??= [])
+    for (const p of peaks.value) {
+      const text = `${f(p.x, 4)}${xUnit.value ? ` ${xUnit.value}` : ''}`
+      if (!notes.some((n) => n.text === text)) notes.push({ id: newId(), x: p.x, y: p.y, text, arrow: true, dx: 0, dy: -28 })
+    }
+  }
+  labelled.value = true
+  setTimeout(() => (labelled.value = false), 2500)
+}
+
 function useTrend() {
   if (trendFor.value) props.settings.type = trendFor.value
 }
@@ -249,6 +273,17 @@ async function copy() {
         </template>
       </template>
 
+      <!-- Standaardadditie -->
+      <template v-else-if="result.kind === 'addition'">
+        <dl class="kv">
+          <dt>{{ $t('series.addition.c') }}</dt><dd>{{ u(f(result.r.c, 4), xUnit) }} ± {{ f(result.r.se, 2) }}</dd>
+          <dt>{{ $t('series.addition.ci') }}</dt><dd>{{ f(result.r.ci[0], 4) }} – {{ u(f(result.r.ci[1], 4), xUnit) }}</dd>
+          <dt>{{ $t('series.addition.slope') }}</dt><dd>{{ f(result.r.slope, 4) }}</dd>
+          <dt>R²</dt><dd>{{ f(result.r.r2, 5) }}</dd>
+        </dl>
+        <p class="hint">{{ $t('series.addition.how') }}</p>
+      </template>
+
       <!-- Binding -->
       <template v-else-if="result.kind === 'binding'">
         <dl class="kv">
@@ -275,6 +310,27 @@ async function copy() {
           <dt>{{ $t('series.peakValue') }}</dt><dd>{{ u(f(result.r.yPeak, 4), yUnit) }}</dd>
         </dl>
         <p class="hint">{{ result.r.refined ? $t('series.refined', { x: u(f(result.r.xMax, 4), xUnit) }) : $t('series.edge') }}</p>
+        <template v-if="result.kind === 'spectrum'">
+          <h4>{{ $t('series.spectrum.peaks') }}</h4>
+          <label class="kind">{{ $t('series.spectrum.threshold') }}
+            <select v-model.number="peakThreshold" class="in small">
+              <option :value="0.01">1 %</option>
+              <option :value="0.02">2 %</option>
+              <option :value="0.05">5 %</option>
+              <option :value="0.1">10 %</option>
+              <option :value="0.25">25 %</option>
+            </select>
+          </label>
+          <table v-if="peaks.length" class="t">
+            <thead><tr><th>{{ label(settings.x) }}</th><th>{{ label(settings.y) }}</th><th>{{ $t('series.spectrum.prominence') }}</th></tr></thead>
+            <tbody><tr v-for="p in peaks" :key="p.x"><td>{{ f(p.x, 4) }}</td><td>{{ f(p.y, 4) }}</td><td>{{ f(p.prominence, 3) }}</td></tr></tbody>
+          </table>
+          <p v-else class="hint">{{ $t('series.spectrum.noPeaks') }}</p>
+          <p class="hint">{{ $t('series.spectrum.peaksHint') }}</p>
+          <div v-if="peaks.length && charts.length" class="row">
+            <button class="btn" @click="labelPeaks">{{ labelled ? $t('series.spectrum.labelled') : $t('series.spectrum.label', { n: charts.length }, charts.length) }}</button>
+          </div>
+        </template>
         <table v-if="result.kind === 'temperature'" class="t">
           <thead><tr><th>{{ label(settings.x) }}</th><th>{{ label(settings.y) }}</th><th>{{ $t('series.temperature.relative') }}</th></tr></thead>
           <tbody>

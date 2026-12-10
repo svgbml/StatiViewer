@@ -8,6 +8,7 @@ import { significant } from '../format'
 import { store } from '../store'
 import { newTable } from '../tables/table'
 import { enzymeActivity, purification } from '../stats/enzyme'
+import { recovery, validation } from '../stats/analytical'
 
 /** De rekenhulpen van v0.42.0 (ADR 0034); het venster zelf staat in CalcDialog. */
 defineProps<{ tool: BenchTool }>()
@@ -83,6 +84,47 @@ function purToProject() {
   const ds: Dataset = { id: newId(), name: t('calc.purification.datasetName'), columns: cols, groups: [], rows: r.map((x) => [x.name, fmt(x.totalProtein), fmt(x.totalActivity), fmt(x.specific), fmt(x.yield), fmt(x.fold)]) }
   p.datasets.push(ds)
   const table = { ...newTable(ds, 'data', t('table.defaultName', { n: (p.tables?.length ?? 0) + 1 })), caption: t('calc.purification.caption') }
+  ;(p.tables ??= []).push(table)
+  ds.currentOutput = table.id
+  p.currentDatasetId = ds.id
+  p.currentFigureId = null
+  emit('close')
+}
+
+// Terugvinding (v0.44.0)
+const rec = reactive({ spiked: '', unspiked: '', added: '' })
+const recOut = computed(() => recovery(list(rec.spiked), list(rec.unspiked), num(rec.added) ?? NaN))
+
+// Validatierapport (v0.44.0): standaarden als twee kolommen geplakt uit Excel.
+const val = reactive({ standards: '', replicates: '', reference: '' })
+const valOut = computed(() => {
+  const standards = val.standards.split(/\r?\n/).flatMap((line) => {
+    const [x, y] = line.trim().split(/[\t;]\s*|\s+/).map((c) => parseNumber(c.trim()))
+    return x !== null && x !== undefined && y !== null && y !== undefined ? [{ x, y }] : []
+  })
+  const out = validation({ standards, replicates: list(val.replicates), reference: num(val.reference) })
+  return out.linearity || out.precision ? out : null
+})
+const valRows = computed(() => {
+  const v = valOut.value
+  if (!v) return []
+  const rows: [string, string][] = []
+  const l = v.linearity
+  if (l) {
+    rows.push([t('calc.validation.n'), String(l.n)], [t('calc.validation.range'), `${show(l.range[0])} – ${show(l.range[1])}`], [t('calc.validation.slope'), `${show(l.slope)} ± ${show(l.slopeSe, 2)}`], [t('calc.validation.intercept'), `${show(l.intercept)} ± ${show(l.interceptSe, 2)}`], ['R²', show(l.r2, 6)], [t('calc.validation.sy'), show(l.sy, 3)], ['LOD (3,3·s/a)', show(l.lod, 3)], ['LOQ (10·s/a)', show(l.loq, 3)])
+  }
+  const p = v.precision
+  if (p) rows.push([t('calc.validation.repN'), String(p.n)], [t('calc.validation.mean'), show(p.mean)], ['SD', show(p.sd, 3)], ['RSD', `${show(p.rsd, 3)} %`], [t('calc.validation.ci'), `${show(p.ci[0])} – ${show(p.ci[1])}`])
+  const tr = v.trueness
+  if (tr) rows.push([t('calc.validation.bias'), `${show(tr.bias, 3)} (${show(tr.biasPct, 3)} %)`], [t('calc.validation.recovery'), `${show(tr.recovery, 4)} %`], [t('calc.validation.tTest'), tr.p === null ? '–' : `t = ${show(tr.t, 3)}, p = ${show(tr.p, 3)}`])
+  return rows
+})
+function valToProject() {
+  const p = store.current.value
+  if (!p || !valRows.value.length) return
+  const ds: Dataset = { id: newId(), name: t('calc.validation.datasetName'), columns: [newColumn(t('calc.validation.item'), '', 'text'), newColumn(t('calc.validation.value'), '', 'text')], groups: [], rows: valRows.value.map((r) => [...r]) }
+  p.datasets.push(ds)
+  const table = { ...newTable(ds, 'data', t('table.defaultName', { n: (p.tables?.length ?? 0) + 1 })), caption: t('calc.validation.caption') }
   ;(p.tables ??= []).push(table)
   ds.currentOutput = table.id
   p.currentDatasetId = ds.id
@@ -310,6 +352,35 @@ const convOut = computed(() => {
     <p class="hint">{{ $t('calc.purification.explain') }}</p>
   </section>
 
+  <section v-else-if="tool === 'recovery'" class="pane">
+    <p class="hint">{{ $t('calc.recovery.hint') }}</p>
+    <label class="fl">{{ $t('calc.recovery.spiked') }}<input v-model="rec.spiked" class="in" placeholder="12,1; 11,8; 12,3" /></label>
+    <label class="fl">{{ $t('calc.recovery.unspiked') }}<input v-model="rec.unspiked" class="in" placeholder="2,0; 2,2" /></label>
+    <div class="grid4"><label class="fl">{{ $t('calc.recovery.added') }}<input v-model="rec.added" class="in" inputmode="decimal" placeholder="10" /></label></div>
+    <div v-if="recOut" class="out" role="status">
+      <p><b>{{ $t('calc.recovery.result', { r: show(recOut.mean, 4) }) }}</b><template v-if="recOut.sd !== null"> ± {{ show(recOut.sd, 2) }} % (SD, n = {{ recOut.n }})</template></p>
+      <p>{{ $t('calc.recovery.each', { list: recOut.each.map((v) => `${show(v, 4)} %`).join('; ') }) }}</p>
+      <p v-if="recOut.mean < 80 || recOut.mean > 120" class="warn">{{ $t('calc.recovery.outside') }}</p>
+    </div>
+    <p class="hint">{{ $t('calc.recovery.explain') }}</p>
+  </section>
+
+  <section v-else-if="tool === 'validation'" class="pane">
+    <p class="hint">{{ $t('calc.validation.hint') }}</p>
+    <label class="fl">{{ $t('calc.validation.standards') }}<textarea v-model="val.standards" class="in area" rows="5" :placeholder="'0\t0,004\n2\t0,209\n4\t0,398'" /></label>
+    <label class="fl">{{ $t('calc.validation.replicates') }}<input v-model="val.replicates" class="in" placeholder="5,02; 4,95; 5,10; 4,98" /></label>
+    <div class="grid4"><label class="fl">{{ $t('calc.validation.reference') }}<input v-model="val.reference" class="in" inputmode="decimal" /></label></div>
+    <div v-if="valOut" class="out" role="status">
+      <table class="t">
+        <tbody><tr v-for="r in valRows" :key="r[0]"><th>{{ r[0] }}</th><td class="n">{{ r[1] }}</td></tr></tbody>
+      </table>
+      <p v-if="valOut.precision && valOut.precision.rsd > 5" class="warn">{{ $t('calc.validation.rsdHigh') }}</p>
+      <p v-if="valOut.trueness && valOut.trueness.p !== null && valOut.trueness.p < 0.05" class="warn">{{ $t('calc.validation.biasSig') }}</p>
+      <button class="btn btn-primary" @click="valToProject">{{ $t('calc.standards.toTable') }}</button>
+    </div>
+    <p class="hint">{{ $t('calc.validation.explain') }}</p>
+  </section>
+
   <section v-else class="pane">
     <div class="row">
       <button v-for="q in Object.keys(UNITS) as Quantity[]" :key="q" class="chip" :class="{ on: conv.q === q }" @click="setQuantity(q)">{{ $t(`calc.convert.${q}`) }}</button>
@@ -348,5 +419,7 @@ const convOut = computed(() => {
 .btn-primary { align-self: flex-start; height: 38px; font-size: 0.8125rem; }
 .btn-primary:disabled { opacity: .5; }
 .steps td { padding: 2px 4px 2px 0; border: 0; }
+.area { height: auto; padding: 6px 8px; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
+.t th { font-weight: 500; }
 .chip:disabled { opacity: .4; }
 </style>

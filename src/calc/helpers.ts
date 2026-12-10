@@ -129,12 +129,6 @@ export function reactionYield(massReactant: number, molarMassReactant: number, r
   return { mol, theoretical, percent: (actual / theoretical) * 100 }
 }
 
-/** Terugwinning (recovery): wat je terugvindt als percentage van wat je toevoegde, na aftrek van wat er al in zat. */
-export function recovery(found: number, added: number, background = 0) {
-  if (!(added > 0) || !Number.isFinite(found) || !Number.isFinite(background)) return null
-  return ((found - background) / added) * 100
-}
-
 /** Absolute en relatieve fout ten opzichte van een ware of literatuurwaarde, met teken (positief = te hoog). */
 export function relativeError(measured: number, reference: number) {
   if (!Number.isFinite(measured) || !Number.isFinite(reference) || reference === 0) return null
