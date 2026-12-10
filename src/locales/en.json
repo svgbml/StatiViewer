@@ -376,7 +376,24 @@
     "addGuideY": "+ Guide line y",
     "addGuideX": "+ Guide line x",
     "template": "Make the same chart for",
-    "templateDone": "Chart made in dataset {name} with {n} series found by name."
+    "templateDone": "Chart made in dataset {name} with {n} series found by name.",
+    "more": "More export options",
+    "html": "Interactive (HTML)",
+    "htmlHint": "An HTML file that opens in any browser without internet, with values on hover",
+    "htmlZoomHint": "Hover over a point for its values. Scroll to zoom, drag to pan, double-click to reset.",
+    "htmlTipHint": "Hover over a part for its values.",
+    "busy": "Working…",
+    "play": "▶ Play",
+    "stop": "■ Stop",
+    "speed": "Speed",
+    "speeds": {
+      "slow": "Slow",
+      "normal": "Normal",
+      "fast": "Fast"
+    },
+    "gif": "Animation (GIF)",
+    "gifHint": "Saves the animation as a GIF, for a presentation",
+    "animHint": "The animation shows the rows one by one, on the axes of the whole chart. The trendline appears in the last frame."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -1403,5 +1420,49 @@
     "bootSentence": "{what} of {of}: {est} (95% CI {lo} to {hi}, BCa bootstrap with {B} draws; n = {n}).",
     "bootFew": "With fewer than 10 values a bootstrap interval is often too narrow.",
     "and": "and"
+  },
+  "schema": {
+    "defaultName": "Diagram {n}",
+    "new": "Diagram",
+    "newHint": "New diagram: a workflow with blocks and arrows",
+    "steps": "Steps",
+    "preset": "Example",
+    "choosePreset": "Start from an example",
+    "presets": {
+      "sanger": "PCR, gel, clean-up, Sanger",
+      "growth": "Growth curve",
+      "elisa": "ELISA"
+    },
+    "presetHint": "The examples are generic. Adjust the steps to your own lab manual.",
+    "replace": "The steps will be replaced by the example.",
+    "stepName": "Step {n}",
+    "label": "Name of step {n}",
+    "note": "Note for step {n}",
+    "notePlaceholder": "Note (for example 30 min, 37 °C)",
+    "arrow": "Text on the arrow after step {n}",
+    "arrowPlaceholder": "Text on the arrow to the next step",
+    "shape": "Shape of step {n}",
+    "fill": "Colour of step {n}",
+    "shapes": {
+      "box": "Rectangle",
+      "round": "Rounded (start or end)",
+      "diamond": "Diamond (decision)"
+    },
+    "fills": {
+      "0": "White",
+      "1": "Green",
+      "2": "Blue",
+      "3": "Yellow",
+      "4": "Pink",
+      "5": "Purple",
+      "6": "Grey"
+    },
+    "up": "Move step {n} up",
+    "down": "Move step {n} down",
+    "removeStep": "Remove step {n}",
+    "add": "+ Add step",
+    "perRow": "Per row",
+    "empty": "Add steps or start from an example.",
+    "remove": "Delete diagram"
   }
 }

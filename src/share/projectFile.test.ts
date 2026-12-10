@@ -73,6 +73,25 @@ describe('projectbestand', () => {
     expect(d.columns[1]!.hidden).toBeUndefined()
   })
 
+  it('houdt van schema\'s alleen bekende vormen en kleuren (v0.34.0)', () => {
+    const text = serializeProject({
+      ...project,
+      currentSchemaId: 's1',
+      schemas: [
+        { id: 's1', name: 'PCR', perRow: 99, caption: 'c', fontSize: 'groot', steps: [{ id: 'a', label: 'PCR', note: 'x'.repeat(5000), shape: '<script>', fill: 'red', arrow: 5 }, 'kapot'] } as never,
+        { name: 'zonder id' } as never,
+      ],
+    })
+    const back = parseProject(text)
+    expect(back.currentSchemaId).toBeUndefined()
+    expect(back.schemas).toHaveLength(1)
+    const s = back.schemas![0]!
+    expect(s).toMatchObject({ id: 's1', name: 'PCR', perRow: 12, fontSize: 13 })
+    expect(s.steps).toHaveLength(1)
+    expect(s.steps[0]).toMatchObject({ label: 'PCR', shape: 'box', fill: '#FFFFFF', arrow: '' })
+    expect(s.steps[0]!.note).toHaveLength(1000)
+  })
+
   it('haalt __proto__-sleutels weg', () => {
     const text = serializeProject(project).replace('"name":"Proef"', '"name":"Proef","__proto__":{"polluted":true}')
     const back = parseProject(text) as unknown as Record<string, unknown>

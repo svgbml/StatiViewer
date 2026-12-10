@@ -2,6 +2,7 @@ import { computed, nextTick, reactive, toRaw, watch } from 'vue'
 import { get, set } from 'idb-keyval'
 import type { Chart } from './charts/builder'
 import type { Figure } from './charts/figure'
+import type { Schema } from './charts/schema'
 import type { Dataset } from './data/dataset'
 import type { TestOut } from './stats/testOut'
 import type { TableOut } from './tables/table'
@@ -19,6 +20,9 @@ export interface Project {
   figures?: Figure[]
   /** Open figuur; leeg als er een dataset open is. */
   currentFigureId?: string | null
+  /** Getekende schema's (v0.34.0). */
+  schemas?: Schema[]
+  currentSchemaId?: string | null
 }
 
 interface Saved {

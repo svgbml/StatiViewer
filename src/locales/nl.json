@@ -376,7 +376,24 @@
     "addGuideY": "+ Hulplijn y",
     "addGuideX": "+ Hulplijn x",
     "template": "Dezelfde grafiek maken voor",
-    "templateDone": "Grafiek gemaakt bij dataset {name} met {n} reeks(en) gevonden op naam."
+    "templateDone": "Grafiek gemaakt bij dataset {name} met {n} reeks(en) gevonden op naam.",
+    "more": "Meer exporteren",
+    "html": "Interactief (HTML)",
+    "htmlHint": "Een HTML-bestand dat zonder internet in elke browser opent, met de waarden onder de muis",
+    "htmlZoomHint": "Houd de muis op een punt voor de waarden. Scrol om in te zoomen, sleep om te verschuiven, dubbelklik om terug te gaan.",
+    "htmlTipHint": "Houd de muis op een onderdeel voor de waarden.",
+    "busy": "Bezig…",
+    "play": "▶ Afspelen",
+    "stop": "■ Stoppen",
+    "speed": "Snelheid",
+    "speeds": {
+      "slow": "Langzaam",
+      "normal": "Normaal",
+      "fast": "Snel"
+    },
+    "gif": "Animatie (GIF)",
+    "gifHint": "Bewaart de animatie als GIF, voor een presentatie",
+    "animHint": "De animatie laat de rijen één voor één verschijnen, op de assen van de hele grafiek. De trendlijn komt in het laatste beeld."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -1403,5 +1420,49 @@
     "bootSentence": "{what} van {of}: {est} (95%-BI {lo} tot {hi}, BCa-bootstrap met {B} trekkingen; n = {n}).",
     "bootFew": "Met minder dan 10 waarden is een bootstrap-interval vaak te smal.",
     "and": "en"
+  },
+  "schema": {
+    "defaultName": "Schema {n}",
+    "new": "Schema",
+    "newHint": "Nieuw schema: een werkwijze met blokken en pijlen",
+    "steps": "Stappen",
+    "preset": "Voorbeeld",
+    "choosePreset": "Begin met een voorbeeld",
+    "presets": {
+      "sanger": "PCR, gel, clean-up, Sanger",
+      "growth": "Groeicurve",
+      "elisa": "ELISA"
+    },
+    "presetHint": "De voorbeelden zijn algemeen. Pas de stappen aan naar je eigen handleiding.",
+    "replace": "De stappen worden vervangen door het voorbeeld.",
+    "stepName": "Stap {n}",
+    "label": "Naam van stap {n}",
+    "note": "Toelichting bij stap {n}",
+    "notePlaceholder": "Toelichting (bijvoorbeeld 30 min, 37 °C)",
+    "arrow": "Tekst bij de pijl na stap {n}",
+    "arrowPlaceholder": "Tekst bij de pijl naar de volgende stap",
+    "shape": "Vorm van stap {n}",
+    "fill": "Kleur van stap {n}",
+    "shapes": {
+      "box": "Rechthoek",
+      "round": "Afgerond (begin of eind)",
+      "diamond": "Ruit (keuze)"
+    },
+    "fills": {
+      "0": "Wit",
+      "1": "Groen",
+      "2": "Blauw",
+      "3": "Geel",
+      "4": "Roze",
+      "5": "Paars",
+      "6": "Grijs"
+    },
+    "up": "Stap {n} omhoog",
+    "down": "Stap {n} omlaag",
+    "removeStep": "Stap {n} verwijderen",
+    "add": "+ Stap toevoegen",
+    "perRow": "Per rij",
+    "empty": "Voeg stappen toe of begin met een voorbeeld.",
+    "remove": "Schema verwijderen"
   }
 }

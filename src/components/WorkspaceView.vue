@@ -3,11 +3,13 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type ChartType, newChart } from '../charts/builder'
 import { newFigure } from '../charts/figure'
+import { newSchema } from '../charts/schema'
 import { store } from '../store'
 import type { Dataset } from '../data/dataset'
 import DatasetView from './DatasetView.vue'
 import FigureEditor from './FigureEditor.vue'
 import ImportView from './ImportView.vue'
+import SchemaEditor from './SchemaEditor.vue'
 import OutputPane from './OutputPane.vue'
 
 const { t } = useI18n()
@@ -19,10 +21,27 @@ const renameValue = ref('')
 const current = computed(() => project.value.datasets.find((d) => d.id === project.value.currentDatasetId) ?? project.value.datasets[0])
 
 const figure = computed(() => (adding.value ? undefined : (project.value.figures ?? []).find((f) => f.id === project.value.currentFigureId)))
+const schema = computed(() => (adding.value ? undefined : (project.value.schemas ?? []).find((f) => f.id === project.value.currentSchemaId)))
 
 function openFigure(id: string) {
   project.value.currentFigureId = id
+  project.value.currentSchemaId = null
   adding.value = false
+}
+function openSchema(id: string) {
+  project.value.currentSchemaId = id
+  project.value.currentFigureId = null
+  adding.value = false
+}
+function addSchema() {
+  const s = newSchema(t('schema.defaultName', { n: (project.value.schemas?.length ?? 0) + 1 }))
+  ;(project.value.schemas ??= []).push(s)
+  openSchema(s.id)
+}
+function removeSchema(id: string) {
+  project.value.schemas = (project.value.schemas ?? []).filter((f) => f.id !== id)
+  project.value.currentSchemaId = null
+  if (!project.value.datasets.length) adding.value = true
 }
 function addFigure() {
   // Begin met de grafieken van de open dataset, als die er zijn.
@@ -41,6 +60,7 @@ const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
 function select(id: string) {
   project.value.currentDatasetId = id
   project.value.currentFigureId = null
+  project.value.currentSchemaId = null
   adding.value = false
 }
 function add(ds: Dataset, chartType?: ChartType) {
@@ -86,8 +106,8 @@ function remove(ds: Dataset) {
       <button
         v-else
         class="tab"
-        :class="{ active: !adding && !figure && current?.id === ds.id }"
-        :aria-current="!adding && !figure && current?.id === ds.id ? 'page' : undefined"
+        :class="{ active: !adding && !figure && !schema && current?.id === ds.id }"
+        :aria-current="!adding && !figure && !schema && current?.id === ds.id ? 'page' : undefined"
         @click="select(ds.id)"
         @dblclick="startRename(ds)"
       >
@@ -114,9 +134,25 @@ function remove(ds: Dataset) {
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
       {{ $t('figure.new') }}
     </button>
+    <button
+      v-for="f in project.schemas ?? []"
+      :key="f.id"
+      class="tab fig"
+      :class="{ active: schema?.id === f.id }"
+      :aria-current="schema?.id === f.id ? 'page' : undefined"
+      @click="openSchema(f.id)"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="6" height="8" rx="1" /><rect x="16" y="8" width="6" height="8" rx="1" /><path d="M8 12h7M12 9l3 3-3 3" /></svg>
+      {{ f.name }}
+    </button>
+    <button class="add-fig" :title="$t('schema.newHint')" @click="addSchema">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      {{ $t('schema.new') }}
+    </button>
   </nav>
 
-  <FigureEditor v-if="figure" :key="figure.id" :project="project" :figure="figure" @remove="removeFigure(figure.id)" />
+  <SchemaEditor v-if="schema" :key="schema.id" :schema="schema" @remove="removeSchema(schema.id)" />
+  <FigureEditor v-else-if="figure" :key="figure.id" :project="project" :figure="figure" @remove="removeFigure(figure.id)" />
   <ImportView v-else-if="adding" :project="project" :can-cancel="project.datasets.length > 0" @create="add" @cancel="cancelAdd" />
   <div v-else-if="current" class="sheet">
     <DatasetView :key="current.id" :dataset="current" @rename="startRename(current)" @remove="remove(current)" />

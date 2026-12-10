@@ -55,3 +55,45 @@ export async function exportChart(spec: TopLevelSpec, locale: string, format: 'p
     view.finalize()
   }
 }
+
+/** Het domein van de x- en y-schaal zoals Vega het voor de hele grafiek kiest (voor een animatie op vaste assen). */
+export async function measureDomains(spec: TopLevelSpec, locale: string) {
+  const view = await render(document.createElement('div'), spec, locale)
+  try {
+    const get = (name: string) => {
+      try {
+        return (view.scale(name)?.domain() as unknown[] | undefined)?.map((v) => (v instanceof Date ? v.getTime() : v)) ?? null
+      } catch {
+        return null
+      }
+    }
+    return { x: get('x'), y: get('y') }
+  } finally {
+    view.finalize()
+  }
+}
+
+/** Tekent elk beeld op een wit vlak van dezelfde grootte, `scale` keer zo scherp. */
+export async function renderFrames(specs: TopLevelSpec[], locale: string, scale: number) {
+  const canvases = []
+  for (const spec of specs) {
+    const view = await render(document.createElement('div'), spec, locale)
+    try {
+      canvases.push(await view.toCanvas(scale))
+    } finally {
+      view.finalize()
+    }
+  }
+  const width = Math.max(...canvases.map((c) => c.width))
+  const height = Math.max(...canvases.map((c) => c.height))
+  return canvases.map((c) => {
+    const out = document.createElement('canvas')
+    out.width = width
+    out.height = height
+    const ctx = out.getContext('2d')!
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(0, 0, width, height)
+    ctx.drawImage(c, 0, 0)
+    return { data: ctx.getImageData(0, 0, width, height).data, width, height }
+  })
+}

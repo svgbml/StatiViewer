@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import type { TopLevelSpec } from 'vega-lite'
+import { animationRows, canAnimate, frameInput, frameSizes, framesToGif, pinDomains } from '../charts/animate'
 import { useI18n } from 'vue-i18n'
 import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TOGGLES, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
@@ -134,13 +136,91 @@ function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
 }
 
 const loc = computed(() => outputLocales(locale.value, props.chart))
-const spec = computed(() =>
-  buildSpec(props.dataset, props.chart, {
-    locale: loc.value.numbers,
-    words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
-    datasets: store.current.value?.datasets ?? [],
-  }),
-)
+const buildOpts = computed(() => ({
+  locale: loc.value.numbers,
+  words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
+  datasets: store.current.value?.datasets ?? [],
+}))
+const spec = computed(() => buildSpec(props.dataset, props.chart, buildOpts.value))
+
+// ---- Animatie en interactieve HTML (v0.34.0) ----
+const animatable = computed(() => canAnimate(props.chart) && !!props.chart.y.length && animationRows(props.dataset, props.chart) >= 2)
+const animDelay = ref(200)
+// shallowRef: Vega-Lite kan geen Vue-proxy kopiëren (structuredClone).
+const anim = shallowRef<{ specs: TopLevelSpec[]; i: number } | null>(null)
+const busy = ref<'' | 'gif' | 'html'>('')
+let animTimer: ReturnType<typeof setTimeout> | undefined
+/** Alle beelden, op de assen van de volledige grafiek. */
+async function frameSpecs() {
+  const { measureDomains } = await import('../charts/render')
+  const dom = await measureDomains(spec.value, loc.value.numbers)
+  const sizes = frameSizes(animationRows(props.dataset, props.chart), 40)
+  return sizes.map((k, i) => {
+    const f = frameInput(props.dataset, props.chart, k, i === sizes.length - 1)
+    return pinDomains(buildSpec(f.ds, f.chart, buildOpts.value), dom.x, dom.y)
+  })
+}
+function stopAnim() {
+  clearTimeout(animTimer)
+  anim.value = null
+}
+async function play() {
+  if (anim.value) return stopAnim()
+  exportError.value = ''
+  try {
+    anim.value = { specs: await frameSpecs(), i: 0 }
+  } catch (e) {
+    console.error(e)
+    exportError.value = t('chart.exportFailed')
+    return
+  }
+  const step = () => {
+    if (!anim.value) return
+    if (anim.value.i >= anim.value.specs.length - 1) return void (animTimer = setTimeout(stopAnim, 1500))
+    anim.value = { ...anim.value, i: anim.value.i + 1 }
+    animTimer = setTimeout(step, animDelay.value)
+  }
+  animTimer = setTimeout(step, animDelay.value)
+}
+onBeforeUnmount(() => clearTimeout(animTimer))
+const shownSpec = computed(() => (anim.value ? anim.value.specs[anim.value.i]! : spec.value))
+async function saveGif() {
+  busy.value = 'gif'
+  exportError.value = ''
+  try {
+    const { renderFrames } = await import('../charts/render')
+    const frames = await renderFrames(await frameSpecs(), loc.value.numbers, 2)
+    const bytes = await framesToGif(frames, animDelay.value, 2000)
+    download(new Blob([bytes as BlobPart], { type: 'image/gif' }), fileName(props.chart.title || props.chart.name, 'gif'), 'image/gif')
+  } catch (e) {
+    console.error(e)
+    exportError.value = t('chart.exportFailed')
+  } finally {
+    busy.value = ''
+  }
+}
+async function saveHtml() {
+  busy.value = 'html'
+  exportError.value = ''
+  try {
+    const { exportHtml } = await import('../charts/htmlExport')
+    const zoom = numericX.value && !props.chart.yBreak
+    const blob = exportHtml(spec.value, {
+      title: props.chart.title || props.chart.name,
+      caption: props.chart.caption,
+      locale: loc.value.numbers,
+      lang: loc.value.words,
+      zoom,
+      hint: t(zoom ? 'chart.htmlZoomHint' : 'chart.htmlTipHint', {}, { locale: loc.value.words }),
+    })
+    download(blob, fileName(props.chart.title || props.chart.name, 'html'), 'text/html')
+  } catch (e) {
+    console.error(e)
+    exportError.value = t('chart.exportFailed')
+  } finally {
+    busy.value = ''
+  }
+}
 
 // ---- Werken in de grafiek (v0.18.0) ----
 const axesOpen = ref(false)
@@ -494,7 +574,7 @@ function setBins(e: Event) {
     </div>
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
-      <ChartView v-else :spec="spec" :locale="loc.numbers" :label="describeChart(dataset, chart)" editable @pick="onPick" />
+      <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="describeChart(dataset, chart)" :editable="!anim" @pick="onPick" />
       <p class="hint dbl">{{ $t('chart.dblHint') }}</p>
       <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
     </div>
@@ -527,6 +607,22 @@ function setBins(e: Event) {
     </div>
     <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
     <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>
+    <div class="row export" role="group" :aria-label="$t('chart.more')">
+      <button class="btn" :disabled="!chart.y.length || busy !== ''" :title="$t('chart.htmlHint')" @click="saveHtml">{{ busy === 'html' ? $t('chart.busy') : $t('chart.html') }}</button>
+      <template v-if="animatable">
+        <button class="btn" :aria-pressed="!!anim" @click="play">{{ anim ? $t('chart.stop') : $t('chart.play') }}</button>
+        <label class="inline">
+          {{ $t('chart.speed') }}
+          <select v-model.number="animDelay" class="in small">
+            <option :value="400">{{ $t('chart.speeds.slow') }}</option>
+            <option :value="200">{{ $t('chart.speeds.normal') }}</option>
+            <option :value="100">{{ $t('chart.speeds.fast') }}</option>
+          </select>
+        </label>
+        <button class="btn" :disabled="busy !== ''" :title="$t('chart.gifHint')" @click="saveGif">{{ busy === 'gif' ? $t('chart.busy') : $t('chart.gif') }}</button>
+      </template>
+    </div>
+    <p v-if="animatable" class="hint">{{ $t('chart.animHint') }}</p>
 
     <details class="texts">
       <summary>{{ $t('chart.format') }}</summary>

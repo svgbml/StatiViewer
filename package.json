@@ -12,6 +12,7 @@
     "@fontsource-variable/figtree": "^5.3.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "docx": "^9.16.2",
+    "gifenc": "^1.0.3",
     "idb-keyval": "^6.3.0",
     "jstat": "^1.9.6",
     "tesseract.js": "^7.0.0",

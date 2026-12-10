@@ -356,6 +356,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: een werkwijzeschema en een geanimeerde groeicurve te exporteren zijn.
 
+**Klaar**: schema's met stappen, toelichting, vormen, kleuren en tekst bij de pijlen, in een rij of als slang, met voorbeelden voor PCR tot Sanger, een groeicurve en ELISA, als PNG, SVG of naar het klembord. Spreidings- en lijndiagrammen spelen af als animatie op vaste assen en zijn als GIF te bewaren. Elke grafiek kan als interactief HTML-bestand dat zonder internet werkt, met waarden onder de muis en inzoomen. Zie ADR 0026.
+
 ### v0.35.0: Export en verslag
 - PDF (76), LaTeX (77) en PowerPoint met één grafiek per dia (78)
 - Een poster van een project (79)

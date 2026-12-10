@@ -1,3 +1,4 @@
+import { STEP_FILLS, STEP_SHAPES, type Schema } from '../charts/schema'
 import { CELL_COLORS } from '../data/grid'
 import type { Project } from '../projects'
 
@@ -32,6 +33,7 @@ export function serializeProject(p: Project): string {
   const project = JSON.parse(JSON.stringify(p)) as Project
   for (const d of project.datasets) delete d.currentOutput
   delete project.currentFigureId
+  delete project.currentSchemaId
   return JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, project } satisfies FileShape)
 }
 
@@ -93,6 +95,21 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
   } as Project['datasets'][number]
 }
 
+/** Een schema: alleen bekende vormen en kleuren, tekst ingekort, getallen binnen grenzen. */
+function checkSchema(v: unknown): Schema | null {
+  if (!isObj(v) || typeof v.id !== 'string') return null
+  const steps = (Array.isArray(v.steps) ? v.steps : []).filter(isObj).slice(0, 100).map((s, i) => ({
+    id: str(s.id, `s${i}`),
+    label: str(s.label).slice(0, 300),
+    note: str(s.note).slice(0, 1000),
+    shape: STEP_SHAPES.find((x) => x === s.shape) ?? 'box',
+    fill: STEP_FILLS.find((x) => x === s.fill) ?? STEP_FILLS[0],
+    arrow: str(s.arrow).slice(0, 200),
+  }))
+  const num = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : d)
+  return { id: v.id, name: str(v.name, 'Schema').slice(0, 200), steps, perRow: num(v.perRow, 1, 12, 4), caption: str(v.caption).slice(0, 5000), fontSize: num(v.fontSize, 8, 32, 13) }
+}
+
 /** Leest een projectbestand of de inhoud van een link. Gooit ProjectFileError bij iets onbruikbaars. */
 export function parseProject(text: string): Project {
   if (text.length > MAX_TEXT) throw new ProjectFileError('tooLarge')
@@ -124,6 +141,7 @@ export function parseProject(text: string): Project {
     tables: owned(p.tables) as never,
     tests: owned(p.tests) as never,
     figures: figures as never,
+    schemas: (Array.isArray(p.schemas) ? p.schemas : []).map(checkSchema).filter((x): x is Schema => x !== null),
   }
 }
 
