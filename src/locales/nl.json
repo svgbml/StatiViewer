@@ -182,11 +182,67 @@
       "perGroup": "Metingen per groep",
       "replicates": "Herhalingen",
       "noise": "Ruis (CV %)",
-      "seed": "Zaadgetal",
-      "seedHint": "Met hetzelfde zaadgetal krijg je precies dezelfde getallen, bijvoorbeeld om met een klasgenoot te vergelijken.",
-      "reseed": "Andere ruis",
       "make": "Dataset maken",
-      "name": "Testdata: {kind}"
+      "name": "Testdata: {kind}",
+      "code": "Code",
+      "newCode": "Nieuwe code",
+      "vary": "Elke code een andere opgave",
+      "codeHintVary": "De code bepaalt de kromme, de ruis en dus ook de R². Geef elke student een eigen code; met dezelfde code komt precies dezelfde dataset terug.",
+      "codeHint": "Alleen de ruis hangt van de code af. Met dezelfde code krijg je precies dezelfde getallen, bijvoorbeeld om met een klasgenoot te vergelijken.",
+      "note": "Testdata, code {code}.",
+      "noteVary": "Testdata, code {code} (elke code een andere opgave).",
+      "key": {
+        "title": "Antwoorden bij deze code",
+        "hint": "Voor de docent: de waarden waarmee de data gemaakt zijn, en wat er met deze getallen uit hoort te komen.",
+        "noise": "Ruis (CV)",
+        "slopeFit": "Helling van de rechte lijn",
+        "interceptFit": "Snijpunt van de rechte lijn",
+        "r2Fit": "R² van de rechte lijn",
+        "r2True": "R² van de echte kromme",
+        "mean": "Gemiddelde {group} in de tabel",
+        "p": "p van de one-way ANOVA",
+        "setMean": "Ingesteld gemiddelde {group}"
+      },
+      "param": {
+        "linear": {
+          "slope": "Ingestelde helling (per mg/L)",
+          "blank": "Ingestelde blanco"
+        },
+        "bradford": {
+          "blank": "Blanco (A595)",
+          "top": "Stijging tot het plateau",
+          "k": "Afbuiging k (µg/ml)"
+        },
+        "growth": {
+          "start": "Begin-OD",
+          "max": "Groei tot het plateau (OD)",
+          "rate": "Groeisnelheid (per h)",
+          "lag": "Midden van de log-fase (h)"
+        },
+        "dose": {
+          "bottom": "Onderkant (%)",
+          "top": "Bovenkant (%)",
+          "ec50": "EC50 (µM)",
+          "hill": "Hill-helling"
+        },
+        "enzyme": {
+          "vmax": "Vmax (µmol/min)",
+          "km": "Km (mM)"
+        },
+        "groups": {
+          "control": "controle",
+          "treated": "behandeld",
+          "high": "hoge dosis"
+        }
+      },
+      "aboutVary": {
+        "linear": "Concentratie 0 tot 12 mg/L tegen absorbantie, met een kleine blanco. De helling verschilt per code.",
+        "bradford": "BSA van 1000 naar 0 µg/ml in stappen van 100. Buigt af bij hoge concentraties; hoe sterk verschilt per code.",
+        "growth": "OD600 elk half uur, met een lag-fase, een log-fase en een stationaire fase. Groeisnelheid en plateau verschillen per code.",
+        "dose": "Een verdunningsreeks van 0,001 tot 10 µM met een sigmoïde respons. EC50 en Hill-helling verschillen per code.",
+        "enzyme": "Substraatconcentratie tegen beginsnelheid. Vmax en Km verschillen per code.",
+        "groups": "Controle, behandeld en hoge dosis, één rij per meting. Per code is het verschil tussen de groepen anders, soms ook geen verschil."
+      }
     }
   },
   "dataset": {

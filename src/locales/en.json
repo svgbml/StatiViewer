@@ -182,11 +182,67 @@
       "perGroup": "Measurements per group",
       "replicates": "Replicates",
       "noise": "Noise (CV %)",
-      "seed": "Seed",
-      "seedHint": "The same seed gives exactly the same numbers, for example to compare with a classmate.",
-      "reseed": "Other noise",
       "make": "Create dataset",
-      "name": "Test data: {kind}"
+      "name": "Test data: {kind}",
+      "code": "Code",
+      "newCode": "New code",
+      "vary": "A different exercise for every code",
+      "codeHintVary": "The code sets the curve, the noise and so the R². Give every student their own code; the same code always gives exactly the same dataset.",
+      "codeHint": "Only the noise depends on the code. The same code gives exactly the same numbers, for example to compare with a classmate.",
+      "note": "Test data, code {code}.",
+      "noteVary": "Test data, code {code} (a different exercise for every code).",
+      "key": {
+        "title": "Answers for this code",
+        "hint": "For the teacher: the values the data were made with, and what these numbers should give.",
+        "noise": "Noise (CV)",
+        "slopeFit": "Slope of the straight line",
+        "interceptFit": "Intercept of the straight line",
+        "r2Fit": "R² of the straight line",
+        "r2True": "R² of the true curve",
+        "mean": "Mean {group} in the table",
+        "p": "p of the one-way ANOVA",
+        "setMean": "Set mean {group}"
+      },
+      "param": {
+        "linear": {
+          "slope": "Set slope (per mg/L)",
+          "blank": "Set blank"
+        },
+        "bradford": {
+          "blank": "Blank (A595)",
+          "top": "Rise to the plateau",
+          "k": "Bend k (µg/ml)"
+        },
+        "growth": {
+          "start": "Starting OD",
+          "max": "Growth to the plateau (OD)",
+          "rate": "Growth rate (per h)",
+          "lag": "Middle of the log phase (h)"
+        },
+        "dose": {
+          "bottom": "Bottom (%)",
+          "top": "Top (%)",
+          "ec50": "EC50 (µM)",
+          "hill": "Hill slope"
+        },
+        "enzyme": {
+          "vmax": "Vmax (µmol/min)",
+          "km": "Km (mM)"
+        },
+        "groups": {
+          "control": "control",
+          "treated": "treated",
+          "high": "high dose"
+        }
+      },
+      "aboutVary": {
+        "linear": "Concentration 0 to 12 mg/L against absorbance, with a small blank. The slope differs per code.",
+        "bradford": "BSA from 1000 down to 0 µg/ml in steps of 100. Bends at high concentrations; how much differs per code.",
+        "growth": "OD600 every half hour, with a lag phase, a log phase and a stationary phase. Growth rate and plateau differ per code.",
+        "dose": "A dilution series from 0.001 to 10 µM with a sigmoid response. EC50 and Hill slope differ per code.",
+        "enzyme": "Substrate concentration against initial rate. Vmax and Km differ per code.",
+        "groups": "Control, treated and high dose, one row per measurement. The difference between the groups changes per code, and sometimes there is none."
+      }
     }
   },
   "dataset": {

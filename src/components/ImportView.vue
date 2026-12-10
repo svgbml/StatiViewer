@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, datasetFromRows, emptyDataset, parseNumber, parseTable, tidy } from '../data/dataset'
 import { TEMPLATE_CHART, type TemplateId, templateDataset } from '../data/templates'
-import { TESTDATA_CHART, TESTDATA_DEFAULTS, TESTDATA_KINDS, type TestdataKind, testdataDataset } from '../data/testdata'
+import { TESTDATA_CHART, TESTDATA_DEFAULTS, TESTDATA_KINDS, type TestdataKind, codeSeed, newCode, testdataDataset, testdataKey } from '../data/testdata'
 import type { ChartType } from '../charts/builder'
 import type { Project } from '../projects'
 import { type Plate, type PlateLayout, findDataBlock, findPlates, ocrToRows, parseLabText, sheetsCsvUrl } from '../data/lab'
@@ -154,19 +154,28 @@ function fromTemplate(id: TemplateId) {
 }
 
 // Testdata met ruis (v0.40.0, idee 116): een bekende kromme om mee te oefenen.
-const testdata = ref<{ kind: TestdataKind; points: number; replicates: number; noise: number; seed: number } | null>(null)
-const newSeed = () => Math.floor(Math.random() * 1e6)
+// Sinds v0.57.0 een code: met ‘elke code een andere opgave’ bepaalt die ook de kromme en de ruis.
+const testdata = ref<{ kind: TestdataKind; points: number; replicates: number; noise: number; code: string; vary: boolean } | null>(null)
 function openTestdata() {
-  testdata.value = { kind: 'linear', ...TESTDATA_DEFAULTS.linear, seed: newSeed() }
+  testdata.value = { kind: 'linear', ...TESTDATA_DEFAULTS.linear, code: newCode(), vary: true }
+}
+const testOptions = computed(() => (testdata.value ? { ...testdata.value, seed: codeSeed(testdata.value.code) } : null))
+const answers = computed(() => (testOptions.value?.vary && testdata.value?.code.trim() ? testdataKey(testOptions.value) : null))
+const num = (v: number, digits = 3) => {
+  const s = String(Number(v.toPrecision(digits)))
+  return locale.value === 'en' ? s : s.replace('.', ',')
 }
 function setTestKind(kind: TestdataKind) {
   if (testdata.value) Object.assign(testdata.value, { kind, ...TESTDATA_DEFAULTS[kind] })
 }
 function makeTestdata() {
-  const o = testdata.value
-  if (!o) return
+  const o = testOptions.value
+  if (!o || !o.code.trim()) return
   const label = t(`import.testdata.kinds.${o.kind}`)
-  emit('create', testdataDataset(o, t('import.testdata.name', { kind: label }), locale.value), TESTDATA_CHART[o.kind])
+  const ds = testdataDataset(o, t('import.testdata.name', { kind: label }), locale.value)
+  // De code in de notities, zodat een docent later ziet welke opgave dit was.
+  ds.notes = t(o.vary ? 'import.testdata.noteVary' : 'import.testdata.note', { code: o.code.trim().toUpperCase() })
+  emit('create', ds, TESTDATA_CHART[o.kind])
 }
 
 function typeOwn() {
@@ -301,15 +310,37 @@ const PREVIEW_ROWS = 30
             <option v-for="k in TESTDATA_KINDS" :key="k" :value="k">{{ $t(`import.testdata.kinds.${k}`) }}</option>
           </select>
         </label>
-        <p class="tpl-hint">{{ $t(`import.testdata.about.${testdata.kind}`) }}</p>
+        <p class="tpl-hint">{{ $t(`import.testdata.${testdata.vary ? 'aboutVary' : 'about'}.${testdata.kind}`) }}</p>
         <div class="fields">
           <label class="fld">{{ testdata.kind === 'groups' ? $t('import.testdata.perGroup') : $t('import.testdata.points') }}<input v-model.number="testdata.points" type="number" min="2" max="200" /></label>
           <label v-if="testdata.kind !== 'groups'" class="fld">{{ $t('import.testdata.replicates') }}<input v-model.number="testdata.replicates" type="number" min="1" max="12" /></label>
-          <label class="fld">{{ $t('import.testdata.noise') }}<input v-model.number="testdata.noise" type="number" min="0" max="100" step="0.5" /></label>
-          <label class="fld" :title="$t('import.testdata.seedHint')">{{ $t('import.testdata.seed') }}<input v-model.number="testdata.seed" type="number" min="0" /></label>
+          <label v-if="!testdata.vary" class="fld">{{ $t('import.testdata.noise') }}<input v-model.number="testdata.noise" type="number" min="0" max="100" step="0.5" /></label>
+          <label class="fld">{{ $t('import.testdata.code') }}<input v-model="testdata.code" class="code" type="text" maxlength="20" spellcheck="false" autocomplete="off" required /></label>
         </div>
+        <label class="check"><input v-model="testdata.vary" type="checkbox" /> {{ $t('import.testdata.vary') }}</label>
+        <p class="tpl-hint">{{ $t(testdata.vary ? 'import.testdata.codeHintVary' : 'import.testdata.codeHint') }}</p>
+        <details v-if="answers" class="answers">
+          <summary>{{ $t('import.testdata.key.title') }}</summary>
+          <p class="tpl-hint">{{ $t('import.testdata.key.hint') }}</p>
+          <dl>
+            <template v-for="(v, name) in answers.params" :key="name">
+              <dt>{{ testdata.kind === 'groups' ? $t('import.testdata.key.setMean', { group: $t(`import.testdata.param.groups.${name}`) }) : $t(`import.testdata.param.${testdata.kind}.${name}`) }}</dt><dd>{{ num(v) }}</dd>
+            </template>
+            <dt>{{ $t('import.testdata.key.noise') }}</dt><dd>{{ num(answers.noise, 2) }} %</dd>
+            <template v-if="answers.fit">
+              <dt>{{ $t('import.testdata.key.slopeFit') }}</dt><dd>{{ num(answers.fit.slope, 4) }}</dd>
+              <dt>{{ $t('import.testdata.key.interceptFit') }}</dt><dd>{{ num(answers.fit.intercept, 3) }}</dd>
+              <dt>{{ $t('import.testdata.key.r2Fit') }}</dt><dd>{{ num(answers.fit.r2, 4) }}</dd>
+            </template>
+            <template v-if="answers.r2 != null"><dt>{{ $t('import.testdata.key.r2True') }}</dt><dd>{{ num(answers.r2, 4) }}</dd></template>
+            <template v-for="(m, i) in answers.means ?? []" :key="i">
+              <dt>{{ $t('import.testdata.key.mean', { group: $t(`import.testdata.param.groups.${['control', 'treated', 'high'][i]}`) }) }}</dt><dd>{{ num(m, 4) }}</dd>
+            </template>
+            <template v-if="answers.p != null"><dt>{{ $t('import.testdata.key.p') }}</dt><dd>{{ num(answers.p, 2) }}</dd></template>
+          </dl>
+        </details>
         <div class="fields">
-          <button type="button" class="btn" @click="testdata.seed = newSeed()">{{ $t('import.testdata.reseed') }}</button>
+          <button type="button" class="btn" @click="testdata.code = newCode()">{{ $t('import.testdata.newCode') }}</button>
           <button type="submit" class="btn-primary small">{{ $t('import.testdata.make') }}</button>
         </div>
       </form>
@@ -434,6 +465,13 @@ h1 { margin: 0; font-size: 1.375rem; letter-spacing: -.01em; }
 .fld input, .fld select { height: 34px; width: 100px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 0.875rem; font-weight: 400; color: var(--text); background: var(--surface); }
 .fld select { width: auto; min-width: 220px; }
 .testdata .btn { height: 36px; }
+.fld input.code { width: 120px; text-transform: uppercase; letter-spacing: 0.08em; }
+.testdata .check { display: flex; gap: 8px; align-items: center; font-size: 0.8125rem; }
+.answers summary { font-size: 0.8125rem; font-weight: 600; cursor: pointer; width: fit-content; }
+.answers[open] { display: flex; flex-direction: column; gap: 6px; }
+.answers dl { display: grid; grid-template-columns: auto auto; gap: 2px 16px; margin: 0; font-size: 0.8125rem; width: fit-content; }
+.answers dt { color: var(--text-2); }
+.answers dd { margin: 0; font-variant-numeric: tabular-nums; }
 .btn-primary.small { height: 36px; padding: 0 16px; }
 .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
 .local { max-width: 440px; margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }

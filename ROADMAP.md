@@ -408,7 +408,7 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **v0.38.3** (browsertest met een Bradford-standaardreeks): de eenheid van herhalingen staat nu in de samenvatting (‘A595 (AU), alle herhalingen’) en in de tabelkoppen (‘Gemiddelde (AU)’, ‘SD (AU)’). Een reeks zonder negatieve getallen, zoals 200, 100, 0, stelt in de lege rij geen negatief vervolg meer voor.
 
-**v0.38.4**: tweede ronde ideeën in [ideas.md](ideas.md) (106 t/m 200); de gekozen ideeën staan hieronder als v0.40.0 t/m v0.57.0.
+**v0.38.4**: tweede ronde ideeën in [ideas.md](ideas.md) (106 t/m 200); de gekozen ideeën staan hieronder als v0.40.0 t/m v0.58.0.
 
 **v0.38.5**: in de grafiekeditor is één klik genoeg om een as, titel, legenda, punt, trendlijn of annotatie te bewerken (was dubbelklikken). Een klik op de achtergrond doet niets. De figuureditor houdt dubbelklikken. Zie ADR 0011.
 
@@ -611,9 +611,17 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar**: de vraagbalk boven de uitvoer begrijpt gewone vragen zelf, in de browser: tien voorbeeldvragen in het Nederlands en het Engels geven de juiste grafiek of toets. Met een eigen Anthropic-sleutel gaan vragen die de site niet begrijpt naar Claude, met alleen de kolomnamen en nooit de meetwaarden. Het antwoord wordt gecontroleerd voordat er iets in het project komt. Zonder sleutel wordt de SDK niet eens geladen en gaat er niets naar buiten (getest). Zie ADR 0048.
 
-### v0.57.0: Testronde
+### v0.57.0: Elke code een andere opgave
+- Testdata met een code van zes tekens: de code bepaalt ook de kromme en de ruis, en dus de R² en de p
+- Een antwoordblad bij de code, voor de docent; de code komt in de notities van de dataset
+
+**Klaar als**: dezelfde code altijd dezelfde dataset en antwoorden geeft, en andere codes een andere helling, R² of groepsverschil.
+
+**Klaar**: het formulier ‘Testdata maken’ heeft een code in plaats van een zaadgetal en het vinkje ‘Elke code een andere opgave’ (standaard aan). Met het vinkje komen de kromme en de ruis uit de code, binnen grenzen waarin de proef herkenbaar blijft. Een rechte lijn heeft dan bijvoorbeeld een R² tussen 0,96 en 0,9995, en een groepsvergelijking soms p = 0,0003 en soms p = 0,97. Het antwoordblad toont de ingestelde waarden en wat er met deze getallen uit hoort te komen: de fit en R² van de rechte lijn, de R² van de echte kromme, of de groepsgemiddelden en de p van de ANOVA. Zonder vinkje en met alleen cijfers als code komt precies dezelfde testdata als vroeger. Zie ADR 0049.
+
+### v0.58.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
-- Gevonden bugs worden opgelost (als v0.57.1, v0.57.2, ...)
+- Gevonden bugs worden opgelost (als v0.58.1, v0.58.2, ...)
 
 **Klaar als**: er geen bekende bugs meer zijn.
 
