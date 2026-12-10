@@ -85,7 +85,24 @@
       "growthHint": "Tijd en OD600 in drievoud",
       "groups": "Twee groepen vergelijken",
       "groupsHint": "Controle en behandeld, met een staafdiagram"
-    }
+    },
+    "plate": "Platereader of wellsplaat",
+    "sheets": "Google Sheets-link",
+    "photo": "Foto of scan van een tabel",
+    "sheetsHint": "Plak de link van een Google Sheet. Zet delen eerst op ‘Iedereen met de link’; de site leest het eerste of het gekozen tabblad als CSV.",
+    "sheetsLink": "Link naar de Google Sheet",
+    "sheetsLoad": "Ophalen",
+    "sheetsBadLink": "Dit is geen link naar een Google Sheet (docs.google.com/spreadsheets/…).",
+    "sheetsError": "De sheet kon niet worden opgehaald. Staat delen op ‘Iedereen met de link’?",
+    "sheetsPrivacy": "Je browser haalt de sheet rechtstreeks bij Google op; er gaat niets via een andere server.",
+    "photoBusy": "Tekst herkennen… {p}%. Dit gebeurt in je browser; de foto gaat nergens heen.",
+    "photoCheck": "Herkende tekst, met tabs tussen de cellen. Controleer elk getal: herkenning maakt fouten.",
+    "photoError": "De tekst in de afbeelding kon niet worden herkend.",
+    "noPlate": "In dit bestand staat geen wellsplaat (een kopregel 1, 2, 3, … met rijen A, B, C, …, of een lijst met A1, A2, …).",
+    "plateFound": "In dit bestand staat een wellsplaat met {n} wells.",
+    "plateOpen": "Plaat indelen",
+    "skipped": "1 regel met apparaatinformatie overgeslagen; die komt in de notities. | {n} regels met apparaatinformatie overgeslagen; die komen in de notities.",
+    "keepAll": "Toch alles inlezen"
   },
   "dataset": {
     "export": "Exporteren",
@@ -911,5 +928,43 @@
       "d": "dagen (d)"
     },
     "elapsedName": "Verstreken tijd"
+  },
+  "plate": {
+    "title": "Wellsplaat indelen",
+    "hint": "Kies wells door te slepen, op een rij- of kolomkop te klikken of met Shift+klik, en geef aan wat erin zit. Herhalingen staan meestal naast elkaar.",
+    "which": "Plaat",
+    "plateN": "Plaat {n}",
+    "selectFirst": "Kies eerst wells",
+    "selected": "1 well gekozen | {n} wells gekozen",
+    "role": "Wat zit erin",
+    "roles": {
+      "standard": "Standaard",
+      "blank": "Blanco",
+      "sample": "Monster",
+      "empty": "Niet gebruiken"
+    },
+    "concList": "Concentraties ({unit}), van boven naar beneden, gescheiden door ;",
+    "nameList": "Namen, gescheiden door ; (M1 telt zelf door)",
+    "orientation": "Richting",
+    "perRow": "Eén waarde per rij (herhalingen naast elkaar)",
+    "perCol": "Eén waarde per kolom (herhalingen onder elkaar)",
+    "apply": "Toewijzen",
+    "counts": "{standard} standaard-wells, {blank} blanco, {sample} monster-wells.",
+    "datasetName": "Naam van de dataset",
+    "valueName": "Meting",
+    "concName": "Grootheid",
+    "unit": "Eenheid",
+    "valueDefault": "Absorbantie",
+    "concDefault": "Concentratie",
+    "needStandards": "Wijs minstens twee wells met een standaard aan.",
+    "grid": "De plaat",
+    "selectCol": "Kolom {n} kiezen",
+    "selectRow": "Rij {l} kiezen",
+    "heat": "Kleur: van {min} (wit) tot {max}",
+    "blankShort": "B",
+    "sample": "Monster",
+    "standard": "Standaard",
+    "blank": "Blanco",
+    "computed": "{name} berekend"
   }
 }

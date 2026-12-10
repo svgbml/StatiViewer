@@ -277,6 +277,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: een echte platereaderexport zonder knippen en plakken tot een standaardreeks wordt.
 
+**Klaar**: platereaderexports (kopregel 1–12 met rijen A–H, of een lijst A1, A2, …) worden herkend; in de plaateditor met heatmap wijs je standaarden, blanco's en monsters aan, en er komt een dataset uit met herhalingen en een kolom die de monsters terugrekent. Apparaatbestanden: de regels met apparaatinformatie gaan naar de notities. Google Sheets via een deellink. Een tabel uit een foto met Tesseract in de browser, met het programma en taalmodel op de eigen site. Zie ADR 0018.
+
 ### v0.27.0: Rekenhulpen
 - C1V1 = C2V2 en verdunningen (21), oplossingen maken (22), Lambert-Beer (23)
 - Rendement en opbrengst (24), relatieve fout en afwijking van een literatuurwaarde (25)

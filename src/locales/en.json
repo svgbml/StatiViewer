@@ -85,7 +85,24 @@
       "growthHint": "Time and OD600 in triplicate",
       "groups": "Compare two groups",
       "groupsHint": "Control and treated, with a bar chart"
-    }
+    },
+    "plate": "Plate reader or well plate",
+    "sheets": "Google Sheets link",
+    "photo": "Photo or scan of a table",
+    "sheetsHint": "Paste the link of a Google Sheet. First set sharing to ‘Anyone with the link’; the site reads the first or chosen tab as CSV.",
+    "sheetsLink": "Link to the Google Sheet",
+    "sheetsLoad": "Fetch",
+    "sheetsBadLink": "This is not a link to a Google Sheet (docs.google.com/spreadsheets/…).",
+    "sheetsError": "The sheet could not be fetched. Is sharing set to ‘Anyone with the link’?",
+    "sheetsPrivacy": "Your browser fetches the sheet directly from Google; nothing goes through another server.",
+    "photoBusy": "Recognising text… {p}%. This happens in your browser; the photo goes nowhere.",
+    "photoCheck": "Recognised text, with tabs between the cells. Check every number: recognition makes mistakes.",
+    "photoError": "The text in the image could not be recognised.",
+    "noPlate": "This file has no well plate (a header 1, 2, 3, … with rows A, B, C, …, or a list with A1, A2, …).",
+    "plateFound": "This file contains a well plate with {n} wells.",
+    "plateOpen": "Lay out the plate",
+    "skipped": "Skipped 1 line of instrument information; it goes into the notes. | Skipped {n} lines of instrument information; they go into the notes.",
+    "keepAll": "Read everything anyway"
   },
   "dataset": {
     "export": "Export",
@@ -911,5 +928,43 @@
       "d": "days (d)"
     },
     "elapsedName": "Elapsed time"
+  },
+  "plate": {
+    "title": "Lay out the well plate",
+    "hint": "Choose wells by dragging, clicking a row or column header, or Shift+click, and say what is in them. Replicates are usually side by side.",
+    "which": "Plate",
+    "plateN": "Plate {n}",
+    "selectFirst": "Choose wells first",
+    "selected": "1 well chosen | {n} wells chosen",
+    "role": "What is in it",
+    "roles": {
+      "standard": "Standard",
+      "blank": "Blank",
+      "sample": "Sample",
+      "empty": "Not used"
+    },
+    "concList": "Concentrations ({unit}), top to bottom, separated by ;",
+    "nameList": "Names, separated by ; (M1 counts on by itself)",
+    "orientation": "Direction",
+    "perRow": "One value per row (replicates side by side)",
+    "perCol": "One value per column (replicates below each other)",
+    "apply": "Assign",
+    "counts": "{standard} standard wells, {blank} blank, {sample} sample wells.",
+    "datasetName": "Name of the dataset",
+    "valueName": "Measurement",
+    "concName": "Quantity",
+    "unit": "Unit",
+    "valueDefault": "Absorbance",
+    "concDefault": "Concentration",
+    "needStandards": "Assign at least two wells with a standard.",
+    "grid": "The plate",
+    "selectCol": "Choose column {n}",
+    "selectRow": "Choose row {l}",
+    "heat": "Colour: from {min} (white) to {max}",
+    "blankShort": "B",
+    "sample": "Sample",
+    "standard": "Standard",
+    "blank": "Blank",
+    "computed": "{name} calculated"
   }
 }

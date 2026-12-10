@@ -5,12 +5,14 @@ import { type Dataset, datasetFromRows, emptyDataset, parseNumber, parseTable, t
 import { TEMPLATE_CHART, type TemplateId, templateDataset } from '../data/templates'
 import type { ChartType } from '../charts/builder'
 import type { Project } from '../projects'
+import { type Plate, findDataBlock, findPlates, ocrToRows, parseLabText, sheetsCsvUrl } from '../data/lab'
+import PlateImport from './PlateImport.vue'
 
 const props = defineProps<{ project: Project; canCancel: boolean }>()
 const emit = defineEmits<{ create: [Dataset, ChartType?]; cancel: [] }>()
 const { t, locale } = useI18n()
 
-type Source = 'paste' | 'csv' | 'excel'
+type Source = 'paste' | 'csv' | 'excel' | 'sheets' | 'photo'
 interface Sheet {
   name: string
   rows: string[][]
@@ -25,13 +27,25 @@ const error = ref('')
 const headerRow = ref(true)
 const name = ref('')
 const input = ref<HTMLInputElement>()
+const imageInput = ref<HTMLInputElement>()
+/** Na een bestand met een wellsplaat: de indeling kiezen (v0.26.0). */
+const plateMode = ref(false)
+const wantPlate = ref(false)
+/** Regels met apparaatinformatie toch inlezen. */
+const keepAll = ref(false)
+const sheetLink = ref('')
+const loading = ref<number | null>(null)
 
 const defaultName = () => t('import.defaultName', { n: props.project.datasets.length + 1 })
 
-const rows = computed(() => {
-  if (source.value === 'paste') return parseTable(pasteText.value, 'paste')
+const rawRows = computed(() => {
+  if (source.value === 'paste' || source.value === 'photo') return parseTable(pasteText.value, 'paste')
   return tidy(sheets.value[sheetIndex.value]?.rows ?? [])
 })
+// Apparaatinformatie boven en onder de meting (naam, datum, instellingen) gaat naar de notities.
+const block = computed(() => findDataBlock(rawRows.value))
+const rows = computed(() => (keepAll.value || !block.value.skipped.length ? rawRows.value : block.value.rows))
+const plates = computed<Plate[]>(() => findPlates(rawRows.value))
 const preview = computed(() => datasetFromRows(name.value, rows.value, headerRow.value, t('dataset.column')))
 const counts = computed(() => {
   const numeric = preview.value.columns.map((c) => c.kind === 'number')
@@ -52,14 +66,61 @@ function letter(i: number): string {
   return (i >= 26 ? letter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26))
 }
 
-function choose(s: Source) {
+function choose(s: Source | 'plate') {
   error.value = ''
-  if (s === 'paste') {
+  wantPlate.value = s === 'plate'
+  keepAll.value = false
+  if (s === 'paste' || s === 'sheets') {
     source.value = s
     name.value = defaultName()
-  } else input.value?.click()
+  } else if (s === 'photo') imageInput.value?.click()
+  else input.value?.click()
+}
+
+async function loadSheet() {
+  const url = sheetsCsvUrl(sheetLink.value)
+  error.value = ''
+  if (!url) {
+    error.value = t('import.sheetsBadLink')
+    return
+  }
+  loading.value = 0
+  try {
+    const res = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+    const text = await res.text()
+    if (!res.ok || /^\s*<!doctype html|^\s*<html/i.test(text)) throw new Error('not shared')
+    sheets.value = [{ name: name.value, rows: parseTable(text.slice(0, 5_000_000), 'file', ',') }]
+    sheetIndex.value = 0
+  } catch {
+    error.value = t('import.sheetsError')
+  } finally {
+    loading.value = null
+  }
+}
+
+async function onImage(e: Event) {
+  const f = (e.target as HTMLInputElement).files?.[0]
+  ;(e.target as HTMLInputElement).value = ''
+  if (!f) return
+  error.value = ''
+  source.value = 'photo'
+  name.value = f.name.replace(/\.[^.]+$/, '')
+  pasteText.value = ''
+  loading.value = 0
+  try {
+    const { recognize } = await import('../data/ocr')
+    const text = await recognize(f, (p) => (loading.value = p))
+    pasteText.value = ocrToRows(text).map((r) => r.join('\t')).join('\n')
+  } catch {
+    error.value = t('import.photoError')
+  } finally {
+    loading.value = null
+  }
 }
 function back() {
+  plateMode.value = false
+  wantPlate.value = false
+  sheetLink.value = ''
   source.value = null
   sheets.value = []
   pasteText.value = ''
@@ -92,7 +153,8 @@ async function onFile(e: Event) {
     const base = f.name.replace(/\.[^.]+$/, '')
     if (/\.csv$|\.txt$|\.tsv$/i.test(f.name)) {
       source.value = 'csv'
-      sheets.value = [{ name: base, rows: parseTable(decode(buffer)) }]
+      // Een export van een apparaat heeft vaak regels met informatie erboven; zie lab.ts.
+      sheets.value = [{ name: base, rows: parseLabText(decode(buffer)) }]
       name.value = base
     } else {
       // SheetJS is groot; laad hem pas als iemand een Excelbestand opent.
@@ -104,6 +166,10 @@ async function onFile(e: Event) {
       name.value = sheets.value[sheetIndex.value]?.name ?? base
     }
     file.value = f.name
+    if (wantPlate.value) {
+      if (plates.value.length) plateMode.value = true
+      else error.value = t('import.noPlate')
+    }
   } catch {
     error.value = t('import.readError')
     source.value = null
@@ -122,7 +188,10 @@ function sheetMeta(s: Sheet) {
 
 function create() {
   if (!rows.value.length || !name.value.trim()) return
-  emit('create', datasetFromRows(name.value.trim(), rows.value, headerRow.value, t('dataset.column')))
+  const ds = datasetFromRows(name.value.trim(), rows.value, headerRow.value, t('dataset.column'))
+  const skipped = keepAll.value ? [] : block.value.skipped
+  if (skipped.length) ds.notes = skipped.map((r) => r.map((c) => c.trim()).filter(Boolean).join(' ')).join('\n')
+  emit('create', ds)
 }
 
 const PREVIEW_ROWS = 30
@@ -131,8 +200,11 @@ const PREVIEW_ROWS = 30
 <template>
   <div class="import">
     <input ref="input" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" hidden @change="onFile" />
+    <input ref="imageInput" type="file" accept="image/*" hidden @change="onImage" />
 
-    <section v-if="!source" class="choose" aria-labelledby="imp-titel">
+    <PlateImport v-if="plateMode" :plates="plates" :name="name" @create="emit('create', $event)" @back="plateMode = false" />
+
+    <section v-else-if="!source" class="choose" aria-labelledby="imp-titel">
       <h1 id="imp-titel">{{ $t('import.choose') }}</h1>
       <div class="tiles">
         <button class="tile" @click="choose('paste')">
@@ -146,6 +218,18 @@ const PREVIEW_ROWS = 30
         <button class="tile" @click="choose('excel')">
           <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 4v16" /></svg></span>
           {{ $t('import.excel') }}
+        </button>
+        <button class="tile" @click="choose('plate')">
+          <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="8" cy="10" r="1.3" /><circle cx="12" cy="10" r="1.3" /><circle cx="16" cy="10" r="1.3" /><circle cx="8" cy="14" r="1.3" /><circle cx="12" cy="14" r="1.3" /><circle cx="16" cy="14" r="1.3" /></svg></span>
+          {{ $t('import.plate') }}
+        </button>
+        <button class="tile" @click="choose('sheets')">
+          <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg></span>
+          {{ $t('import.sheets') }}
+        </button>
+        <button class="tile" @click="choose('photo')">
+          <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
+          {{ $t('import.photo') }}
         </button>
         <button class="tile" @click="typeOwn">
           <span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg></span>
@@ -167,14 +251,24 @@ const PREVIEW_ROWS = 30
     <template v-else>
       <section class="settings" aria-labelledby="imp-titel">
         <div class="head">
-          <h1 id="imp-titel">{{ source === 'paste' ? $t('import.paste') : source === 'csv' ? $t('import.csv') : $t('import.excel') }}</h1>
+          <h1 id="imp-titel">{{ $t(`import.${source}`) }}</h1>
           <div v-if="file && source !== 'paste'" class="file">
             <span>{{ file }}</span>
             <button class="link" @click="input?.click()">{{ $t('import.otherFile') }}</button>
           </div>
         </div>
 
-        <label v-if="source === 'paste'" class="field">
+        <div v-if="source === 'sheets'" class="field">
+          <span class="hint">{{ $t('import.sheetsHint') }}</span>
+          <div class="linkrow">
+            <input v-model="sheetLink" class="input" type="url" :aria-label="$t('import.sheetsLink')" placeholder="https://docs.google.com/spreadsheets/d/…" @keydown.enter="loadSheet" />
+            <button class="btn" :disabled="!sheetLink.trim() || loading !== null" @click="loadSheet">{{ $t('import.sheetsLoad') }}</button>
+          </div>
+          <span class="hint">{{ $t('import.sheetsPrivacy') }}</span>
+        </div>
+        <p v-if="source === 'photo' && loading !== null" class="hint" role="status">{{ $t('import.photoBusy', { p: Math.round(loading * 100) }) }}</p>
+        <label v-if="source === 'paste' || (source === 'photo' && loading === null)" class="field">
+          <span v-if="source === 'photo'" class="hint">{{ $t('import.photoCheck') }}</span>
           <span class="hint">{{ $t('import.pasteHint') }}</span>
           <span class="sr-only">{{ $t('import.pasteLabel') }}</span>
           <textarea v-model="pasteText" class="paste" rows="6" autofocus spellcheck="false" />
@@ -189,6 +283,15 @@ const PREVIEW_ROWS = 30
         </div>
 
         <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+        <div v-if="plates.length" class="found">
+          <span>{{ $t('import.plateFound', { n: plates[0]!.values.length * (plates[0]!.values[0]?.length ?? 0) }) }}</span>
+          <button class="btn" @click="plateMode = true">{{ $t('import.plateOpen') }}</button>
+        </div>
+        <div v-else-if="block.skipped.length" class="found">
+          <span>{{ $t('import.skipped', { n: block.skipped.length }, block.skipped.length) }}</span>
+          <label class="check"><input v-model="keepAll" type="checkbox" />{{ $t('import.keepAll') }}</label>
+        </div>
 
         <template v-if="rows.length">
           <label class="field">
@@ -277,6 +380,10 @@ h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
 .chip { padding: 4px 10px; border-radius: 999px; background: var(--accent-light); border: 1px solid var(--accent-ring); font-size: 13px; color: var(--accent-dark); }
 .chip.text { background: #F3F4F6; border-color: var(--border); color: var(--text-2); }
 .error { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--danger-light); color: #7F1D1D; font-size: 13px; }
+.linkrow { display: flex; gap: 8px; }
+.linkrow .input { flex: 1; min-width: 0; }
+.found { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-light); font-size: 13px; color: var(--accent-dark); }
+.found .btn { height: 36px; align-self: flex-start; }
 .actions { display: flex; justify-content: space-between; gap: 8px; }
 .btn { height: 46px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 14px; }
 .preview { flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px; background: #FCFCFD; }

@@ -106,9 +106,9 @@ function detectSeparator(text: string) {
  * Leest geplakte cellen of een CSV-bestand. Plakken uit Excel of Google Sheets gebruikt altijd tabs,
  * zodat één kolom met decimale komma's heel blijft. Bij een bestand wordt het scheidingsteken herkend.
  */
-export function parseTable(text: string, source: 'paste' | 'file' = 'file'): string[][] {
+export function parseTable(text: string, source: 'paste' | 'file' = 'file', separator?: string): string[][] {
   if (text.startsWith(BOM)) text = text.slice(1)
-  const sep = source === 'paste' ? '\t' : detectSeparator(text)
+  const sep = separator ?? (source === 'paste' ? '\t' : detectSeparator(text))
 
   const rows: string[][] = []
   let row: string[] = []

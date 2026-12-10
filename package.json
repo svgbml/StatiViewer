@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "docx": "^9.16.2",
     "idb-keyval": "^6.3.0",
     "jstat": "^1.9.6",
+    "tesseract.js": "^7.0.0",
     "vega": "^6.4.0",
     "vega-lite": "^6.5.0",
     "vue": "^3.5.47",
