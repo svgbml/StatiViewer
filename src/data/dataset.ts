@@ -44,6 +44,8 @@ export interface Dataset {
   hiddenRows?: number[]
   /** Methode voor uitschieters in een kolom (ADR 0021); leeg = Dixon of Grubbs. */
   outlierMethod?: 'auto' | 'iqr' | 'mad' | 'esd'
+  /** Model in het statistiekpaneel (v0.31.0). */
+  model?: import('../stats/modelOut').ModelSettings
 }
 
 /**

@@ -1,0 +1,15 @@
+# Modellen: meervoudige en niet-lineaire regressie, logistische regressie, overleving en bootstrap
+
+**Eén kaart ‘Modellen’ in het statistiekpaneel.** De vijf modellen staan samen in een uitklapbare kaart onder de uitschieters, met een keuzelijst. Het zijn geen aparte uitvoertabbladen zoals toetsen. Een model hoort bij een dataset, en de meeste verslagen gebruiken er hooguit één. De keuzes worden bij de dataset bewaard (`dataset.model`), dus ook in het projectbestand. Kopiëren geeft dezelfde tabel in Practicum-stijl met een zin, zoals bij toetsen.
+
+**Meervoudige lineaire regressie** met kleinste kwadraten via (XᵀX)⁻¹: coëfficiënten met SE, 95%-BI en p (t met n − p vrijheidsgraden), R², gecorrigeerde R² en de F-toets, zoals statsmodels OLS. Kolommen die (bijna) lineair afhankelijk zijn, geven geen uitkomst. Bij minder dan 5 rijen per coëfficiënt staat een waarschuwing.
+
+**Niet-lineaire regressie met een eigen formule.** De formule gebruikt dezelfde rekenmachine als de formulebalk (ADR 0020), zonder eval. In een modelformule is x de variabele en elke andere naam een parameter (`Vmax*x/(Km+x)`); functienamen gevolgd door een haakje blijven functies. Passen gebeurt met Levenberg-Marquardt en een numerieke Jacobiaan; de intervallen komen uit s²(JᵀJ)⁻¹ met t(n − p), zoals `scipy.optimize.curve_fit`. Niet-lineair passen kan op een slechte plek eindigen. Daarom zijn er vijf voorbeelden (Michaelis-Menten, Hill, exponentiële afname, logistische groei, Gausspiek) die ook startwaarden uit de gegevens schatten, en zijn de startwaarden te wijzigen. Zonder startwaarde begint een parameter op 1.
+
+**Logistische regressie** met Newton-Raphson (IRLS) en halvering van de stap als de log-likelihood daalt, zoals statsmodels Logit. Per voorspeller: B, SE, Wald-p, odds ratio met 95%-BI. Daarbij de likelihood-ratiotoets en McFadden R². De uitkomstkolom mag 0/1 zijn of twee teksten; dan telt de tekst die alfabetisch als laatste komt als 1, en dat staat in de zin. Bij (bijna) perfecte scheiding staat een waarschuwing in plaats van stilzwijgend absurde schattingen.
+
+**Kaplan-Meier** met de standaardfout van Greenwood en een 95%-BI op de log-schaal, de standaard van R `survfit`. De mediane overlevingstijd is de eerste tijd met S ≤ 0,5. Met een groepskolom komt er een log-ranktoets bij (zoals R `survdiff`, ook bij drie of meer groepen). De plot is een trapfunctie met streepjes voor gecensureerde waarnemingen.
+
+**Bootstrap** met 2000 trekkingen en een vaste seed (mulberry32), zodat dezelfde gegevens steeds hetzelfde interval geven. Dat is belangrijk voor een verslag dat iemand nakijkt. De site toont het percentiel- en het BCa-interval en gebruikt BCa in de zin. BCa volgt `scipy.stats.bootstrap` precies (aandeel onder de schatting met gelijke waarden half, versnelling uit de jackknife per steekproef). Op dezelfde trekkingen geeft scipy's eigen BCa-code hetzelfde interval. Statistieken: gemiddelde, mediaan, SD, en het verschil van gemiddelden of medianen van twee onafhankelijke reeksen.
+
+Getest tegen statsmodels 0.15.0 (OLS, Logit, SurvfuncRight, survdiff) en SciPy 1.18.1 (curve_fit, bootstrap).

@@ -71,7 +71,7 @@ function lookup(ds: Dataset, name: string): string | null {
   return anyCol ? `c:${anyCol.id}` : null
 }
 
-function tokenize(src: string, ds: Dataset): Tok[] {
+function tokenize(src: string, ds: Dataset, vars = false): Tok[] {
   const out: Tok[] = []
   let i = 0
   const s = src.trim().replace(/^=/, '')
@@ -110,6 +110,15 @@ function tokenize(src: string, ds: Dataset): Tok[] {
     const id = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(i))
     if (id) {
       const w = id[0]
+      // Modelformule: alles wat geen functie is, is een variabele (x) of een parameter (a, b, Vmax).
+      if (vars) {
+        const next = s.slice(i + w.length).trimStart()[0]
+        const fn = w.toLowerCase()
+        if (FUNCS[fn] && (next === '(' || fn === 'pi')) out.push({ k: 'id', v: fn })
+        else out.push({ k: 'ref', ref: `v:${w}` })
+        i += w.length
+        continue
+      }
       // Hoofdletters zonder cijfers (A, B, AA) zijn kolomletters; al het andere is een functie.
       if (/^[A-Z]{1,2}$/.test(w)) {
         const col = ds.columns[letterIndex(w)]
@@ -131,8 +140,8 @@ function tokenize(src: string, ds: Dataset): Tok[] {
 }
 
 /** Leest een formule; gooit een ExprError met een code die de interface in gewone taal uitlegt. */
-export function parseExpr(src: string, ds: Dataset): Node {
-  const toks = tokenize(src, ds)
+export function parseExpr(src: string, ds: Dataset, vars = false): Node {
+  const toks = tokenize(src, ds, vars)
   if (!toks.length) throw new ExprError('empty')
   let p = 0
   const peek = () => toks[p]
@@ -287,4 +296,18 @@ export function storeExpr(node: Node): string {
     }
   }
   return go(node)
+}
+
+/**
+ * Een modelformule voor niet-lineaire regressie (v0.31.0), bijvoorbeeld `Vmax*x/(Km+x)`: x is de onafhankelijke
+ * variabele, elke andere naam een parameter. Geeft de functie en de parameters in volgorde van voorkomen.
+ */
+export function parseModel(src: string): { node: Node; params: string[]; f: (x: number, p: number[]) => number } {
+  const node = parseExpr(src, { columns: [], groups: [] } as unknown as Dataset, true)
+  const names = [...refsOf(node)].map((r) => r.slice(2))
+  if (!names.includes('x')) throw new ExprError('unknownRef', 'x')
+  const params = names.filter((n) => n !== 'x')
+  if (!params.length) throw new ExprError('empty')
+  const f = (x: number, p: number[]) => evalNode(node, (ref) => (ref === 'v:x' ? x : (p[params.indexOf(ref.slice(2))] ?? null))) ?? NaN
+  return { node, params, f }
 }

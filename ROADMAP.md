@@ -328,6 +328,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: elk model dezelfde uitkomst geeft als statsmodels, SciPy of R.
 
+**Klaar**: kaart ‘Modellen’ in het statistiekpaneel. Meervoudige lineaire regressie, niet-lineaire regressie met een eigen formule (met vijf voorbeelden en startwaarden), logistische regressie met odds ratio's, Kaplan-Meier met Greenwood-BI, mediaan, log-ranktoets en plot, en bootstrap-intervallen (percentiel en BCa, vaste seed). Gelijk aan statsmodels 0.15.0 en SciPy 1.18.1; de BCa-grenzen zijn gelijk aan die van scipy's eigen code op dezelfde trekkingen. Zie ADR 0023.
+
 ### v0.32.0: Nieuwe grafieksoorten
 - Taartdiagram (50), gestapeld en gegroepeerd (51) en horizontaal staafdiagram (52)
 - Vioolplot (53), beeswarm (54), staafdiagram met de losse punten (55)
