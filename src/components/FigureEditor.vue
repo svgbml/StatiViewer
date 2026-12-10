@@ -157,7 +157,7 @@ async function copy() {
 
     <div class="stage">
       <template v-if="spec">
-        <ChartView :spec="spec" :locale="loc.numbers" :label="figure.name" editable @pick="openPanel($event.panel)" />
+        <ChartView :spec="spec" :locale="loc.numbers" :label="figure.name" editable trigger="dblclick" @pick="openPanel($event.panel)" />
         <p class="hint">{{ $t('figure.dblHint') }}</p>
       </template>
       <p v-else class="hint">{{ $t('figure.preview') }}</p>

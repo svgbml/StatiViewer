@@ -11,7 +11,7 @@ export function numberLocale(locale: string) {
 type Node = Record<string, unknown>
 const PARTS = { axis: ['axis', 'labels', 'title', 'domain', 'ticks'], legend: ['legend', 'title', 'labels', 'symbols', 'entries'], title: ['title', 'subtitle'] }
 
-/** Vega laat assen, legenda's en titels geen muis ontvangen; zet dat aan zodat dubbelklikken werkt. */
+/** Vega laat assen, legenda's en titels geen muis ontvangen; zet dat aan zodat klikken werkt. */
 export function makeGuidesInteractive(node: Node) {
   const on = (guide: Node, parts: string[]) => {
     let encode = (guide.encode ??= {}) as Record<string, Node>

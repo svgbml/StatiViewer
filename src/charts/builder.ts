@@ -612,7 +612,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   }
 
   if (show.trendline && numericX) {
-    // `_k` zegt bij dubbelklikken welk onderdeel het is (zie pick.ts).
+    // `_k` zegt bij klikken welk onderdeel het is (zie pick.ts).
     const lines: { x: number; y: number; series: string; _k: 'trend' }[] = []
     const labels: string[] = []
     const bands: { x: number; lo: number; hi: number; series: string }[] = []

@@ -5,7 +5,8 @@ import type { View } from 'vega'
 
 import { type PickResult, classify } from '../charts/pick'
 
-const props = defineProps<{ spec: TopLevelSpec; locale: string; label: string; editable?: boolean }>()
+/** `trigger`: met één klik (standaard) of met dubbelklikken bewerken. */
+const props = withDefaults(defineProps<{ spec: TopLevelSpec; locale: string; label: string; editable?: boolean; trigger?: 'click' | 'dblclick' }>(), { trigger: 'click' })
 const emit = defineEmits<{ pick: [PickResult & { clientX: number; clientY: number }] }>()
 const el = ref<HTMLElement>()
 const error = ref(false)
@@ -22,9 +23,9 @@ async function draw() {
     if (id !== run || !el.value) return next.finalize()
     view?.finalize()
     view = next
-    // Dubbelklikken op een onderdeel opent de instellingen daarvan.
+    // Klikken op een onderdeel opent de instellingen daarvan.
     if (props.editable)
-      next.addEventListener('dblclick', (e, item) => {
+      next.addEventListener(props.trigger, (e, item) => {
         const ev = e as MouseEvent
         ev.preventDefault?.()
         emit('pick', { ...classify(item as never), clientX: ev.clientX, clientY: ev.clientY })
@@ -53,7 +54,7 @@ onBeforeUnmount(() => view?.finalize())
 .chart { margin: 0; }
 .canvas { overflow-x: auto; }
 .canvas :deep(svg) { display: block; max-width: 100%; height: auto; background: var(--paper); }
-/* Alles wat met dubbelklikken te bewerken is, krijgt een handje. */
+/* Alles wat met klikken te bewerken is, krijgt een handje. */
 .editable :deep(.role-axis), .editable :deep(.role-title), .editable :deep(.role-legend), .editable :deep(.role-mark) { cursor: pointer; }
 .editable .canvas { user-select: none; }
 .error { margin: 0; font-size: 0.8125rem; color: var(--danger-text); }

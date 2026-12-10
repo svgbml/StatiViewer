@@ -410,6 +410,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **v0.38.4**: tweede ronde ideeën in [ideas.md](ideas.md) (106 t/m 200); de gekozen ideeën staan hieronder als v0.40.0 t/m v0.57.0.
 
+**v0.38.5**: in de grafiekeditor is één klik genoeg om een as, titel, legenda, punt, trendlijn of annotatie te bewerken (was dubbelklikken). Een klik op de achtergrond doet niets. De figuureditor houdt dubbelklikken. Zie ADR 0011.
+
 ### v0.39.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)

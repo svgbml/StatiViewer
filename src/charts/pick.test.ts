@@ -3,7 +3,7 @@ import { classify } from './pick'
 
 const axis = (orient: string, role: string) => ({ mark: { role, group: { datum: { orient }, mark: { role: 'axis', group: { mark: { role: 'frame', name: 'concat_1_group' } } } } } })
 
-describe('dubbelklikken: wat is aangeklikt', () => {
+describe('klikken in de grafiek: wat is aangeklikt', () => {
   it('herkent assen, astitels en het paneel van een figuur', () => {
     expect(classify(axis('left', 'axis-label'))).toEqual({ pick: { kind: 'axis', axis: 'y' }, panel: 1 })
     expect(classify(axis('bottom', 'axis-title')).pick).toEqual({ kind: 'axisTitle', axis: 'x' })

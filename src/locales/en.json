@@ -343,7 +343,7 @@
     "copyDenied": "The browser did not allow access to the clipboard. Allow it in the site settings (the lock next to the address), or use Save.",
     "growthHint": "Growth curve: a logarithmic y axis turns the log phase into a straight line.",
     "growthApply": "Turn on log axis",
-    "dblHint": "Double-click an axis, title, legend, point or trendline to change it.",
+    "clickHint": "Click an axis, title, legend, point or trendline to change it.",
     "notes": "Annotations",
     "noteText": "Text",
     "notePlace": "Text position",

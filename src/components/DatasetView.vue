@@ -108,7 +108,7 @@ function focusCell(r: number, c: number) {
   return el
 }
 
-// Dubbelklikken op een punt in een grafiek kiest de cel in de tabel.
+// Klikken op een punt in een grafiek kiest de cel in de tabel.
 watch(cellRequest, async (req) => {
   if (!req || req.datasetId !== ds.value.id) return
   cellRequest.value = null

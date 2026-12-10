@@ -1,6 +1,6 @@
 import { ref, watch } from 'vue'
 
-/** Een verzoek om een cel in de tabel te kiezen, bijvoorbeeld na dubbelklikken op een punt in een grafiek. */
+/** Een verzoek om een cel in de tabel te kiezen, bijvoorbeeld na klikken op een punt in een grafiek. */
 export const cellRequest = ref<{ datasetId: string; row: number; column: number } | null>(null)
 
 /** Het uitlegvenster (v0.37.0): open op een tabblad, eventueel bij een grafieksoort, toets of voorbeeld. */

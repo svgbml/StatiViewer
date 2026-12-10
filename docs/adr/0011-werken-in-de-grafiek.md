@@ -10,7 +10,7 @@ Annotaties (tekst, lijn, pijl) staan op datacoördinaten, zodat ze met de as mee
 
 ## Overwogen opties
 
-- **Klikken (enkel) in plaats van dubbelklikken**: afgewezen. Een enkele klik gebeurt vaak per ongeluk bij scrollen of selecteren, en de grafiek in de figuureditor moet ook gewoon aan te klikken zijn.
+- **Klikken (enkel) in plaats van dubbelklikken**: eerst afgewezen, omdat een enkele klik vaak per ongeluk gebeurt. Sinds v0.38.5 toch gekozen voor de grafiekeditor, op verzoek: dubbelklikken voelde omslachtig. Een klik naast de grafiek (de achtergrond) doet daarom niets meer. De figuureditor houdt dubbelklikken, want daar brengt een klik op een paneel je naar een andere grafiek.
 - **Een eigen tekenlaag (canvas) boven de grafiek voor annotaties**: afgewezen. Dan komen annotaties niet mee in de PNG- en SVG-export. Nu zijn het gewone Vega-lagen.
 - **Extra reeksen samenvoegen tot één dataset**: afgewezen. Dan moet de leerling bij elke wijziging opnieuw samenvoegen.
 

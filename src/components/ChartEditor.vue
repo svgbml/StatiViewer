@@ -228,7 +228,7 @@ async function saveHtml() {
 const axesOpen = ref(false)
 const textsOpen = ref(false)
 const notesOpen = ref(false)
-/** Het onderdeel van de editor dat even oplicht na dubbelklikken in de grafiek. */
+/** Het onderdeel van de editor dat even oplicht na klikken in de grafiek. */
 const flash = ref('')
 let flashTimer: ReturnType<typeof setTimeout> | undefined
 async function highlight(key: string) {
@@ -285,8 +285,9 @@ function onPick(p: PickResult & { clientX: number; clientY: number }) {
       if (pt) cellRequest.value = pt
       break
     }
-    default:
-      highlight('type')
+    case 'background':
+      // Een klik naast de grafiek doet niets; die gebeurt vaak per ongeluk.
+      break
   }
 }
 /** De cel achter een punt: de kolom van de reeks (bij herhalingen de eerste), in de eigen of een extra dataset. */
@@ -578,7 +579,7 @@ function setBins(e: Event) {
     <div class="stage">
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
       <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="describeChart(dataset, chart)" :editable="!anim" @pick="onPick" />
-      <p class="hint dbl">{{ $t('chart.dblHint') }}</p>
+      <p class="hint dbl">{{ $t('chart.clickHint') }}</p>
       <p class="caption"><b>{{ figPrefix }}</b> {{ chart.caption }}</p>
     </div>
 

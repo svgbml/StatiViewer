@@ -343,7 +343,7 @@
     "copyDenied": "De browser gaf geen toestemming voor het klembord. Sta het toe bij de site-instellingen (het slotje naast het adres), of gebruik Opslaan.",
     "growthHint": "Groeicurve: met een logaritmische y-as wordt de log-fase een rechte lijn.",
     "growthApply": "Log-as aanzetten",
-    "dblHint": "Dubbelklik op een as, titel, legenda, punt of trendlijn om die aan te passen.",
+    "clickHint": "Klik op een as, titel, legenda, punt of trendlijn om die aan te passen.",
     "notes": "Annotaties",
     "noteText": "Tekst",
     "notePlace": "Plaats van de tekst",
