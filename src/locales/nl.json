@@ -72,7 +72,29 @@
     "daysLeft": "nog 1 dag | nog {n} dagen",
     "restore": "Terugzetten",
     "purge": "{name} definitief verwijderen",
-    "purgeConfirm": "Definitief verwijderen? Dit kun je niet terugdraaien."
+    "purgeConfirm": "Definitief verwijderen? Dit kun je niet terugdraaien.",
+    "compareVersion": "Vergelijken",
+    "compareTitle": "Veranderd sinds deze versie:",
+    "diff": {
+      "none": "Er is niets veranderd sinds deze versie.",
+      "datasetAdded": "Dataset {name} toegevoegd",
+      "datasetRemoved": "Dataset {name} verwijderd",
+      "datasetRenamed": "Dataset {from} heet nu {to}",
+      "cells": "{dataset}: {n} cel veranderd | {dataset}: {n} cellen veranderd",
+      "rows": "{dataset}: van {from} naar {to} rijen",
+      "columnAdded": "{dataset}: kolom {name} toegevoegd",
+      "columnRemoved": "{dataset}: kolom {name} verwijderd",
+      "outputAdded": "{type} {name} toegevoegd",
+      "outputRemoved": "{type} {name} verwijderd",
+      "outputChanged": "{type} {name} aangepast",
+      "types": {
+        "charts": "Grafiek",
+        "tables": "Tabel",
+        "tests": "Toets",
+        "figures": "Figuur",
+        "schemas": "Schema"
+      }
+    }
   },
   "workspace": {
     "datasets": "Datasets",
@@ -2573,5 +2595,29 @@
       "alt": "Elke grafiek heeft een alt-tekst"
     },
     "okAll": "Alles in orde."
+  },
+  "overview": {
+    "tab": "Overzicht",
+    "title": "Overzicht van het project",
+    "hint": "Alle datasets met hun grafieken. Klik op een grafiek om hem te openen, of vink er twee aan om ze naast elkaar te zien.",
+    "sideBySide": "Naast elkaar",
+    "pickOneMore": "Vink er nog één aan om ze naast elkaar te zien.",
+    "size": "{rows} rijen · {columns} kolommen",
+    "compare": "Naast elkaar",
+    "open": "Openen",
+    "openChart": "Grafiek {name} openen",
+    "noCharts": "Nog geen grafieken bij deze dataset."
+  },
+  "setup": {
+    "title": "Voorstel voor deze gegevens",
+    "line": "Een spreidingsdiagram met een rechte lijn, de regressie in de statistiek en een tabel met de gegevens.",
+    "groups": "Een staafdiagram met gemiddelden en spreiding, een tabel met de samenvatting en een {test}.",
+    "single": "Een histogram en een tabel met de samenvatting.",
+    "accept": "Zo doen",
+    "dismiss": "Zelf kiezen"
+  },
+  "backup": {
+    "reminder": "Je laatste reservekopie van dit project is {n} dagen oud. Bewaar het als bestand via Delen, zodat je het niet kwijtraakt als de browser zijn opslag leegmaakt.",
+    "later": "Later"
   }
 }

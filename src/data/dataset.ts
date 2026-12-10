@@ -44,6 +44,8 @@ export interface Dataset {
   currentOutput?: string
   /** Eigen notities bij deze dataset (werkwijze, bijzonderheden). */
   notes?: string
+  /** Het voorstel na het plakken is overgenomen of weggeklikt (v0.55.0). */
+  setupSeen?: boolean
   /** Opmerking en kleur per cel, met als sleutel `rij:kolom-id` (zie grid.ts). */
   cells?: Record<string, { note?: string; color?: 'yellow' | 'green' | 'red' | 'blue' }>
   /** Verborgen rijen (indexen); ze tellen gewoon mee in de berekeningen. */

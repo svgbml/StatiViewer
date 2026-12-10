@@ -72,7 +72,29 @@
     "daysLeft": "1 day left | {n} days left",
     "restore": "Restore",
     "purge": "Delete {name} permanently",
-    "purgeConfirm": "Delete permanently? This cannot be undone."
+    "purgeConfirm": "Delete permanently? This cannot be undone.",
+    "compareVersion": "Compare",
+    "compareTitle": "Changed since this version:",
+    "diff": {
+      "none": "Nothing has changed since this version.",
+      "datasetAdded": "Dataset {name} added",
+      "datasetRemoved": "Dataset {name} removed",
+      "datasetRenamed": "Dataset {from} is now called {to}",
+      "cells": "{dataset}: {n} cell changed | {dataset}: {n} cells changed",
+      "rows": "{dataset}: from {from} to {to} rows",
+      "columnAdded": "{dataset}: column {name} added",
+      "columnRemoved": "{dataset}: column {name} removed",
+      "outputAdded": "{type} {name} added",
+      "outputRemoved": "{type} {name} removed",
+      "outputChanged": "{type} {name} changed",
+      "types": {
+        "charts": "Chart",
+        "tables": "Table",
+        "tests": "Test",
+        "figures": "Figure",
+        "schemas": "Diagram"
+      }
+    }
   },
   "workspace": {
     "datasets": "Datasets",
@@ -2573,5 +2595,29 @@
       "alt": "Every chart has alt text"
     },
     "okAll": "All fine."
+  },
+  "overview": {
+    "tab": "Overview",
+    "title": "Project overview",
+    "hint": "All datasets with their charts. Click a chart to open it, or tick two to see them side by side.",
+    "sideBySide": "Side by side",
+    "pickOneMore": "Tick one more to see them side by side.",
+    "size": "{rows} rows · {columns} columns",
+    "compare": "Side by side",
+    "open": "Open",
+    "openChart": "Open chart {name}",
+    "noCharts": "No charts for this dataset yet."
+  },
+  "setup": {
+    "title": "Suggestion for this data",
+    "line": "A scatter plot with a straight line, the regression in the statistics and a table of the data.",
+    "groups": "A bar chart with means and spread, a summary table and a {test}.",
+    "single": "A histogram and a summary table.",
+    "accept": "Do this",
+    "dismiss": "Choose myself"
+  },
+  "backup": {
+    "reminder": "Your last backup of this project is {n} days old. Save it as a file via Share, so you don’t lose it if the browser clears its storage.",
+    "later": "Later"
   }
 }

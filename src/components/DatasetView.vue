@@ -40,6 +40,52 @@ const stats = computed(() => ds.value.columns.map((c, i) => (c.kind === 'number'
 /** Zichtbare kolommen (verborgen kolommen tellen mee in de berekeningen, maar staan niet in de tabel). */
 const visible = computed(() => ds.value.columns.flatMap((col, c) => (col.hidden ? [] : [{ col, c }])))
 const hiddenRowSet = computed(() => new Set(ds.value.hiddenRows ?? []))
+
+/**
+ * Grote datasets (v0.55.0, ADR 0047): vanaf 400 zichtbare rijen tekent de tabel alleen de rijen in
+ * beeld, met een buffer erboven en eronder. Twee lege rijen houden de schuifbalk op de goede lengte.
+ */
+const VIRTUAL_FROM = 400
+const BUFFER = 30
+const scroller = ref<HTMLDivElement>()
+const scrollTop = ref(0)
+const viewH = ref(600)
+const rowH = ref(35)
+const headH = ref(64)
+const shownRows = computed(() => {
+  const hidden = hiddenRowSet.value
+  const out: number[] = []
+  for (let r = 0; r < ds.value.rows.length; r++) if (!hidden.has(r)) out.push(r)
+  return out
+})
+const virtual = computed(() => shownRows.value.length > VIRTUAL_FROM)
+const win = computed(() => {
+  const all = shownRows.value
+  if (!virtual.value) return { rows: all.map((r) => ({ r, row: ds.value.rows[r]! })), before: 0, after: 0 }
+  const first = Math.max(0, Math.floor((scrollTop.value - headH.value) / rowH.value) - BUFFER)
+  const last = Math.min(all.length, first + Math.ceil(viewH.value / rowH.value) + 2 * BUFFER)
+  return { rows: all.slice(first, last).map((r) => ({ r, row: ds.value.rows[r]! })), before: first * rowH.value, after: (all.length - last) * rowH.value }
+})
+function onScroll() {
+  const el = scroller.value
+  if (!el) return
+  scrollTop.value = el.scrollTop
+  viewH.value = el.clientHeight
+  // De echte hoogte van een rij en van de kop, zodat de opvulling klopt bij elke zoomstand.
+  const body = table.value?.tBodies[0]
+  const sample = body && [...body.rows].find((tr) => !tr.classList.contains('spacer'))
+  if (sample?.offsetHeight) rowH.value = sample.offsetHeight
+  if (table.value?.tHead?.offsetHeight) headH.value = table.value.tHead.offsetHeight
+}
+watch(virtual, (v) => v && void nextTick(onScroll), { immediate: true })
+/** Een rij buiten beeld eerst in beeld scrollen. */
+function bringIntoView(r: number) {
+  const el = scroller.value
+  const pos = shownRows.value.indexOf(r)
+  if (!el || pos < 0) return
+  el.scrollTop = Math.max(0, headH.value + pos * rowH.value - el.clientHeight / 2)
+  onScroll()
+}
 const hiddenColumns = computed(() => ds.value.columns.filter((c) => c.hidden).length)
 
 /** Na de laatste zichtbare kolom van elke groep komen Gem. en SD, als die aan staan. */
@@ -151,7 +197,13 @@ function suspectTitle(r: number, c: number) {
 }
 
 function focusCell(r: number, c: number) {
-  const el = table.value?.querySelector<HTMLInputElement>(`[data-r="${r}"][data-c="${c}"]`)
+  const find = () => table.value?.querySelector<HTMLInputElement>(`[data-r="${r}"][data-c="${c}"]`)
+  const el = find()
+  if (!el && virtual.value && r < ds.value.rows.length) {
+    bringIntoView(r)
+    void nextTick(() => find()?.focus())
+    return null
+  }
   el?.focus()
   return el
 }
@@ -720,7 +772,7 @@ function exportCsv() {
       <button class="btn danger" @click="emit('remove')">{{ $t('dataset.confirm') }}</button>
     </div>
 
-    <div class="scroll">
+    <div ref="scroller" class="scroll" @scroll.passive="onScroll">
       <table ref="table" class="g" data-tour="grid">
         <thead>
           <tr v-if="dataset.groups.length" class="groups">
@@ -769,7 +821,8 @@ function exportCsv() {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, r) in dataset.rows" v-show="!hiddenRowSet.has(r)" :key="r">
+          <tr v-if="win.before" class="spacer" aria-hidden="true"><td colspan="1000" :style="{ height: `${win.before}px` }" /></tr>
+          <tr v-for="{ r, row } in win.rows" :key="r">
             <td class="rn">
               <span class="rn-n">{{ r + 1 }}</span>
               <button class="rn-x" :aria-label="$t('dataset.removeRow', { row: r + 1 })" tabindex="-1" @click="removeRow(r)">
@@ -813,6 +866,7 @@ function exportCsv() {
               <input :aria-label="$t('dataset.newColumnCell', { row: r + 1 })" spellcheck="false" tabindex="-1" @input="addColumn($event, r)" />
             </td>
           </tr>
+          <tr v-if="win.after" class="spacer" aria-hidden="true"><td colspan="1000" :style="{ height: `${win.after}px` }" /></tr>
           <tr class="ghost">
             <td class="rn">+</td>
             <template v-for="{ col, c } in visible" :key="col.id">
@@ -885,6 +939,7 @@ function exportCsv() {
 .confirm { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--danger-light); color: var(--danger-text); font-size: 0.8125rem; }
 .confirm span { flex: 1; }
 .scroll { overflow: auto; max-height: calc(100vh - 230px); border: 1px solid var(--border); border-radius: 8px; }
+.g tr.spacer td { padding: 0; border: 0; background: none; }
 .g { border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; min-width: 100%; }
 .g th, .g td { border: 1px solid var(--border); padding: 0; height: 34px; text-align: left; }
 .g tr > :first-child { border-left: 0; }

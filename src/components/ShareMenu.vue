@@ -4,6 +4,7 @@ import { shareOpen as open } from '../ui'
 import { useI18n } from 'vue-i18n'
 import { download, fileName } from '../data/download'
 import { EXTENSION, LINK_LIMIT, serializeProject, shareHash } from '../share/projectFile'
+import { markBackup } from '../workflow'
 import { store } from '../store'
 import ReportExport from './ReportExport.vue'
 
@@ -37,6 +38,7 @@ function saveFile() {
   const project = store.current.value
   if (!project) return
   download(serializeProject(project), fileName(project.name, EXTENSION), 'application/json')
+  markBackup(project.id)
 }
 
 async function backup() {
@@ -44,6 +46,7 @@ async function backup() {
   if (!project) return
   const { writeDatasetsWorkbook } = await import('../data/excel')
   download(writeDatasetsWorkbook(project.datasets), fileName(t('header.backupFile', { name: project.name }), 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  markBackup(project.id)
 }
 
 function onPointerDown(e: PointerEvent) {

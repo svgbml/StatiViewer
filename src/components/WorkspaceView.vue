@@ -11,6 +11,9 @@ import FigureEditor from './FigureEditor.vue'
 import ImportView from './ImportView.vue'
 import SchemaEditor from './SchemaEditor.vue'
 import OutputPane from './OutputPane.vue'
+import ProjectOverview from './ProjectOverview.vue'
+import SetupCard from './SetupCard.vue'
+import { backupReminder, snoozeBackup } from '../workflow'
 import { addDatasetRequest, maybeStartTour } from '../ui'
 
 const { t } = useI18n()
@@ -29,6 +32,27 @@ watch(
     if (n) maybeStartTour()
   },
 )
+// Overzicht met voorbeelden (v0.55.0); een dataset, figuur of schema openen sluit het weer.
+const overview = ref(false)
+function openFromOverview(id: string, chartId?: string) {
+  select(id)
+  const ds = project.value.datasets.find((d) => d.id === id)
+  if (ds && chartId) ds.currentOutput = chartId
+}
+/** Voorstel na het plakken: alleen bij een nieuwe dataset zonder eigen uitvoer. */
+const showSetup = computed(() => {
+  const ds = current.value
+  if (!ds || ds.setupSeen) return false
+  const has = (xs?: { datasetId: string }[]) => (xs ?? []).some((x) => x.datasetId === ds.id)
+  return !has(project.value.charts) && !has(project.value.tables) && !has(project.value.tests)
+})
+/** Herinnering voor een reservekopie (v0.55.0), bij het openen van het project. */
+const backupDays = ref(backupReminder(project.value))
+function snooze() {
+  snoozeBackup(project.value.id)
+  backupDays.value = null
+}
+
 const renamingId = ref<string | null>(null)
 const renameValue = ref('')
 
@@ -38,11 +62,13 @@ const figure = computed(() => (adding.value ? undefined : (project.value.figures
 const schema = computed(() => (adding.value ? undefined : (project.value.schemas ?? []).find((f) => f.id === project.value.currentSchemaId)))
 
 function openFigure(id: string) {
+  overview.value = false
   project.value.currentFigureId = id
   project.value.currentSchemaId = null
   adding.value = false
 }
 function openSchema(id: string) {
+  overview.value = false
   project.value.currentSchemaId = id
   project.value.currentFigureId = null
   adding.value = false
@@ -72,6 +98,7 @@ function removeFigure(id: string) {
 const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
 
 function select(id: string) {
+  overview.value = false
   project.value.currentDatasetId = id
   project.value.currentFigureId = null
   project.value.currentSchemaId = null
@@ -120,8 +147,8 @@ function remove(ds: Dataset) {
       <button
         v-else
         class="tab"
-        :class="{ active: !adding && !figure && !schema && current?.id === ds.id }"
-        :aria-current="!adding && !figure && !schema && current?.id === ds.id ? 'page' : undefined"
+        :class="{ active: !overview && !adding && !figure && !schema && current?.id === ds.id }"
+        :aria-current="!overview && !adding && !figure && !schema && current?.id === ds.id ? 'page' : undefined"
         @click="select(ds.id)"
         @dblclick="startRename(ds)"
       >
@@ -133,12 +160,16 @@ function remove(ds: Dataset) {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
     <span class="spacer" />
+    <button v-if="project.datasets.length" class="tab fig" :class="{ active: overview }" :aria-current="overview ? 'page' : undefined" @click="overview = true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>
+      {{ $t('overview.tab') }}
+    </button>
     <button
       v-for="f in project.figures ?? []"
       :key="f.id"
       class="tab fig"
-      :class="{ active: figure?.id === f.id }"
-      :aria-current="figure?.id === f.id ? 'page' : undefined"
+      :class="{ active: !overview && figure?.id === f.id }"
+      :aria-current="!overview && figure?.id === f.id ? 'page' : undefined"
       @click="openFigure(f.id)"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="8" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /><rect x="13" y="13" width="8" height="8" rx="1" /></svg>
@@ -152,8 +183,8 @@ function remove(ds: Dataset) {
       v-for="f in project.schemas ?? []"
       :key="f.id"
       class="tab fig"
-      :class="{ active: schema?.id === f.id }"
-      :aria-current="schema?.id === f.id ? 'page' : undefined"
+      :class="{ active: !overview && schema?.id === f.id }"
+      :aria-current="!overview && schema?.id === f.id ? 'page' : undefined"
       @click="openSchema(f.id)"
     >
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="8" width="6" height="8" rx="1" /><rect x="16" y="8" width="6" height="8" rx="1" /><path d="M8 12h7M12 9l3 3-3 3" /></svg>
@@ -165,10 +196,17 @@ function remove(ds: Dataset) {
     </button>
   </nav>
 
-  <SchemaEditor v-if="schema" :key="schema.id" :schema="schema" @remove="removeSchema(schema.id)" />
+  <div v-if="backupDays !== null" class="remind" role="status">
+    <span>{{ $t('backup.reminder', { n: backupDays }) }}</span>
+    <span class="grow" />
+    <button class="rbtn" @click="snooze">{{ $t('backup.later') }}</button>
+  </div>
+  <ProjectOverview v-if="overview" :project="project" @open="openFromOverview" />
+  <SchemaEditor v-else-if="schema" :key="schema.id" :schema="schema" @remove="removeSchema(schema.id)" />
   <FigureEditor v-else-if="figure" :key="figure.id" :project="project" :figure="figure" @remove="removeFigure(figure.id)" />
   <ImportView v-else-if="adding" :project="project" :can-cancel="project.datasets.length > 0" @create="add" @cancel="cancelAdd" />
   <div v-else-if="current" class="sheet">
+    <SetupCard v-if="showSetup" :key="`s${current.id}`" :project="project" :dataset="current" />
     <DatasetView :key="current.id" :dataset="current" @rename="startRename(current)" @remove="remove(current)" />
     <OutputPane :key="current.id" :project="project" :dataset="current" />
   </div>
@@ -189,4 +227,7 @@ function remove(ds: Dataset) {
 .add-fig { display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 6px 4px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--accent); font-size: 0.8125rem; font-weight: 600; flex: none; }
 .add-fig:hover { background: var(--accent-light); }
 .sheet { flex: 1; display: flex; flex-wrap: wrap; min-height: 0; }
+.remind { display: flex; align-items: center; gap: 10px; padding: 8px 20px; background: var(--warn-bg, #fff7e6); border-bottom: 1px solid var(--border); font-size: 0.8125rem; color: var(--text); flex: none; }
+.remind .grow { flex: 1; }
+.rbtn { height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 0.8125rem; }
 </style>

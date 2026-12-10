@@ -5,6 +5,7 @@ import { openProjectFile } from '../share/open'
 import { store } from '../store'
 import { TRASH_DAYS } from '../projects'
 import { type Version, deleteVersions, listVersions, recordVersion, versionProject } from '../versions'
+import { type Change, diffProjects } from '../workflow'
 
 const { t, locale } = useI18n()
 const open = ref(false)
@@ -75,6 +76,38 @@ async function restoreVersion(at: number) {
   }
   restoringAt.value = null
 }
+/** Een versie naast de huidige stand leggen: wat is er sindsdien veranderd (v0.55.0)? */
+const comparing = ref<{ at: number; changes: Change[] } | null>(null)
+async function compareVersion(at: number) {
+  const p = versionsProject.value
+  if (!p) return
+  if (comparing.value?.at === at) return void (comparing.value = null)
+  try {
+    const old = await versionProject(p.id, at)
+    if (old) comparing.value = { at, changes: diffProjects(old, p) }
+  } catch {
+    versionMsg.value = t('projects.versionBroken')
+  }
+}
+function changeText(c: Change) {
+  switch (c.kind) {
+    case 'datasetAdded':
+    case 'datasetRemoved':
+      return t(`projects.diff.${c.kind}`, { name: c.name })
+    case 'datasetRenamed':
+      return t('projects.diff.datasetRenamed', { from: c.from, to: c.to })
+    case 'cells':
+      return t('projects.diff.cells', { dataset: c.dataset, n: c.changed }, c.changed) + (c.examples.length ? ` (${c.examples.map((e) => `${e.column} ${e.row}: ${e.from || '∅'} → ${e.to || '∅'}`).join('; ')}${c.changed > c.examples.length ? '; …' : ''})` : '')
+    case 'rows':
+      return t('projects.diff.rows', { dataset: c.dataset, from: c.from, to: c.to })
+    case 'columnAdded':
+    case 'columnRemoved':
+      return t(`projects.diff.${c.kind}`, { dataset: c.dataset, name: c.name })
+    default:
+      return t(`projects.diff.${c.kind}`, { type: t(`projects.diff.types.${c.type}`), name: c.name })
+  }
+}
+
 async function copyVersion(at: number) {
   const p = versionsProject.value
   if (!p) return
@@ -223,7 +256,14 @@ onBeforeUnmount(() => {
             <template v-else>
               <button class="btn" @click="restoringAt = v.at">{{ $t('projects.restoreVersion') }}</button>
               <button class="btn" @click="copyVersion(v.at)">{{ $t('projects.copyVersion') }}</button>
+              <button class="btn" :aria-expanded="comparing?.at === v.at" @click="compareVersion(v.at)">{{ $t('projects.compareVersion') }}</button>
             </template>
+            <div v-if="comparing?.at === v.at" class="diff" role="region" :aria-label="$t('projects.compareTitle')">
+              <p class="hint">{{ comparing.changes.length ? $t('projects.compareTitle') : $t('projects.diff.none') }}</p>
+              <ul>
+                <li v-for="(c, i) in comparing.changes.slice(0, 40)" :key="i">{{ changeText(c) }}</li>
+              </ul>
+            </div>
           </li>
         </ul>
         <p v-if="restoringAt !== null" class="hint warn" role="alert">{{ $t('projects.restoreConfirm') }}</p>
@@ -389,6 +429,10 @@ onBeforeUnmount(() => {
 .hint.ok { color: var(--accent-dark); }
 .hint.warn { color: var(--danger-text); }
 .vlist { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.version { flex-wrap: wrap; }
+.diff { flex-basis: 100%; margin: 4px 0 2px; padding: 6px 0; border-top: 1px dashed var(--border); }
+.diff .hint { margin: 0 0 4px; }
+.diff ul { margin: 0; padding-left: 18px; font-size: 0.75rem; line-height: 1.5; color: var(--text-2); }
 .row.version { gap: 6px; }
 .filters { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px; }
 .chip { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); font-size: 0.75rem; color: var(--text-2); }

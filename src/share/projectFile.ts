@@ -108,6 +108,7 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
     groups,
     rows,
     notes: typeof v.notes === 'string' ? v.notes : undefined,
+    setupSeen: v.setupSeen === true ? true : undefined,
     cells: Object.keys(cells).length ? cells : undefined,
     hiddenRows: hiddenRows.length ? hiddenRows : undefined,
   } as Project['datasets'][number]

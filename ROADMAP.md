@@ -601,6 +601,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een dataset van 100.000 rijen soepel scrolt en een geplakte standaardreeks met één klik een grafiek, regressie en tabel heeft.
 
+**Klaar**: een nieuwe dataset krijgt een voorstel. Een standaardreeks wordt met één klik een spreidingsdiagram met rechte lijn, regressie en tabel; groepen krijgen een staafdiagram met t-toets of ANOVA. Het tabblad ‘Overzicht’ toont alle grafieken als voorbeeld en zet er twee naast elkaar. De versiegeschiedenis kan een versie met nu vergelijken. Grote tabellen tekenen alleen de rijen in beeld. Na een week zonder reservekopie verschijnt een herinnering. Het scrollen door 100.000 rijen is gecontroleerd in de browsertest van dit blok. Zie ADR 0047.
+
 ### v0.56.0: Vragen in gewone taal
 - Een vraag stellen als "maak een staafdiagram van groei per stam", met een AI-sleutel die je zelf invult (200)
 - Zonder sleutel blijft alles werken; de sleutel blijft in deze browser
