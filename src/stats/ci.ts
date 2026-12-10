@@ -1,4 +1,4 @@
-import { type Fit, logistic4, solve } from './fit'
+import { type Fit, logistic4, predict, solve } from './fit'
 import { tQuantile } from './effect'
 
 /**
@@ -111,4 +111,30 @@ export function coefficientCi(fit: Fit, xs: number[], ys: number[], level = 0.95
   })
   // Een polynoom door de oorsprong heeft een vaste laatste coëfficiënt 0, zonder interval.
   return fit.type === 'polynomial' && fit.origin ? [...out, null] : out
+}
+
+/**
+ * 95%-betrouwbaarheidsband rond een rechte lijn of polynoom (v0.33.0): ŷ ± t·√(s²·xᵀ(XᵀX)⁻¹x), het interval
+ * voor de gemiddelde y bij x, zoals statsmodels get_prediction().conf_int(). Andere trendlijnen: null.
+ */
+export function trendBand(fit: Fit, xs: number[], ys: number[], at: number[], level = 0.95): { x: number; lo: number; hi: number }[] | null {
+  if (fit.type !== 'linear' && fit.type !== 'polynomial') return null
+  const degree = fit.type === 'linear' ? 1 : fit.degree
+  const row = (x: number) => Array.from({ length: degree + (fit.origin ? 0 : 1) }, (_, i) => x ** (i + (fit.origin ? 1 : 0)))
+  const X = xs.map(row)
+  const p = X[0]?.length ?? 0
+  const df = xs.length - p
+  if (df < 1) return null
+  const inv = inverse(X[0]!.map((_, i) => X[0]!.map((_, j) => X.reduce((s, r) => s + r[i]! * r[j]!, 0))))
+  if (!inv) return null
+  const yhat = (x: number) => predict(fit, x)
+  const s2 = xs.reduce((s, x, i) => s + (ys[i]! - yhat(x)) ** 2, 0) / df
+  const t = tQuantile(df, level)
+  return at.map((x) => {
+    const r = row(x)
+    const v = r.reduce((s, a, i) => s + a * r.reduce((q, b, j) => q + inv[i]![j]! * b, 0), 0)
+    const h = t * Math.sqrt(Math.max(0, s2 * v))
+    const y = yhat(x)
+    return { x, lo: y - h, hi: y + h }
+  })
 }

@@ -11,6 +11,7 @@ import { tukeyHsd } from '../stats/nonparam'
 import { defaultTrendType } from '../stats/series'
 import { stars, tCritical, tTestIndependent } from '../stats/tests'
 import { beeswarm, violins } from './shapes'
+import { trendBand } from '../stats/ci'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm'
 /** Grafieksoorten zonder x-kolom: elke reeks is een categorie. */
@@ -33,8 +34,45 @@ export interface Toggles {
   excluded: boolean
   /** De losse herhalingen als punten op de staven (v0.32.0). */
   points: boolean
+  /** 95%-betrouwbaarheidsband rond de trendlijn (v0.33.0). */
+  band: boolean
 }
-export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance', 'excluded', 'points']
+export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'band', 'significance', 'excluded', 'points']
+
+export type PaletteName = 'okabe' | 'grey' | 'viridis' | 'tol'
+/** Kleurenpaletten: Okabe-Ito (standaard), grijstinten, viridis en Paul Tol 'bright'; alle vier kleurenblindvriendelijk. */
+export const PALETTES: Record<PaletteName, string[]> = {
+  okabe: ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#000000', '#F0E442'],
+  grey: ['#000000', '#6B7280', '#A3A3A3', '#404040', '#D4D4D4', '#262626'],
+  viridis: ['#440154', '#3B528B', '#21918C', '#5EC962', '#FDE725', '#482878', '#2C728E', '#ADDC30'],
+  tol: ['#4477AA', '#EE6677', '#228833', '#CCBB44', '#66CCEE', '#AA3377', '#BBBBBB'],
+}
+export const FONTS = ['Arial, Helvetica, sans-serif', 'Helvetica, Arial, sans-serif', 'Times New Roman, Times, serif', 'Calibri, Carlito, Arial, sans-serif', 'Figtree Variable, Figtree, Arial, sans-serif']
+
+/**
+ * Richtlijnen van tijdschriften (v0.33.0): lettertype, lettergrootte in punten bij de kolombreedte, en die breedte.
+ * Controleer altijd de actuele auteursrichtlijnen; deze waarden zijn een startpunt (zie ADR 0025).
+ */
+export const JOURNALS: Record<string, { font: string; pt: number; widthCm: number }> = {
+  nature: { font: FONTS[0]!, pt: 7, widthCm: 8.9 },
+  cell: { font: FONTS[0]!, pt: 7, widthCm: 8.5 },
+  plos: { font: FONTS[0]!, pt: 10, widthCm: 19.05 },
+  apa: { font: FONTS[0]!, pt: 10, widthCm: 15 },
+}
+
+/** Een gearceerd x-gebied (bijvoorbeeld de log-fase) of een hulplijn bij een vaste x of y. */
+export interface Shade {
+  id: string
+  from: number
+  to: number
+  label: string
+}
+export interface Guide {
+  id: string
+  axis: 'x' | 'y'
+  value: number
+  label: string
+}
 
 export interface AxisSettings {
   min: number | null
@@ -76,6 +114,18 @@ export interface Chart extends OutputSettings {
   y2?: string[]
   /** Gebroken y-as: het stuk tussen deze twee waarden valt weg. */
   yBreak?: [number, number] | null
+  /** Foutbalken uit een kolom met ± waarden, voor de eerste y-reeks en voor x (v0.33.0). */
+  errorCols?: { x: string | null; y: string | null }
+  shades?: Shade[]
+  guides?: Guide[]
+  /** Eigen kleur per reeks (sleutel: de reeks, `c:` of `g:`). */
+  colors?: Record<string, string>
+  palette?: PaletteName
+  font?: string | null
+  fontSize?: number | null
+  /** Gekozen tijdschriftstijl en de bijbehorende exportbreedte. */
+  journal?: string | null
+  exportWidthCm?: number | null
 }
 
 export interface BuildOptions {
@@ -111,15 +161,64 @@ export const STYLES: Record<StyleName, { width: number; height: number; font: st
 }
 
 const TREND = '#C2410C'
-/** Okabe-Ito: te onderscheiden voor kleurenblinden en met verschillende helderheid voor zwart-wit. */
-const PALETTE = ['#0072B2', '#E69F00', '#009E73', '#CC79A7', '#56B4E9', '#D55E00', '#000000', '#F0E442']
 /** Vormen en streepjes, zodat reeksen ook zonder kleur te onderscheiden zijn. */
 const SHAPES = ['circle', 'square', 'triangle-up', 'diamond', 'cross', 'triangle-down', 'triangle-left', 'triangle-right']
 const DASHES = [[1, 0], [6, 3], [2, 2], [8, 3, 2, 3], [4, 4], [10, 2]]
 
 export function styleDefaults(style: StyleName, type: ChartType): Toggles {
   const trend = type === 'scatter'
-  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type) || type === 'pie', trendline: trend, equation: trend, significance: false, excluded: true, points: false }
+  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type) || type === 'pie', trendline: trend, equation: trend, band: false, significance: false, excluded: true, points: false }
+}
+
+/** De stijl met eigen lettertype, lettergrootte en kleur van de eerste reeks erin verwerkt. */
+export function effectiveStyle(chart: Chart) {
+  const st = STYLES[chart.style] ?? STYLES.report
+  const size = chart.fontSize && chart.fontSize >= 4 && chart.fontSize <= 40 ? chart.fontSize : null
+  return { ...st, font: chart.font || st.font, ...(size ? { fontSize: size, titleSize: size + 2 } : {}) }
+}
+
+/**
+ * Tijdschriftstijl: verslagstijl zonder raster (de andere vakjes blijven), het lettertype en een lettergrootte in pixels die bij de
+ * kolombreedte van het tijdschrift het gevraagde aantal punten geeft.
+ */
+export function applyJournal(chart: Chart, key: string) {
+  const j = JOURNALS[key]
+  if (!j) return
+  // De verslagstijl zonder raster; de vakjes die al aan staan, blijven aan.
+  chart.style = 'report'
+  chart.show.grid = false
+  chart.font = j.font
+  // Pixels per punt bij export op de kolombreedte: breedte in pixels / breedte in punten (1 cm = 72/2,54 pt).
+  chart.fontSize = Math.round(((j.pt * STYLES.report.width) / ((j.widthCm * 72) / 2.54)) * 2) / 2
+  chart.journal = key
+  chart.exportWidthCm = j.widthCm
+}
+
+/**
+ * Dezelfde grafiek voor een andere dataset (v0.33.0): alle instellingen, met de reeksen gezocht op naam.
+ * Reeksen die de andere dataset niet heeft, vallen weg; aantekeningen en reeksen uit andere datasets ook.
+ */
+export function chartForDataset(template: Chart, ds: Dataset, from: Dataset, name: string): Chart {
+  const c = normalizeChart(JSON.parse(JSON.stringify(template)) as Chart)
+  const map = (ref: string | null) => {
+    if (!ref) return null
+    const label = refLabel(from, ref, false).trim().toLowerCase()
+    const hit = seriesOptions(ds).find((o) => refLabel(ds, o.value, false).trim().toLowerCase() === label)
+    return hit?.value ?? null
+  }
+  const list = (refs: string[] | undefined) => (refs ?? []).map(map).filter((v): v is string => !!v)
+  c.id = newId()
+  c.datasetId = ds.id
+  c.name = name
+  c.x = map(c.x)
+  c.y = list(c.y)
+  c.y2 = list(c.y2)
+  if (c.errorCols) c.errorCols = { x: map(c.errorCols.x), y: map(c.errorCols.y) }
+  if (c.colors) c.colors = Object.fromEntries(Object.entries(c.colors).flatMap(([k, v]) => (map(k) ? [[map(k)!, v]] : [])))
+  c.annotations = []
+  c.extra = []
+  c.trend = { ...c.trend, range: null }
+  return c
 }
 
 /** Een stijl kiezen zet de vakjes terug naar de standaard van die stijl. */
@@ -145,6 +244,7 @@ export function normalizeChart(chart: Chart) {
   chart.show.significance ??= false
   chart.show.excluded ??= true
   chart.show.points ??= false
+  chart.show.band ??= false
   if (old.errorBars !== 'sd' && old.errorBars !== 'sem' && old.errorBars !== 'ci95') old.errorBars = 'sd'
   chart.axes ??= { x: noAxis(), y: noAxis() }
   chart.trend ??= { type: 'linear', degree: 2, period: 2 }
@@ -221,6 +321,9 @@ interface Point {
   y: number
   lo?: number
   hi?: number
+  /** Foutbalk in x-richting (v0.33.0). */
+  xlo?: number
+  xhi?: number
   series: string
   label: string
   /** Rijnummer in de dataset. */
@@ -236,27 +339,42 @@ function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, l
     const cell = 'column' in xRef ? (r[xRef.column] ?? '') : ''
     return numericX ? ('column' in xRef ? parseNumber(cell) : null) : cell.trim() || null
   })
-  const groupMeans = 'group' in xRef ? rowStats(ds, xRef.group).map((s) => s.mean) : null
+  const spreadOf = (s: { sd: number | null; sem: number | null; n: number }) => (chart.errorBars === 'sem' ? s.sem : chart.errorBars === 'ci95' ? (s.sem === null ? null : s.sem * tCritical(s.n - 1)) : s.sd)
+  const xStats = 'group' in xRef ? rowStats(ds, xRef.group) : null
+  // Foutbalken uit een kolom met ± waarden (v0.33.0): voor x, en voor de eerste y-reeks.
+  const errCol = (ref: string | null | undefined) => {
+    const r = ref ? resolveRef(ds, ref) : null
+    return r && 'column' in r ? ds.rows.map((row) => parseNumber(row[r.column] ?? '')) : null
+  }
+  const xErr = numericLike(xs, xStats) ? errCol(chart.errorCols?.x) : null
+  const yErr = errCol(chart.errorCols?.y)
   for (const value of chart.y) {
     const ref = resolveRef(ds, value)
     if (!ref) continue
     const series = refLabel(ds, value, chart.show.units)
     const stats = 'group' in ref ? rowStats(ds, ref.group) : null
     ds.rows.forEach((r, i) => {
-      const x = groupMeans ? groupMeans[i] : xs[i]
+      const x = xStats ? xStats[i]!.mean : xs[i]
       if (x === null || x === undefined) return
+      const xs2 = xStats ? spreadOf(xStats[i]!) : xErr?.[i] != null ? Math.abs(xErr[i]!) : null
+      const xe = typeof x === 'number' && xs2 !== null && xs2 !== undefined ? { xlo: x - xs2, xhi: x + xs2 } : {}
       if (stats) {
         const s = stats[i]!
         if (s.mean === null) return
-        const spread = chart.errorBars === 'sem' ? s.sem : chart.errorBars === 'ci95' ? (s.sem === null ? null : s.sem * tCritical(s.n - 1)) : s.sd
-        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), series, label: significant(s.mean, 3, locale), row: i })
+        const spread = spreadOf(s)
+        out.push({ x, y: s.mean, ...(spread !== null ? { lo: s.mean - spread, hi: s.mean + spread } : {}), ...xe, series, label: significant(s.mean, 3, locale), row: i })
       } else {
         const y = parseNumber(r[(ref as { column: number }).column] ?? '')
-        if (y !== null) out.push({ x, y, series, label: significant(y, 3, locale), row: i })
+        const e = value === chart.y[0] && yErr?.[i] != null ? Math.abs(yErr[i]!) : null
+        if (y !== null) out.push({ x, y, ...(e !== null ? { lo: y - e, hi: y + e } : {}), ...xe, series, label: significant(y, 3, locale), row: i })
       }
     })
   }
   return out
+}
+
+function numericLike(xs: (number | string | null)[], stats: unknown) {
+  return !!stats || xs.some((v) => typeof v === 'number')
 }
 
 /** Uitgesloten waarden van kolommen op de y-as (of rijen met een uitgesloten x), om grijs te tonen. */
@@ -301,14 +419,24 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   // De kolom op de x-as is geen reeks op de y-as.
   if (!NO_X.includes(chart.type)) chart.y = chart.y.filter((y) => y !== chart.x)
   const y2 = chart.type === 'scatter' || chart.type === 'line' ? (chart.y2 ?? []).filter((v) => v !== chart.x && !chart.y.includes(v) && resolveRef(ds, v)) : []
-  const st = STYLES[chart.style]
+  const st = effectiveStyle(chart)
   const show = chart.show
+  const pal = PALETTES[chart.palette ?? 'okabe'] ?? PALETTES.okabe
   const extras = (chart.type === 'scatter' || chart.type === 'line' ? chart.extra ?? [] : []).filter((e) => opts.datasets?.some((d) => d.id === e.datasetId))
   const multi = chart.y.length + extras.length + y2.length > 1
   const leftMulti = chart.y.length + extras.length > 1
   const legend = show.legend && multi ? {} : null
-  const color = multi ? { field: 'series', type: 'nominal' as const, title: null, scale: { range: PALETTE }, sort: null, legend } : { value: st.color }
-  const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { range: SHAPES }, sort: null, legend } } : {}
+  // Kleuren op volgorde van de reeksen, met eigen kleuren waar gekozen.
+  const refs = [...chart.y, ...extras.map((e) => `${e.datasetId}|${e.y}`), ...y2]
+  const domain = refs.map((r) => {
+    if (!r.includes('|')) return refLabel(ds, r, show.units)
+    const [dsId, y] = r.split('|') as [string, string]
+    const other = opts.datasets?.find((d) => d.id === dsId)
+    return other ? `${other.name}: ${refLabel(other, y, show.units)}` : ''
+  })
+  const range = refs.map((r, i) => chart.colors?.[r] ?? pal[i % pal.length]!)
+  const color = multi ? { field: 'series', type: 'nominal' as const, title: null, scale: { domain, range }, sort: null, legend } : { value: chart.colors?.[chart.y[0] ?? ''] ?? (chart.palette && chart.palette !== 'okabe' ? pal[0]! : st.color) }
+  const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { domain, range: SHAPES }, sort: null, legend } } : {}
   const title = (custom: string | null, auto: string) => (show.axisTitles ? (custom ?? auto) : null)
   const clip = chart.axes.x.min !== null || chart.axes.x.max !== null || chart.axes.y.min !== null || chart.axes.y.max !== null
   const base = {
@@ -319,7 +447,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     config: {
       font: st.font,
       view: { stroke: null },
-      title: { fontSize: st.titleSize, fontWeight: 600, anchor: 'start' as const },
+      title: { fontSize: st.titleSize, fontWeight: 600, anchor: 'start' as const, font: st.font },
       axis: { grid: show.grid, gridColor: '#E5E7EB', domainColor: '#374151', tickColor: '#374151', labelColor: '#374151', titleColor: '#111827', titleFontWeight: 500, labelFontSize: st.fontSize, titleFontSize: st.fontSize + 1 },
       legend: { labelFontSize: st.fontSize, symbolSize: st.point },
       text: { fontSize: st.fontSize },
@@ -437,6 +565,13 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     })
   }
 
+  if (show.errorBars && numericX && data.some((p) => p.xlo !== undefined)) {
+    layer.push({
+      mark: { type: 'errorbar', ticks: { size: Math.max(6, st.point / 8) }, color: '#374151', thickness: Math.max(1, st.stroke / 1.5), clip },
+      encoding: { y: yEnc, x: { field: 'xlo', type: 'quantitative', title: xEnc.title, scale: (xEnc as { scale?: object }).scale }, x2: { field: 'xhi' } },
+    })
+  }
+
   if (show.dataLabels && !stacked) {
     layer.push({
       mark: { type: 'text', baseline: 'bottom', dy: chart.type === 'bar' ? -3 : -8, color: '#111827', clip },
@@ -464,6 +599,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     // `_k` zegt bij dubbelklikken welk onderdeel het is (zie pick.ts).
     const lines: { x: number; y: number; series: string; _k: 'trend' }[] = []
     const labels: string[] = []
+    const bands: { x: number; lo: number; hi: number; series: string }[] = []
     const logX = chart.axes.x.log
     const logY = chart.axes.y.log
     const origin = chart.origin && (chart.trend.type === 'linear' || chart.trend.type === 'polynomial')
@@ -489,10 +625,21 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
           if (Number.isFinite(y) && (!logY || y > 0)) lines.push({ x, y, series, _k: 'trend' })
         }
       }
+      if (show.band && !logX && !logY) {
+        const [blo, bhi] = fit.range
+        const at = Array.from({ length: 61 }, (_, i) => blo + ((bhi - blo) * i) / 60)
+        for (const b of trendBand(fit, pts.map((p) => p.x as number), pts.map((p) => p.y), at) ?? []) bands.push({ ...b, series })
+      }
       const formula = trendFormula(fit, true, { locale: opts.locale, exp: chart.expNotation })
       const text = [formula?.text, fit.r2 === null ? null : `R² = ${significant(fit.r2, 5, opts.locale)}`].filter((v): v is string => !!v)
       labels.push(...text.map((l) => (multi ? `${series}: ${l}` : l)))
     }
+    if (bands.length)
+      layer.unshift({
+        data: { values: bands },
+        mark: { type: 'area', opacity: 0.15, clip, ...(multi ? {} : { color: TREND }) },
+        encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'lo', type: 'quantitative' }, y2: { field: 'hi' }, ...(multi ? { color, detail: { field: 'series' } } : {}) },
+      })
     if (lines.length) {
       layer.push({
         data: { values: lines },
@@ -510,6 +657,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   }
 
   if (numericX) layer.push(...annotationLayers(chart.annotations ?? [], st, clip))
+  layer.unshift(...shadeLayers(chart, numericX, st))
+  layer.push(...guideLayers(chart, numericX, st))
 
   if (horizontal) return { ...base, data: { values: data }, layer: layer.map(swapXY) } as TopLevelSpec
 
@@ -534,6 +683,36 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     if (ys.length && lo < brk[0] && hi > brk[1]) return breakAxis(spec, [lo, brk[0]], [brk[1], hi + (hi - brk[1]) * 0.05], st) as TopLevelSpec
   }
   return spec as TopLevelSpec
+}
+
+/** Gearceerde x-gebieden met een label bovenin (alleen bij een getallen-x-as). */
+function shadeLayers(chart: Chart, numericX: boolean, st: ReturnType<typeof effectiveStyle>): object[] {
+  const shades = (chart.shades ?? []).filter((s) => numericX && s.from < s.to && (!chart.axes.x.log || s.from > 0))
+  if (!shades.length) return []
+  return [
+    { data: { values: shades }, mark: { type: 'rect', color: '#9CA3AF', opacity: 0.18, clip: true }, encoding: { x: { field: 'from', type: 'quantitative' }, x2: { field: 'to' } } },
+    { data: { values: shades }, mark: { type: 'text', y: 2, baseline: 'top', color: '#374151', fontSize: st.fontSize - 1, clip: true }, encoding: { x: { field: 'mid', type: 'quantitative' }, text: { field: 'label' } }, transform: [{ calculate: '(datum.from + datum.to) / 2', as: 'mid' }] },
+  ]
+}
+
+/** Hulplijnen bij een vaste x of y, gestreept, met het label aan het eind. */
+function guideLayers(chart: Chart, numericX: boolean, st: ReturnType<typeof effectiveStyle>): object[] {
+  const ok = (g: Guide) => (g.axis === 'y' ? !chart.axes.y.log || g.value > 0 : numericX && (!chart.axes.x.log || g.value > 0))
+  const ys = (chart.guides ?? []).filter((g) => g.axis === 'y' && ok(g))
+  const xs = (chart.guides ?? []).filter((g) => g.axis === 'x' && ok(g))
+  const out: object[] = []
+  const rule = { type: 'rule', color: '#6B7280', strokeDash: [4, 3], strokeWidth: 1, clip: true }
+  if (ys.length)
+    out.push(
+      { data: { values: ys }, mark: rule, encoding: { y: { field: 'value', type: 'quantitative' } } },
+      { data: { values: ys }, mark: { type: 'text', x: 'width', align: 'right', baseline: 'bottom', dy: -2, color: '#374151', fontSize: st.fontSize - 1 }, encoding: { y: { field: 'value', type: 'quantitative' }, text: { field: 'label' } } },
+    )
+  if (xs.length)
+    out.push(
+      { data: { values: xs }, mark: rule, encoding: { x: { field: 'value', type: 'quantitative' } } },
+      { data: { values: xs }, mark: { type: 'text', y: 2, align: 'left', baseline: 'top', dx: 3, color: '#374151', fontSize: st.fontSize - 1 }, encoding: { x: { field: 'value', type: 'quantitative' }, text: { field: 'label' } } },
+    )
+  return out
 }
 
 /** Liggende staven: x en y (en alles wat erbij hoort) omwisselen. */
@@ -604,7 +783,7 @@ function pieSpec(ds: Dataset, chart: Chart, base: Base, st: (typeof STYLES)[Styl
   const size = Math.min(base.width, base.height)
   const outer = size / 2 - (chart.show.dataLabels ? st.fontSize * 2.2 : 4)
   const theta = { field: 'value', type: 'quantitative', stack: true }
-  const color = { field: 'label', type: 'nominal', title: null, sort: null, scale: { range: PALETTE }, legend: chart.show.legend ? {} : null }
+  const color = { field: 'label', type: 'nominal', title: null, sort: null, scale: { range: PALETTES[chart.palette ?? 'okabe'] ?? PALETTES.okabe }, legend: chart.show.legend ? {} : null }
   return {
     ...base,
     width: size,
@@ -706,6 +885,11 @@ export function copyStyle(target: Chart, source: Chart) {
   target.axes.x.log = s.axes.x.log
   target.axes.y.log = s.axes.y.log
   target.bar = s.bar ? { ...s.bar } : undefined
+  target.palette = s.palette
+  target.font = s.font ?? null
+  target.fontSize = s.fontSize ?? null
+  target.journal = s.journal ?? null
+  target.exportWidthCm = s.exportWidthCm ?? null
   target.lang = s.lang ?? null
   target.decimal = s.decimal ?? null
 }

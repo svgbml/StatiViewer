@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, NO_X, TOGGLES, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TOGGLES, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { store } from '../store'
@@ -58,7 +58,8 @@ const toggles = computed(() =>
   TOGGLES.filter((key: keyof Toggles) => {
     const type = props.chart.type
     if (key === 'legend') return type === 'pie' || (props.chart.y.length + (props.chart.y2?.length ?? 0) > 1 && type !== 'histogram' && type !== 'violin' && type !== 'beeswarm')
-    if (key === 'errorBars') return hasGroups.value && (numericX.value || (type === 'bar' && !stacked.value))
+    if (key === 'errorBars') return numericX.value || (hasGroups.value && type === 'bar' && !stacked.value)
+    if (key === 'band') return numericX.value && props.chart.show.trendline && (props.chart.trend.type === 'linear' || props.chart.trend.type === 'polynomial')
     if (key === 'dataLabels') return !['boxplot', 'violin', 'beeswarm'].includes(type) && !stacked.value
     if (key === 'points') return type === 'bar' && hasGroups.value && !stacked.value
     if (type === 'pie' && (key === 'grid' || key === 'axisTitles' || key === 'units')) return false
@@ -73,7 +74,7 @@ function toggle(key: keyof Toggles) {
 }
 
 const format = ref<'png' | 'svg'>('png')
-const widthCm = ref(props.chart.style === 'presentation' ? 24 : 15)
+const widthCm = ref(props.chart.exportWidthCm ?? (props.chart.style === 'presentation' ? 24 : 15))
 const dpi = ref(300)
 const saving = ref(false)
 const exportError = ref('')
@@ -264,6 +265,60 @@ function addExtra(e: Event) {
   if (!n.x || !n.y[0]) return
   ;(props.chart.extra ??= []).push({ datasetId: other.id, x: n.x, y: n.y[0] })
 }
+// Opmaak (v0.33.0)
+const PALETTE_NAMES = Object.keys(PALETTES) as PaletteName[]
+const JOURNAL_NAMES = Object.keys(JOURNALS)
+const seriesForColor = computed(() => [...props.chart.y, ...(props.chart.y2 ?? [])])
+function colorOf(ref: string, i: number) {
+  const pal = PALETTES[props.chart.palette ?? 'okabe']
+  return props.chart.colors?.[ref] ?? (seriesForColor.value.length === 1 && (props.chart.palette ?? 'okabe') === 'okabe' ? effectiveStyle(props.chart).color : pal[i % pal.length]!)
+}
+function setColor(ref: string, value: string | null) {
+  const c = { ...(props.chart.colors ?? {}) }
+  if (value) c[ref] = value
+  else delete c[ref]
+  props.chart.colors = c
+}
+function setFontSize(e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  props.chart.fontSize = v !== null && v >= 4 && v <= 40 ? v : null
+}
+function useJournal(e: Event) {
+  const key = (e.target as HTMLSelectElement).value
+  ;(e.target as HTMLSelectElement).value = ''
+  if (!key) return
+  applyJournal(props.chart, key)
+  widthCm.value = props.chart.exportWidthCm ?? widthCm.value
+}
+function setErrorCol(axis: 'x' | 'y', value: string) {
+  props.chart.errorCols = { x: props.chart.errorCols?.x ?? null, y: props.chart.errorCols?.y ?? null, [axis]: value || null }
+}
+function addShade() {
+  const xs = ((spec.value as { data?: { values?: { x: unknown }[] } }).data?.values ?? []).map((d) => d.x).filter((x): x is number => typeof x === 'number')
+  const lo = xs.length ? Math.min(...xs) : 0
+  const hi = xs.length ? Math.max(...xs) : 1
+  ;(props.chart.shades ??= []).push({ id: newId(), from: lo + (hi - lo) / 4, to: lo + (hi - lo) / 2, label: '' })
+}
+function addGuide(axis: 'x' | 'y') {
+  ;(props.chart.guides ??= []).push({ id: newId(), axis, value: 0, label: '' })
+}
+function setNum(obj: Record<string, unknown>, key: string, e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  if (v !== null) obj[key] = v
+}
+const numText = (v: number) => String(v).replace('.', loc.value.numbers === 'nl' ? ',' : '.')
+const templated = ref('')
+function useAsTemplate(e: Event) {
+  const id = (e.target as HTMLSelectElement).value
+  ;(e.target as HTMLSelectElement).value = ''
+  const other = otherDatasets.value.find((d) => d.id === id)
+  const project = store.current.value
+  if (!other || !project) return
+  const c = chartForDataset(props.chart, other, props.dataset, props.chart.name)
+  ;(project.charts ??= []).push(c)
+  other.currentOutput = c.id
+  templated.value = t('chart.templateDone', { name: other.name, n: c.y.length })
+}
 const datasetOf = (id: string) => store.current.value?.datasets.find((d) => d.id === id)
 const autoBins = computed(() => {
   const ref = resolveRef(props.dataset, props.chart.y[0])
@@ -378,6 +433,22 @@ function setBins(e: Event) {
           <option value="ci95">{{ $t('chart.ci95') }}</option>
         </select>
       </label>
+      <template v-if="numericX && chart.show.errorBars">
+        <label class="inline">
+          {{ $t('chart.errorColY') }}
+          <select class="in small" :value="chart.errorCols?.y ?? ''" @change="setErrorCol('y', ($event.target as HTMLSelectElement).value)">
+            <option value="">{{ $t('chart.errorColNone') }}</option>
+            <option v-for="o in numeric.filter((o) => o.value.startsWith('c:') && o.value !== chart.x && !chart.y.includes(o.value))" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
+        <label class="inline">
+          {{ $t('chart.errorColX') }}
+          <select class="in small" :value="chart.errorCols?.x ?? ''" @change="setErrorCol('x', ($event.target as HTMLSelectElement).value)">
+            <option value="">{{ $t('chart.errorColNone') }}</option>
+            <option v-for="o in numeric.filter((o) => o.value.startsWith('c:') && o.value !== chart.x && !chart.y.includes(o.value))" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+        </label>
+      </template>
       <template v-if="numericX && chart.show.trendline">
         <label class="inline">
           {{ $t('trend.type') }}
@@ -456,6 +527,69 @@ function setBins(e: Event) {
     </div>
     <p v-if="exportError" class="error" role="alert">{{ exportError }}</p>
     <p class="hint">{{ format === 'png' ? $t('chart.pngHint') : $t('chart.svgHint') }}</p>
+
+    <details class="texts">
+      <summary>{{ $t('chart.format') }}</summary>
+      <div class="notes">
+        <div class="row">
+          <label class="inline">{{ $t('chart.palette') }}
+            <select class="in small" :value="chart.palette ?? 'okabe'" @change="chart.palette = ($event.target as HTMLSelectElement).value as PaletteName">
+              <option v-for="p in PALETTE_NAMES" :key="p" :value="p">{{ $t(`chart.palettes.${p}`) }}</option>
+            </select>
+          </label>
+          <label class="inline">{{ $t('chart.font') }}
+            <select class="in small" :value="chart.font ?? ''" @change="chart.font = ($event.target as HTMLSelectElement).value || null">
+              <option value="">{{ $t('chart.fontStyle') }}</option>
+              <option v-for="f in FONTS" :key="f" :value="f">{{ f.split(',')[0] }}</option>
+            </select>
+          </label>
+          <label class="inline">{{ $t('chart.fontSize') }}<input class="in small num" type="text" inputmode="decimal" :value="chart.fontSize ?? ''" :placeholder="String(effectiveStyle({ ...chart, fontSize: null }).fontSize)" @change="setFontSize" /> px</label>
+          <label class="inline">{{ $t('chart.journal') }}
+            <select class="in small" value="" @change="useJournal">
+              <option value="">{{ chart.journal ? $t(`chart.journals.${chart.journal}`) : $t('chart.choose') }}</option>
+              <option v-for="j in JOURNAL_NAMES" :key="j" :value="j">{{ $t(`chart.journals.${j}`) }}</option>
+            </select>
+          </label>
+        </div>
+        <p v-if="chart.journal" class="hint">{{ $t('chart.journalHint', { cm: numText(chart.exportWidthCm ?? 0) }) }}</p>
+        <div v-if="chart.type !== 'pie' && chart.type !== 'histogram' && chart.type !== 'boxplot' && seriesForColor.length" class="row">
+          <span class="label">{{ $t('chart.colors') }}</span>
+          <label v-for="(r, i) in seriesForColor" :key="r" class="inline">
+            <input type="color" class="swatch" :value="colorOf(r, i)" :aria-label="refLabel(dataset, r)" @input="setColor(r, ($event.target as HTMLInputElement).value)" />
+            {{ refLabel(dataset, r, false) }}
+            <button v-if="chart.colors?.[r]" class="btn quiet" :aria-label="$t('chart.resetColor')" @click="setColor(r, null)">↺</button>
+          </label>
+        </div>
+        <template v-if="numericX || chart.type === 'bar'">
+          <div v-for="(sh, i) in numericX ? (chart.shades ?? []) : []" :key="sh.id" class="note">
+            <span class="label">{{ $t('chart.shade') }}</span>
+            <label class="inline">{{ $t('chart.breakFrom') }}<input class="in small num" type="text" inputmode="decimal" :value="numText(sh.from)" @change="setNum(sh as never, 'from', $event)" /></label>
+            <label class="inline">{{ $t('chart.breakTo') }}<input class="in small num" type="text" inputmode="decimal" :value="numText(sh.to)" @change="setNum(sh as never, 'to', $event)" /></label>
+            <input v-model="sh.label" class="in grow" type="text" :placeholder="$t('chart.label')" />
+            <button class="btn quiet" :aria-label="$t('chart.remove')" @click="chart.shades!.splice(i, 1)">✕</button>
+          </div>
+          <div v-for="(g, i) in chart.guides ?? []" :key="g.id" class="note">
+            <span class="label">{{ $t('chart.guide') }} {{ g.axis }} =</span>
+            <input class="in small num" type="text" inputmode="decimal" :value="numText(g.value)" @change="setNum(g as never, 'value', $event)" />
+            <input v-model="g.label" class="in grow" type="text" :placeholder="$t('chart.label')" />
+            <button class="btn quiet" :aria-label="$t('chart.remove')" @click="chart.guides!.splice(i, 1)">✕</button>
+          </div>
+          <div class="row">
+            <button v-if="numericX" class="btn" @click="addShade">{{ $t('chart.addShade') }}</button>
+            <button class="btn" @click="addGuide('y')">{{ $t('chart.addGuideY') }}</button>
+            <button v-if="numericX" class="btn" @click="addGuide('x')">{{ $t('chart.addGuideX') }}</button>
+          </div>
+        </template>
+        <label v-if="otherDatasets.length" class="inline">
+          {{ $t('chart.template') }}
+          <select class="in small" value="" @change="useAsTemplate">
+            <option value="" disabled>{{ $t('chart.choose') }}</option>
+            <option v-for="d in otherDatasets" :key="d.id" :value="d.id">{{ d.name }}</option>
+          </select>
+        </label>
+        <p v-if="templated" class="hint">{{ templated }}</p>
+      </div>
+    </details>
 
     <details class="texts" :open="axesOpen" @toggle="axesOpen = ($event.target as HTMLDetailsElement).open">
       <summary>{{ $t('chart.axes') }}</summary>
@@ -584,6 +718,7 @@ function setBins(e: Event) {
 @keyframes flash { 0%, 40% { box-shadow: 0 0 0 3px #FBBF24; background: #FFFBEB; } 100% { box-shadow: 0 0 0 3px transparent; } }
 .notes { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
 .note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.swatch { width: 28px; height: 24px; padding: 0; border: 1px solid var(--border-strong); border-radius: 6px; background: none; }
 .grow { flex: 1 1 140px; }
 .dsname { font-size: 13px; }
 .dbl { margin-top: 6px; }

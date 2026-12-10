@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coefficientCi } from './ci'
+import { coefficientCi, trendBand } from './ci'
 import { defaultTrend, fitTrend } from './fit'
 
 // Verwachte intervallen uit statsmodels 0.15.0 (OLS(...).fit().conf_int(), ook op ln y voor exponentieel)
@@ -50,5 +50,24 @@ describe('betrouwbaarheidsintervallen van coëfficiënten', () => {
 
   it('geen interval bij te weinig punten', () => {
     expect(coefficientCi(fitTrend([0, 1], [1, 2], defaultTrend())!, [0, 1], [1, 2])).toBeNull()
+  })
+})
+
+describe('betrouwbaarheidsband rond de trendlijn (v0.33.0)', () => {
+  // statsmodels 0.15.0: OLS(...).get_prediction(...).conf_int() bij x = 0, 5 en 12.
+  const x = [0, 2, 4, 6, 8, 10]
+  const y = [0.02, 0.19, 0.43, 0.58, 0.83, 0.99]
+  it('rechte lijn', () => {
+    const band = trendBand(fitTrend(x, y, { type: 'linear', degree: 2, period: 2, origin: false })!, x, y, [0, 5, 12])!
+    const ref = [[-0.03726800714977556, 0.06202991191167982], [0.4786608764557879, 0.5346724568775459], [1.134803639148815, 1.2625296941845199]]
+    band.forEach((b, i) => (expect(b.lo).toBeCloseTo(ref[i]![0]!, 8), expect(b.hi).toBeCloseTo(ref[i]![1]!, 8)))
+  })
+  it('polynoom door de oorsprong', () => {
+    const band = trendBand(fitTrend(x, y, { type: 'polynomial', degree: 2, period: 2, origin: true })!, x, y, [0, 5, 12])!
+    const ref = [[0, 0], [0.4645952278309202, 0.552469989560384], [1.0691456031874595, 1.3105065707255823]]
+    band.forEach((b, i) => (expect(b.lo).toBeCloseTo(ref[i]![0]!, 8), expect(b.hi).toBeCloseTo(ref[i]![1]!, 8)))
+  })
+  it('geen band bij andere soorten', () => {
+    expect(trendBand(fitTrend(x.slice(1), y.slice(1), { type: 'exponential', degree: 2, period: 2, origin: false })!, x, y, [1])).toBeNull()
   })
 })

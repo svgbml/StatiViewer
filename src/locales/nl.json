@@ -255,7 +255,7 @@
     "yTitle": "Titel y-as",
     "name": "Naam van het tabblad",
     "autoTitles": "Laat een astitel leeg om automatisch de kolomnaam met eenheid te gebruiken.",
-    "remove": "Grafiek verwijderen",
+    "remove": "Verwijderen",
     "confirmRemove": "{name} verwijderen?",
     "renderError": "Deze grafiek kan niet getekend worden.",
     "style": "Stijl",
@@ -281,7 +281,8 @@
       "equation": "Vergelijking",
       "significance": "Significantie",
       "excluded": "Uitgesloten punten",
-      "points": "Losse punten"
+      "points": "Losse punten",
+      "band": "Betrouwbaarheidsband"
     },
     "axes": "Assen",
     "min": "Begin",
@@ -343,7 +344,39 @@
     "typeHints": {
       "violin": "Elke gekozen reeks wordt een viool: de breedte toont waar de waarden liggen (kerndichtheid), met de mediaan als wit punt en de kwartielen als zwarte balk.",
       "beeswarm": "Elke gekozen reeks wordt een kolom met alle losse waarden naast elkaar, met een streep bij de mediaan."
-    }
+    },
+    "errorColY": "± y uit kolom",
+    "errorColX": "± x uit kolom",
+    "errorColNone": "geen",
+    "format": "Opmaak",
+    "palette": "Kleuren",
+    "palettes": {
+      "okabe": "Okabe-Ito (standaard)",
+      "grey": "Grijstinten",
+      "viridis": "Viridis",
+      "tol": "Paul Tol"
+    },
+    "font": "Lettertype",
+    "fontStyle": "Van de stijl",
+    "fontSize": "Grootte",
+    "journal": "Tijdschrift",
+    "journals": {
+      "nature": "Nature (8,9 cm, 7 pt)",
+      "cell": "Cell (8,5 cm, 7 pt)",
+      "plos": "PLOS (19,05 cm, 10 pt)",
+      "apa": "Verslag, APA (15 cm, 10 pt)"
+    },
+    "journalHint": "Exporteer op {cm} cm breed, dan hebben de letters de goede grootte. Controleer de actuele richtlijnen van het tijdschrift.",
+    "colors": "Kleur per reeks",
+    "resetColor": "Kleur terugzetten",
+    "shade": "Gebied",
+    "label": "Label",
+    "guide": "Hulplijn",
+    "addShade": "+ Gearceerd gebied",
+    "addGuideY": "+ Hulplijn y",
+    "addGuideX": "+ Hulplijn x",
+    "template": "Dezelfde grafiek maken voor",
+    "templateDone": "Grafiek gemaakt bij dataset {name} met {n} reeks(en) gevonden op naam."
   },
   "table": {
     "defaultName": "Tabel {n}",

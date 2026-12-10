@@ -255,7 +255,7 @@
     "yTitle": "y-axis title",
     "name": "Tab name",
     "autoTitles": "Leave an axis title empty to use the column name with unit automatically.",
-    "remove": "Delete chart",
+    "remove": "Remove",
     "confirmRemove": "Delete {name}?",
     "renderError": "This chart cannot be drawn.",
     "style": "Style",
@@ -281,7 +281,8 @@
       "equation": "Equation",
       "significance": "Significance",
       "excluded": "Excluded points",
-      "points": "Individual points"
+      "points": "Individual points",
+      "band": "Confidence band"
     },
     "axes": "Axes",
     "min": "Start",
@@ -343,7 +344,39 @@
     "typeHints": {
       "violin": "Each chosen series becomes a violin: the width shows where the values lie (kernel density), with the median as a white dot and the quartiles as a black bar.",
       "beeswarm": "Each chosen series becomes a column with all individual values side by side, with a line at the median."
-    }
+    },
+    "errorColY": "± y from column",
+    "errorColX": "± x from column",
+    "errorColNone": "none",
+    "format": "Formatting",
+    "palette": "Colors",
+    "palettes": {
+      "okabe": "Okabe-Ito (default)",
+      "grey": "Greys",
+      "viridis": "Viridis",
+      "tol": "Paul Tol"
+    },
+    "font": "Font",
+    "fontStyle": "From the style",
+    "fontSize": "Size",
+    "journal": "Journal",
+    "journals": {
+      "nature": "Nature (8.9 cm, 7 pt)",
+      "cell": "Cell (8.5 cm, 7 pt)",
+      "plos": "PLOS (19.05 cm, 10 pt)",
+      "apa": "Report, APA (15 cm, 10 pt)"
+    },
+    "journalHint": "Export at {cm} cm wide and the text has the right size. Check the journal's current guidelines.",
+    "colors": "Color per series",
+    "resetColor": "Reset color",
+    "shade": "Area",
+    "label": "Label",
+    "guide": "Guide line",
+    "addShade": "+ Shaded area",
+    "addGuideY": "+ Guide line y",
+    "addGuideX": "+ Guide line x",
+    "template": "Make the same chart for",
+    "templateDone": "Chart made in dataset {name} with {n} series found by name."
   },
   "table": {
     "defaultName": "Table {n}",

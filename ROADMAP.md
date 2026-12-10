@@ -347,6 +347,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: een grafiek zonder nabewerking aan de eisen van een tijdschrift voldoet.
 
+**Klaar**: foutbalken in x en y (ook uit een eigen kolom), betrouwbaarheidsband bij een lineaire of polynomiale trendlijn (getoetst tegen statsmodels), gearceerde gebieden en hulplijnen met label, eigen kleuren per reeks, vier paletten, lettertype en -grootte, stijlen voor Nature, Cell, PLOS en een verslag, en een grafiek als sjabloon voor een andere dataset. Science is weggelaten omdat de maten niet te controleren waren (zie ADR 0025).
+
 ### v0.34.0: Presenteren en schema's
 - Getekende schema's met blokken en pijlen (69), bijvoorbeeld een werkwijze als PCR, gel, clean-up, Sanger
 - Animatie van een tijdreeks (67)

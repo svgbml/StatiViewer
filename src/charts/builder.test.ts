@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from 'vega-lite'
 import { datasetFromRows } from '../data/dataset'
-import { type Chart, applyStyle, buildSpec, newChart, normalizeChart, sturges } from './builder'
+import { type Chart, applyJournal, applyStyle, buildSpec, chartForDataset, newChart, normalizeChart, sturges } from './builder'
 
 const ds = datasetFromRows(
   'IJklijn',
@@ -122,7 +122,7 @@ describe('geldige Vega-Lite', () => {
     expect(() => compile(buildSpec(ds, chart, opts))).not.toThrow()
     expect(() => compile(buildSpec(ds, newChart(ds, type, 'Grafiek 1'), opts))).not.toThrow()
     for (const style of ['report', 'presentation', 'screen'] as const) {
-      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true, excluded: true, points: true } }
+      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true, excluded: true, points: true, band: true } }
       expect(() => compile(buildSpec(ds, { ...alles, axes: { x: { min: 1, max: null, log: false }, y: { min: null, max: null, log: true } } }, opts))).not.toThrow()
     }
   })
@@ -496,5 +496,64 @@ describe('nieuwe grafieksoorten en assen (v0.32.0)', () => {
     expect(v.layer[0].encoding.x.axis.labelExpr).toContain('Meting')
     const b: Spec = buildSpec(ds, { ...newChart(ds, 'beeswarm', 'T'), y: [group] }, opts)
     expect(b.layer[0].data.values).toHaveLength(17)
+  })
+})
+
+describe('grafiekopmaak (v0.33.0)', () => {
+  const group = `g:${ds.groups[0]!.id}`
+  const col = (i: number) => `c:${ds.columns[i]!.id}`
+  const ok = (c: Chart) => expect(() => compile(buildSpec(ds, c, opts))).not.toThrow()
+
+  it('eigen kleuren en paletten op volgorde van de reeksen', () => {
+    const c = { ...newChart(ds, 'scatter', 'T'), y: [group, col(1)], palette: 'tol' as const, colors: { [col(1)]: '#123456' } }
+    const s: Spec = buildSpec(ds, c, opts)
+    const enc = layerWith(s, 'point').encoding.color
+    expect(enc.scale.range).toEqual(['#4477AA', '#123456'])
+    expect(enc.scale.domain).toEqual(['Meting (AU)', 'Meting 1 (AU)'])
+    ok(c)
+  })
+
+  it('foutbalken uit een kolom en in x-richting', () => {
+    const c = { ...newChart(ds, 'scatter', 'T'), x: col(0), y: [col(1)], errorCols: { x: col(3), y: col(2) } }
+    const s: Spec = buildSpec(ds, c, opts)
+    const p = s.data.values[1]
+    expect(p.lo).toBeCloseTo(0.101 - 0.098, 12)
+    expect(p.xhi).toBeCloseTo(2 + 0.104, 12)
+    const bars = layers(s).filter((l) => l.mark.type === 'errorbar')
+    expect(bars).toHaveLength(2)
+    expect(bars[1].encoding.x2.field).toBe('xhi')
+    ok(c)
+  })
+
+  it('band, gearceerd gebied en hulplijnen', () => {
+    const c = { ...newChart(ds, 'scatter', 'T'), shades: [{ id: 'a', from: 2, to: 6, label: 'Lineair' }], guides: [{ id: 'b', axis: 'y' as const, value: 0.3, label: 'LOD' }, { id: 'c', axis: 'x' as const, value: 5, label: '' }] }
+    c.show = { ...c.show, band: true }
+    const s: Spec = buildSpec(ds, c, opts)
+    expect(layers(s)[0].mark.type).toBe('rect')
+    expect(layers(s).some((l) => l.mark.type === 'area' && l.encoding.y2?.field === 'hi')).toBe(true)
+    expect(layers(s).filter((l) => l.mark.type === 'rule')).toHaveLength(2)
+    ok(c)
+  })
+
+  it('tijdschriftstijl geeft 7 pt bij 8,9 cm', () => {
+    const c = newChart(ds, 'scatter', 'T')
+    applyJournal(c, 'nature')
+    // 460 px op 8,9 cm = 252,3 pt: 7 pt = 12,76 px, afgerond op een halve pixel.
+    expect(c.fontSize).toBe(13)
+    expect(c.exportWidthCm).toBe(8.9)
+    const s: Spec = buildSpec(ds, c, opts)
+    expect(s.config.axis.labelFontSize).toBe(13)
+    expect(s.config.font).toContain('Arial')
+  })
+
+  it('dezelfde grafiek voor een andere dataset, reeksen op naam', () => {
+    const other = datasetFromRows('Tweede', [['Monster', 'Concentratie (mg/L)', 'Meting 1 (AU)', 'Meting 2 (AU)', 'Meting 3 (AU)'], ['A', '1', '0,1', '0,1', '0,1']], true)
+    const c = { ...newChart(ds, 'scatter', 'T'), y: [group, col(4)], title: 'Titel' }
+    const copy = chartForDataset(c, other, ds, 'Kopie')
+    expect(copy.datasetId).toBe(other.id)
+    expect(copy.x).toBe(`c:${other.columns[1]!.id}`)
+    expect(copy.y).toEqual([`g:${other.groups[0]!.id}`, `c:${other.columns[0]!.id}`])
+    expect(copy.title).toBe('Titel')
+    expect(copy.id).not.toBe(c.id)
   })
 })
