@@ -117,12 +117,12 @@ describe('boxplot', () => {
 })
 
 describe('geldige Vega-Lite', () => {
-  it.each(['scatter', 'line', 'bar', 'histogram', 'boxplot'] as const)('%s compileert zonder fouten', (type) => {
+  it.each(['scatter', 'line', 'bar', 'histogram', 'boxplot', 'pie', 'violin', 'beeswarm'] as const)('%s compileert zonder fouten', (type) => {
     const chart = { ...newChart(ds, type, 'Grafiek 1'), y: newChart(ds, type, 'Grafiek 1').y.concat(`c:${ds.columns[0]!.id}`) }
     expect(() => compile(buildSpec(ds, chart, opts))).not.toThrow()
     expect(() => compile(buildSpec(ds, newChart(ds, type, 'Grafiek 1'), opts))).not.toThrow()
     for (const style of ['report', 'presentation', 'screen'] as const) {
-      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true, excluded: true } }
+      const alles = { ...chart, style, show: { grid: true, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: true, trendline: true, equation: true, significance: true, excluded: true, points: true } }
       expect(() => compile(buildSpec(ds, { ...alles, axes: { x: { min: 1, max: null, log: false }, y: { min: null, max: null, log: true } } }, opts))).not.toThrow()
     }
   })
@@ -442,5 +442,59 @@ describe('tijdas (v0.25.0)', () => {
     expect((s.data as { values: { x: number }[] }).values.map((p) => p.x)).toEqual([23 * 3600000, 23.5 * 3600000, 24.5 * 3600000])
     expect(layers(s).some((l) => l.mark?.strokeDash)).toBe(false)
     expect(() => compile(s as never)).not.toThrow()
+  })
+})
+
+describe('nieuwe grafieksoorten en assen (v0.32.0)', () => {
+  const group = `g:${ds.groups[0]!.id}`
+  const col = (i: number) => `c:${ds.columns[i]!.id}`
+  const ok = (c: Chart) => expect(() => compile(buildSpec(ds, c, opts))).not.toThrow()
+
+  it('taartdiagram met percentages die samen 100 zijn', () => {
+    const c = { ...newChart(ds, 'pie', 'T'), x: col(4), y: [col(0)] }
+    const s: Spec = buildSpec(ds, c, opts)
+    expect(s.data.values.map((d: Spec) => d.label)).toEqual(['B', 'C', 'E', 'F']) // 0 en leeg vallen weg
+    expect(s.data.values.map((d: Spec) => d.pct)).toEqual(['8,33%', '16,7%', '33,3%', '41,7%'])
+    ok(c)
+  })
+
+  it('gestapelde, liggende staven en losse punten', () => {
+    const base = { ...newChart(ds, 'bar', 'T'), x: col(4), y: [group, col(0)] }
+    const st: Spec = buildSpec(ds, { ...base, bar: { stacked: true, horizontal: false } }, opts)
+    expect(layerWith(st, 'bar').encoding.y.stack).toBe('zero')
+    expect(layerWith(st, 'bar').encoding.xOffset).toBeUndefined()
+    expect(layerWith(st, 'errorbar')).toBeUndefined()
+    const h: Spec = buildSpec(ds, { ...base, bar: { stacked: false, horizontal: true } }, opts)
+    expect(layerWith(h, 'bar').encoding.y.type).toBe('nominal')
+    expect(layerWith(h, 'bar').encoding.yOffset).toBeDefined()
+    const pts: Spec = buildSpec(ds, { ...base, y: [group], show: { ...base.show, points: true } }, opts)
+    // 6 rijen met 3, 3, 2, 3, 3, 3 geldige herhalingen
+    expect(layerWith(pts, 'point').data.values).toHaveLength(17)
+    for (const bar of [{ stacked: true, horizontal: true }, { stacked: false, horizontal: true }]) ok({ ...base, bar, show: { ...base.show, points: true, dataLabels: true } })
+  })
+
+  it('tweede y-as rechts met eigen schaal', () => {
+    const c = { ...newChart(ds, 'line', 'T'), y: [group], y2: [col(1)] }
+    const s: Spec = buildSpec(ds, c, opts)
+    expect(s.resolve.scale.y).toBe('independent')
+    expect(s.layer[1].layer[0].encoding.y.axis.orient).toBe('right')
+    ok(c)
+  })
+
+  it('gebroken y-as met twee panelen', () => {
+    const c = { ...newChart(ds, 'scatter', 'T'), yBreak: [0.15, 0.35] as [number, number] }
+    const s: Spec = buildSpec(ds, c, opts)
+    expect(s.vconcat).toHaveLength(2)
+    expect(s.vconcat[0].layer[0].encoding.y.scale.domain[0]).toBe(0.35)
+    expect(s.vconcat[1].layer[0].encoding.y.scale.domain[1]).toBe(0.15)
+    ok(c)
+    ok({ ...newChart(ds, 'bar', 'T'), yBreak: [0.15, 0.35] })
+  })
+
+  it('viool en beeswarm met de reeksen als categorieën', () => {
+    const v: Spec = buildSpec(ds, { ...newChart(ds, 'violin', 'T'), y: [group, col(0)] }, opts)
+    expect(v.layer[0].encoding.x.axis.labelExpr).toContain('Meting')
+    const b: Spec = buildSpec(ds, { ...newChart(ds, 'beeswarm', 'T'), y: [group] }, opts)
+    expect(b.layer[0].data.values).toHaveLength(17)
   })
 })

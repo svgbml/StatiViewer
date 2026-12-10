@@ -230,7 +230,10 @@
       "line": "Lijn",
       "bar": "Staaf",
       "histogram": "Histogram",
-      "boxplot": "Boxplot"
+      "boxplot": "Boxplot",
+      "pie": "Taart",
+      "violin": "Viool",
+      "beeswarm": "Beeswarm"
     },
     "x": "x-as",
     "y": "y-as",
@@ -277,7 +280,8 @@
       "trendline": "Trendlijn",
       "equation": "Vergelijking",
       "significance": "Significantie",
-      "excluded": "Uitgesloten punten"
+      "excluded": "Uitgesloten punten",
+      "points": "Losse punten"
     },
     "axes": "Assen",
     "min": "Begin",
@@ -328,7 +332,18 @@
     "starsMethod": "Sterretjes met",
     "starsWelch": "Welch t-toets (tegen de eerste)",
     "starsTukey": "Tukey (gecorrigeerd)",
-    "significanceTukeyHint": "Sterretjes vergelijken elke staaf met de eerste, met de p-waarde van de Tukey-toets over alle staven (gecorrigeerd voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant."
+    "significanceTukeyHint": "Sterretjes vergelijken elke staaf met de eerste, met de p-waarde van de Tukey-toets over alle staven (gecorrigeerd voor meerdere vergelijkingen): * p < 0,05, ** p < 0,01, *** p < 0,001, ns niet significant.",
+    "stacked": "Gestapeld",
+    "horizontal": "Liggend",
+    "y2": "Rechter y-as",
+    "yBreak": "Gebroken y-as",
+    "breakFrom": "van",
+    "breakTo": "tot",
+    "breakHint": "Een gebroken as laat het stuk tussen twee waarden weg, bijvoorbeeld om een grote en een kleine waarde samen te tonen. Noem het in je bijschrift; een gebroken as kan een verschil groter laten lijken.",
+    "typeHints": {
+      "violin": "Elke gekozen reeks wordt een viool: de breedte toont waar de waarden liggen (kerndichtheid), met de mediaan als wit punt en de kwartielen als zwarte balk.",
+      "beeswarm": "Elke gekozen reeks wordt een kolom met alle losse waarden naast elkaar, met een streep bij de mediaan."
+    }
   },
   "table": {
     "defaultName": "Tabel {n}",

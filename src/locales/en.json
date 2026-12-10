@@ -230,7 +230,10 @@
       "line": "Line",
       "bar": "Bar",
       "histogram": "Histogram",
-      "boxplot": "Box plot"
+      "boxplot": "Box plot",
+      "pie": "Pie",
+      "violin": "Violin",
+      "beeswarm": "Beeswarm"
     },
     "x": "x-axis",
     "y": "y-axis",
@@ -277,7 +280,8 @@
       "trendline": "Trendline",
       "equation": "Equation",
       "significance": "Significance",
-      "excluded": "Excluded points"
+      "excluded": "Excluded points",
+      "points": "Individual points"
     },
     "axes": "Axes",
     "min": "Start",
@@ -328,7 +332,18 @@
     "starsMethod": "Stars from",
     "starsWelch": "Welch t-test (against the first)",
     "starsTukey": "Tukey (corrected)",
-    "significanceTukeyHint": "Stars compare each bar with the first, using the Tukey test p-value over all bars (corrected for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant."
+    "significanceTukeyHint": "Stars compare each bar with the first, using the Tukey test p-value over all bars (corrected for multiple comparisons): * p < 0.05, ** p < 0.01, *** p < 0.001, ns not significant.",
+    "stacked": "Stacked",
+    "horizontal": "Horizontal",
+    "y2": "Right y-axis",
+    "yBreak": "Broken y-axis",
+    "breakFrom": "from",
+    "breakTo": "to",
+    "breakHint": "A broken axis leaves out the part between two values, for example to show a large and a small value together. Mention it in your caption; a broken axis can make a difference look larger.",
+    "typeHints": {
+      "violin": "Each chosen series becomes a violin: the width shows where the values lie (kernel density), with the median as a white dot and the quartiles as a black bar.",
+      "beeswarm": "Each chosen series becomes a column with all individual values side by side, with a line at the median."
+    }
   },
   "table": {
     "defaultName": "Table {n}",

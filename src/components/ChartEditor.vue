@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, TOGGLES, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type StyleName, type Toggles, NO_X, TOGGLES, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { store } from '../store'
@@ -24,29 +24,47 @@ const props = defineProps<{ dataset: Dataset; chart: Chart }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
-const TYPES: ChartType[] = ['scatter', 'line', 'bar', 'histogram', 'boxplot']
+const TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm']
 const STYLE_NAMES: StyleName[] = ['report', 'presentation', 'screen']
 normalizeChart(props.chart)
 const confirming = ref(false)
 
 const options = computed(() => seriesOptions(props.dataset))
 const numeric = computed(() => options.value.filter((o) => o.kind === 'number'))
-const usesX = computed(() => !['histogram', 'boxplot'].includes(props.chart.type))
-const xOptions = computed(() => (props.chart.type === 'bar' ? options.value : numeric.value))
+const usesX = computed(() => !NO_X.includes(props.chart.type))
+const xOptions = computed(() => (props.chart.type === 'bar' || props.chart.type === 'pie' ? options.value : numeric.value))
 const hasGroups = computed(() => props.chart.y.some((y) => y.startsWith('g:')))
 const numericX = computed(() => props.chart.type === 'scatter' || props.chart.type === 'line')
-const single = computed(() => props.chart.type === 'histogram')
+const single = computed(() => props.chart.type === 'histogram' || props.chart.type === 'pie')
+const stacked = computed(() => props.chart.type === 'bar' && !!props.chart.bar?.stacked && props.chart.y.length > 1)
+function setBar(key: 'stacked' | 'horizontal', on: boolean) {
+  props.chart.bar = { stacked: false, horizontal: false, ...props.chart.bar, [key]: on }
+}
+/** Reeksen voor de rechter y-as: getallen die niet op x of de linker as staan. */
+function toggleY2(value: string) {
+  const y2 = props.chart.y2 ?? []
+  props.chart.y2 = y2.includes(value) ? y2.filter((v) => v !== value) : [...y2, value]
+  props.chart.y = props.chart.y.filter((v) => v !== value)
+}
+function setBreak(i: 0 | 1, e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  const b: [number | null, number | null] = [props.chart.yBreak?.[0] ?? null, props.chart.yBreak?.[1] ?? null]
+  b[i] = v
+  props.chart.yBreak = b[0] !== null && b[1] !== null ? [Math.min(b[0], b[1]), Math.max(b[0], b[1])] : b[0] === null && b[1] === null ? null : (b as [number, number])
+}
 
 /** Alleen de vakjes die bij deze grafieksoort iets doen. */
 const toggles = computed(() =>
   TOGGLES.filter((key: keyof Toggles) => {
     const type = props.chart.type
-    if (key === 'legend') return props.chart.y.length > 1 && type !== 'histogram'
-    if (key === 'errorBars') return hasGroups.value && (numericX.value || type === 'bar')
-    if (key === 'dataLabels') return type !== 'boxplot'
+    if (key === 'legend') return type === 'pie' || (props.chart.y.length + (props.chart.y2?.length ?? 0) > 1 && type !== 'histogram' && type !== 'violin' && type !== 'beeswarm')
+    if (key === 'errorBars') return hasGroups.value && (numericX.value || (type === 'bar' && !stacked.value))
+    if (key === 'dataLabels') return !['boxplot', 'violin', 'beeswarm'].includes(type) && !stacked.value
+    if (key === 'points') return type === 'bar' && hasGroups.value && !stacked.value
+    if (type === 'pie' && (key === 'grid' || key === 'axisTitles' || key === 'units')) return false
     if (key === 'trendline' || key === 'equation') return numericX.value
     if (key === 'excluded') return numericX.value && props.dataset.rows.some((r) => r.some((c) => c.startsWith('⊘')))
-    if (key === 'significance') return type === 'bar' && props.chart.y.length === 1 && props.chart.y[0]!.startsWith('g:')
+    if (key === 'significance') return type === 'bar' && !stacked.value && props.chart.y.length === 1 && props.chart.y[0]!.startsWith('g:')
     return true
   }),
 )
@@ -257,7 +275,8 @@ const autoBins = computed(() => {
 function setType(type: ChartType) {
   const c = props.chart
   c.type = type
-  if (type === 'histogram') c.y = c.y.slice(0, 1)
+  if (type === 'histogram' || type === 'pie') c.y = c.y.slice(0, 1)
+  if (type === 'pie' && !options.value.some((o) => o.value === c.x && o.kind === 'text')) c.x = options.value.find((o) => o.kind === 'text')?.value ?? c.x
   if (type === 'bar' && !options.value.some((o) => o.value === c.x)) {
     // Een staafdiagram heeft liefst een tekstkolom (categorieën) op de x-as.
     c.x = options.value.find((o) => o.kind === 'text')?.value ?? options.value.find((o) => !c.y.includes(o.value))?.value ?? null
@@ -277,6 +296,7 @@ function toggleY(value: string) {
   const c = props.chart
   if (single.value) c.y = [value]
   else c.y = c.y.includes(value) ? c.y.filter((v) => v !== value) : [...c.y, value]
+  if (c.y2?.includes(value)) c.y2 = c.y2.filter((v) => v !== value)
 }
 
 function setBins(e: Event) {
@@ -321,6 +341,18 @@ function setBins(e: Event) {
         </div>
       </div>
     </div>
+
+    <div v-if="numericX" class="fl">
+      {{ $t('chart.y2') }}
+      <div class="chips">
+        <button v-for="o in numeric.filter((o) => o.value !== chart.x && !chart.y.includes(o.value))" :key="o.value" class="chip" :class="{ on: chart.y2?.includes(o.value) }" :aria-pressed="!!chart.y2?.includes(o.value)" @click="toggleY2(o.value)">{{ o.label }}</button>
+      </div>
+    </div>
+    <div v-if="chart.type === 'bar'" class="row">
+      <label v-if="chart.y.length > 1" class="inline check"><input type="checkbox" :checked="!!chart.bar?.stacked" @change="setBar('stacked', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.stacked') }}</label>
+      <label class="inline check"><input type="checkbox" :checked="!!chart.bar?.horizontal" @change="setBar('horizontal', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.horizontal') }}</label>
+    </div>
+    <p v-if="chart.type === 'violin' || chart.type === 'beeswarm'" class="hint">{{ $t(`chart.typeHints.${chart.type}`) }}</p>
 
     <div class="row" role="group" :aria-label="$t('chart.parts')" data-part="parts" :class="{ flash: flash === 'parts' }">
       <button v-for="key in toggles" :key="key" class="chip" :class="{ on: chart.show[key] }" :aria-pressed="chart.show[key]" :disabled="key === 'equation' && !chart.show.trendline" @click="toggle(key)">
@@ -435,7 +467,13 @@ function setBins(e: Event) {
           <label class="inline check"><input v-model="chart.axes[key].log" type="checkbox" />{{ $t('chart.log') }}</label>
         </template>
       </div>
+      <div v-if="chart.type !== 'pie' && !chart.bar?.horizontal" class="row">
+        <span class="label">{{ $t('chart.yBreak') }}</span>
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.breakFrom')" :placeholder="$t('chart.breakFrom')" :value="chart.yBreak?.[0] ?? ''" @change="setBreak(0, $event)" />
+        <input class="in small num" type="text" inputmode="decimal" :aria-label="$t('chart.breakTo')" :placeholder="$t('chart.breakTo')" :value="chart.yBreak?.[1] ?? ''" @change="setBreak(1, $event)" />
+      </div>
       <p class="hint">{{ $t('chart.logHint') }}</p>
+      <p class="hint">{{ $t('chart.breakHint') }}</p>
     </details>
 
     <details v-if="numericX" class="texts" :open="notesOpen" @toggle="notesOpen = ($event.target as HTMLDetailsElement).open">

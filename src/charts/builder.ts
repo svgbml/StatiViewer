@@ -10,8 +10,11 @@ import { type SeriesRef, groupValues, resolveRef, rowStats, rowValues } from '..
 import { tukeyHsd } from '../stats/nonparam'
 import { defaultTrendType } from '../stats/series'
 import { stars, tCritical, tTestIndependent } from '../stats/tests'
+import { beeswarm, violins } from './shapes'
 
-export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot'
+export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm'
+/** Grafieksoorten zonder x-kolom: elke reeks is een categorie. */
+export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm']
 export type StyleName = 'report' | 'presentation' | 'screen'
 
 /** De vakjes: onderdelen van een grafiek die aan of uit kunnen. */
@@ -28,8 +31,10 @@ export interface Toggles {
   significance: boolean
   /** Uitgesloten punten grijs en open tonen (ze tellen nergens mee). */
   excluded: boolean
+  /** De losse herhalingen als punten op de staven (v0.32.0). */
+  points: boolean
 }
-export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance', 'excluded']
+export const TOGGLES: (keyof Toggles)[] = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance', 'excluded', 'points']
 
 export interface AxisSettings {
   min: number | null
@@ -65,6 +70,12 @@ export interface Chart extends OutputSettings {
   yTitle: string | null
   annotations?: Annotation[]
   extra?: ExtraSeries[]
+  /** Staafdiagram: gestapeld in plaats van naast elkaar, en liggend (v0.32.0). */
+  bar?: { stacked: boolean; horizontal: boolean }
+  /** Reeksen op een tweede y-as rechts (spreidings- en lijndiagram). */
+  y2?: string[]
+  /** Gebroken y-as: het stuk tussen deze twee waarden valt weg. */
+  yBreak?: [number, number] | null
 }
 
 export interface BuildOptions {
@@ -108,7 +119,7 @@ const DASHES = [[1, 0], [6, 3], [2, 2], [8, 3, 2, 3], [4, 4], [10, 2]]
 
 export function styleDefaults(style: StyleName, type: ChartType): Toggles {
   const trend = type === 'scatter'
-  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type), trendline: trend, equation: trend, significance: false, excluded: true }
+  return { grid: STYLES[style].grid, legend: true, axisTitles: true, units: true, errorBars: true, dataLabels: STYLES[style].dataLabels(type) || type === 'pie', trendline: trend, equation: trend, significance: false, excluded: true, points: false }
 }
 
 /** Een stijl kiezen zet de vakjes terug naar de standaard van die stijl. */
@@ -133,6 +144,7 @@ export function normalizeChart(chart: Chart) {
   }
   chart.show.significance ??= false
   chart.show.excluded ??= true
+  chart.show.points ??= false
   if (old.errorBars !== 'sd' && old.errorBars !== 'sem' && old.errorBars !== 'ci95') old.errorBars = 'sd'
   chart.axes ??= { x: noAxis(), y: noAxis() }
   chart.trend ??= { type: 'linear', degree: 2, period: 2 }
@@ -180,7 +192,7 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
     null
   const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
   const text = texts.find((v) => refRole(ds, v) === 'label') ?? texts[0]
-  const x = type === 'bar' && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
+  const x = (type === 'bar' || type === 'pie') && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
   return {
     id: newId(),
     datasetId: ds.id,
@@ -287,11 +299,13 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   // Een kopie aanvullen: een ander tabblad met een oudere versie kan een grafiek zonder nieuwe velden bewaren.
   const chart = normalizeChart({ ...original })
   // De kolom op de x-as is geen reeks op de y-as.
-  if (chart.type !== 'histogram' && chart.type !== 'boxplot') chart.y = chart.y.filter((y) => y !== chart.x)
+  if (!NO_X.includes(chart.type)) chart.y = chart.y.filter((y) => y !== chart.x)
+  const y2 = chart.type === 'scatter' || chart.type === 'line' ? (chart.y2 ?? []).filter((v) => v !== chart.x && !chart.y.includes(v) && resolveRef(ds, v)) : []
   const st = STYLES[chart.style]
   const show = chart.show
   const extras = (chart.type === 'scatter' || chart.type === 'line' ? chart.extra ?? [] : []).filter((e) => opts.datasets?.some((d) => d.id === e.datasetId))
-  const multi = chart.y.length + extras.length > 1
+  const multi = chart.y.length + extras.length + y2.length > 1
+  const leftMulti = chart.y.length + extras.length > 1
   const legend = show.legend && multi ? {} : null
   const color = multi ? { field: 'series', type: 'nominal' as const, title: null, scale: { range: PALETTE }, sort: null, legend } : { value: st.color }
   const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { range: SHAPES }, sort: null, legend } } : {}
@@ -345,6 +359,9 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     } as TopLevelSpec
   }
 
+  if (chart.type === 'pie') return pieSpec(ds, chart, base, st, opts)
+  if (chart.type === 'violin' || chart.type === 'beeswarm') return distributionSpec(ds, chart, base, st, opts, title, multi)
+
   const xRef = resolveRef(ds, chart.x)
   // Een tekstkolom met kloktijden of datums wordt een echte tijdas (ADR 0017); trendlijnen en
   // aantekeningen werken alleen met getallen, gebruik daarvoor de verstreken tijd.
@@ -370,11 +387,28 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     : numericX
     ? { field: 'x', type: 'quantitative' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), scale: scale(chart.axes.x) }
     : { field: 'x', type: 'nominal' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), sort: null, axis: { labelAngle: 0 } }
-  const yEnc = { field: 'y', type: 'quantitative' as const, title: title(chart.yTitle, multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null, show.units)), scale: scale(chart.axes.y) }
-  const offset = multi && chart.type === 'bar' ? { xOffset: { field: 'series', sort: null } } : {}
+  const stacked = chart.type === 'bar' && !!chart.bar?.stacked && multi
+  const horizontal = chart.type === 'bar' && !!chart.bar?.horizontal
+  const yEnc = { field: 'y', type: 'quantitative' as const, title: title(chart.yTitle, leftMulti ? opts.words.value : refLabel(ds, chart.y[0] ?? null, show.units)), scale: scale(chart.axes.y), ...(stacked ? { stack: 'zero' as const } : {}) }
+  const offset = multi && chart.type === 'bar' && !stacked ? { xOffset: { field: 'series', sort: null } } : {}
   const layer: object[] = []
 
   if (chart.type === 'bar') layer.push({ mark: { type: 'bar', clip }, encoding: { x: xEnc, y: yEnc, color, ...offset } })
+  // Losse herhalingen als punten op de staven (niet bij gestapelde staven).
+  if (chart.type === 'bar' && show.points && !stacked && xRef) {
+    const reps = chart.y.flatMap((value) => {
+      const ref = resolveRef(ds, value)
+      if (!ref || !('group' in ref)) return []
+      const series = refLabel(ds, value, show.units)
+      return data.flatMap((p) => (p.series === series ? rowValues(ds, ds.rows[p.row]!, ref.group).map((y) => ({ x: p.x, y, series })) : []))
+    })
+    if (reps.length)
+      layer.push({
+        data: { values: chart.axes.y.log ? reps.filter((r) => r.y > 0) : reps },
+        mark: { type: 'point', filled: true, size: Math.max(14, st.point / 2), fill: '#FFFFFF', stroke: '#111827', strokeWidth: 1, opacity: 1, clip },
+        encoding: { x: xEnc, y: { field: 'y', type: 'quantitative', scale: yEnc.scale }, ...offset },
+      })
+  }
   if (chart.type === 'line') {
     const dash = multi ? { strokeDash: { field: 'series', type: 'nominal', scale: { range: DASHES }, sort: null, legend } } : {}
     layer.push({ mark: { type: 'line', strokeWidth: st.stroke, clip }, encoding: { x: xEnc, y: yEnc, color, ...dash } })
@@ -396,14 +430,14 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     }
   }
 
-  if (show.errorBars && data.some((p) => p.lo !== undefined)) {
+  if (show.errorBars && !stacked && data.some((p) => p.lo !== undefined)) {
     layer.push({
       mark: { type: 'errorbar', ticks: { size: Math.max(6, st.point / 8) }, color: '#374151', thickness: Math.max(1, st.stroke / 1.5), clip },
       encoding: { x: xEnc, y: { field: 'lo', type: 'quantitative', title: yEnc.title, scale: yEnc.scale }, y2: { field: 'hi' }, ...offset },
     })
   }
 
-  if (show.dataLabels) {
+  if (show.dataLabels && !stacked) {
     layer.push({
       mark: { type: 'text', baseline: 'bottom', dy: chart.type === 'bar' ? -3 : -8, color: '#111827', clip },
       encoding: { x: xEnc, y: yEnc, text: { field: 'label' }, ...offset },
@@ -412,7 +446,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
 
   // Sterretjes: elke staaf tegen de eerste. Welch zonder correctie, of Tukey over alle staven (ADR 0004 en 0012).
   const group = chart.y.length === 1 && chart.y[0]!.startsWith('g:') ? chart.y[0]!.slice(2) : null
-  if (show.significance && chart.type === 'bar' && group && data.length > 1) {
+  if (show.significance && chart.type === 'bar' && !stacked && group && data.length > 1) {
     const groups = data.map((p) => rowValues(ds, ds.rows[p.row]!, group))
     const hsd = chart.starsMethod === 'tukey' ? tukeyHsd(groups) : null
     const marks = data.slice(1).flatMap((p, k) => {
@@ -477,7 +511,150 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
 
   if (numericX) layer.push(...annotationLayers(chart.annotations ?? [], st, clip))
 
-  return { ...base, data: { values: data }, layer } as TopLevelSpec
+  if (horizontal) return { ...base, data: { values: data }, layer: layer.map(swapXY) } as TopLevelSpec
+
+  // Tweede y-as rechts: eigen schaal, dezelfde kleuren en legenda.
+  if (y2.length && xRef) {
+    const right = points(ds, { ...chart, y: y2 }, xRef, numericX || temporalX, opts.locale, temporalX ? columnTimes(xCells!) : undefined).filter((p) => !(chart.axes.y.log && p.y <= 0))
+    const yRight = { field: 'y', type: 'quantitative' as const, title: title(null, y2.length > 1 ? opts.words.value : refLabel(ds, y2[0]!, show.units)), axis: { orient: 'right' as const, grid: false } }
+    const rightLayers: object[] = []
+    if (chart.type === 'line') rightLayers.push({ mark: { type: 'line', strokeWidth: st.stroke, strokeDash: [6, 3] }, encoding: { x: xEnc, y: yRight, color } })
+    rightLayers.push({ mark: { type: 'point', filled: false, size: st.point, opacity: 1, strokeWidth: 1.5 }, encoding: { x: xEnc, y: yRight, color, ...shape } })
+    if (show.errorBars && right.some((p) => p.lo !== undefined))
+      rightLayers.push({ mark: { type: 'errorbar', ticks: { size: Math.max(6, st.point / 8) }, color: '#374151', thickness: Math.max(1, st.stroke / 1.5) }, encoding: { x: xEnc, y: { field: 'lo', type: 'quantitative', title: yRight.title, axis: yRight.axis }, y2: { field: 'hi' } } })
+    return { ...base, layer: [{ data: { values: data }, layer }, { data: { values: right }, layer: rightLayers }], resolve: { scale: { y: 'independent' } } } as TopLevelSpec
+  }
+
+  const spec = { ...base, data: { values: data }, layer }
+  const brk = chart.yBreak
+  if (brk && brk[0] < brk[1] && (chart.type !== 'bar' || !stacked) && !chart.axes.y.log) {
+    const ys = data.flatMap((p) => [p.y, p.lo ?? p.y, p.hi ?? p.y])
+    const lo = chart.axes.y.min ?? Math.min(chart.type === 'bar' ? 0 : Infinity, ...ys)
+    const hi = chart.axes.y.max ?? Math.max(...ys)
+    if (ys.length && lo < brk[0] && hi > brk[1]) return breakAxis(spec, [lo, brk[0]], [brk[1], hi + (hi - brk[1]) * 0.05], st) as TopLevelSpec
+  }
+  return spec as TopLevelSpec
+}
+
+/** Liggende staven: x en y (en alles wat erbij hoort) omwisselen. */
+function swapXY(layer: object): object {
+  const l = JSON.parse(JSON.stringify(layer)) as { mark: Record<string, unknown>; encoding?: Record<string, unknown> }
+  if (l.encoding) {
+    const e = l.encoding
+    const out: Record<string, unknown> = {}
+    const swap: Record<string, string> = { x: 'y', y: 'x', x2: 'y2', y2: 'x2', xOffset: 'yOffset', yOffset: 'xOffset' }
+    for (const [k, v] of Object.entries(e)) out[swap[k] ?? k] = v
+    l.encoding = out
+  }
+  if (l.mark.type === 'text') {
+    const dy = (l.mark.dy as number | undefined) ?? 0
+    delete l.mark.dy
+    Object.assign(l.mark, { dx: -dy + 2, baseline: 'middle', align: 'left' })
+  }
+  return l
+}
+
+/**
+ * Gebroken y-as: twee panelen onder elkaar met dezelfde x-as. Het bovenste toont [top], het onderste [bottom];
+ * schuine streepjes markeren de breuk.
+ */
+function breakAxis(spec: { layer: object[]; width: number; height: number } & Record<string, unknown>, bottom: [number, number], top: [number, number], st: (typeof STYLES)[StyleName]) {
+  const { layer, width, height, ...rest } = spec
+  const panel = (domain: [number, number], isTop: boolean) =>
+    layer.flatMap((l) => {
+      const c = JSON.parse(JSON.stringify(l)) as { mark: Record<string, unknown>; encoding?: Record<string, Record<string, unknown> | undefined> }
+      const e = c.encoding
+      if (!e?.y) return isTop ? [] : [c] // vaste tekst (vergelijking) alleen onderaan
+      c.mark.clip = true
+      e.y = { ...e.y, scale: { ...((e.y.scale as object) ?? {}), domain, nice: false, zero: false } }
+      if (isTop) {
+        e.y.title = null
+        if (e.x) e.x = { ...e.x, axis: null }
+      }
+      return [c]
+    })
+  const mark = (y: number) => ({ data: { values: [{}] }, mark: { type: 'text', text: '//', x: 0, y, align: 'center', baseline: 'middle', fontSize: st.fontSize + 2, color: '#374151' } })
+  const hTop = Math.round(height * 0.35)
+  return {
+    ...rest,
+    vconcat: [
+      { width, height: hTop, layer: [...panel(top, true), mark(hTop)] },
+      { width, height: height - hTop - 8, layer: [...panel(bottom, false), mark(0)] },
+    ],
+    spacing: 8,
+    resolve: { scale: { x: 'shared', y: 'independent' } },
+  }
+}
+
+type Base = Record<string, unknown> & { width: number; height: number }
+
+/** Taartdiagram: de x-kolom geeft de stukken, de eerste y-reeks de grootte. Negatieve en lege waarden vallen weg. */
+function pieSpec(ds: Dataset, chart: Chart, base: Base, st: (typeof STYLES)[StyleName], opts: BuildOptions): TopLevelSpec {
+  const xRef = resolveRef(ds, chart.x)
+  const yRef = resolveRef(ds, chart.y[0] ?? null)
+  const rows: { label: string; value: number; i: number }[] = []
+  if (xRef && 'column' in xRef && yRef)
+    ds.rows.forEach((r, i) => {
+      const label = cellText(r[xRef.column] ?? '').trim()
+      const value = 'column' in yRef ? parseNumber(r[yRef.column] ?? '') : (rowStats(ds, yRef.group)[i]?.mean ?? null)
+      if (label && value !== null && value > 0) rows.push({ label, value, i })
+    })
+  const total = rows.reduce((s, r) => s + r.value, 0)
+  const data = rows.map((r) => ({ ...r, pct: `${significant((100 * r.value) / total, 3, opts.locale)}%` }))
+  const size = Math.min(base.width, base.height)
+  const outer = size / 2 - (chart.show.dataLabels ? st.fontSize * 2.2 : 4)
+  const theta = { field: 'value', type: 'quantitative', stack: true }
+  const color = { field: 'label', type: 'nominal', title: null, sort: null, scale: { range: PALETTE }, legend: chart.show.legend ? {} : null }
+  return {
+    ...base,
+    width: size,
+    height: size,
+    data: { values: data },
+    layer: [
+      { mark: { type: 'arc', outerRadius: outer, stroke: '#FFFFFF', strokeWidth: 1 }, encoding: { theta, color, order: { field: 'i' } } },
+      ...(chart.show.dataLabels ? [{ mark: { type: 'text', radius: outer + st.fontSize * 1.1, color: '#111827' }, encoding: { theta, order: { field: 'i' }, text: { field: 'pct' } } }] : []),
+    ],
+  } as unknown as TopLevelSpec
+}
+
+/** Vioolplot of beeswarm: elke reeks een categorie op de x-as, alle waarden (bij een groep alle herhalingen). */
+function distributionSpec(ds: Dataset, chart: Chart, base: Base, st: (typeof STYLES)[StyleName], opts: BuildOptions, title: (custom: string | null, auto: string) => string | null, multi: boolean): TopLevelSpec {
+  const names = chart.y.map((v) => refLabel(ds, v, chart.show.units))
+  const sets = chart.y.map((v) => values(ds, v).filter((x) => !chart.axes.y.log || x > 0))
+  const k = Math.max(1, names.length)
+  // Categorieën op een getallenas 0, 1, 2 … met de namen als labels (de namen staan als JSON-tekst in de expressie).
+  const xEnc = { field: 'x', type: 'quantitative', scale: { domain: [-0.5, k - 0.5], nice: false, zero: false }, axis: { values: names.map((_, i) => i), labelExpr: `${JSON.stringify(names)}[datum.value]`, grid: false, labelAngle: 0, tickCount: k }, title: chart.show.axisTitles ? chart.xTitle : null }
+  const yTitle = title(chart.yTitle, multi ? opts.words.value : (names[0] ?? ''))
+  const yScale = scale(chart.axes.y)
+  const layer: object[] = []
+  if (chart.type === 'violin') {
+    const shapes = violins(sets)
+    const outline = shapes.flatMap((sh, i) => (sh ? sh.outline.map((o) => ({ series: names[i], v: o.v, lo: i - o.half, hi: i + o.half })) : []))
+    const box = shapes.flatMap((sh, i) => (sh ? [{ x: i, q1: sh.q1, q3: sh.q3, median: sh.median }] : []))
+    layer.push(
+      { data: { values: outline }, mark: { type: 'area', orient: 'horizontal', color: st.color, opacity: 0.25, stroke: st.color, strokeWidth: Math.max(1, st.stroke / 1.5) }, encoding: { y: { field: 'v', type: 'quantitative', title: yTitle, scale: yScale }, x: { ...xEnc, field: 'lo' }, x2: { field: 'hi' }, detail: { field: 'series' } } },
+      { data: { values: box }, mark: { type: 'rule', color: '#111827', strokeWidth: Math.max(3, st.stroke * 2.5) }, encoding: { x: xEnc, y: { field: 'q1', type: 'quantitative', scale: yScale, title: yTitle }, y2: { field: 'q3' } } },
+      { data: { values: box }, mark: { type: 'point', filled: true, color: '#FFFFFF', stroke: '#111827', strokeWidth: 1, size: Math.max(20, st.point / 2), opacity: 1 }, encoding: { x: xEnc, y: { field: 'median', type: 'quantitative', scale: yScale } } },
+    )
+  } else {
+    const all = sets.flat()
+    const domain: [number, number] = [chart.axes.y.min ?? Math.min(...all), chart.axes.y.max ?? Math.max(...all)]
+    const size = Math.sqrt(st.point) + 1
+    const pts = sets.flatMap((v, i) => {
+      const off = beeswarm(v, domain, base.height, base.width / k, size)
+      return v.map((y, j) => ({ x: i + off[j]!, y, series: names[i] }))
+    })
+    const medians = sets.flatMap((v, i) => {
+      const o = [...v].sort((a, b) => a - b)
+      const h = o.length >> 1
+      return o.length ? [{ x: i - 0.3, x2: i + 0.3, y: o.length % 2 ? o[h]! : (o[h - 1]! + o[h]!) / 2 }] : []
+    })
+    layer.push(
+      { data: { values: pts }, mark: { type: 'point', filled: true, size: st.point, opacity: 0.9, color: st.color }, encoding: { x: xEnc, y: { field: 'y', type: 'quantitative', title: yTitle, scale: yScale } } },
+      { data: { values: medians }, mark: { type: 'rule', color: '#111827', strokeWidth: Math.max(1.5, st.stroke) }, encoding: { x: { field: 'x', type: 'quantitative', scale: xEnc.scale }, x2: { field: 'x2' }, y: { field: 'y', type: 'quantitative', scale: yScale } } },
+    )
+  }
+  return { ...base, layer } as unknown as TopLevelSpec
 }
 
 /** Tekst bij een punt, met een pijl van de tekst naar het punt (in pixels, zodat hij niet meeschaalt). */
@@ -528,6 +705,7 @@ export function copyStyle(target: Chart, source: Chart) {
   normalizeChart(target)
   target.axes.x.log = s.axes.x.log
   target.axes.y.log = s.axes.y.log
+  target.bar = s.bar ? { ...s.bar } : undefined
   target.lang = s.lang ?? null
   target.decimal = s.decimal ?? null
 }

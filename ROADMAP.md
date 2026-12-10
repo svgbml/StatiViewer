@@ -337,6 +337,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: elke soort werkt met de vakjes, stijlen, export en figuren.
 
+**Klaar**: taartdiagram met percentages, viool (kerndichtheid zoals gaussian_kde, met mediaan en kwartielen), beeswarm zonder overlap, gestapelde en liggende staven, losse herhalingen op staven, een tweede y-as rechts en een gebroken y-as. Elke soort compileert met elke stijl en werkt in figuren en export. Zie ADR 0024.
+
 ### v0.33.0: Grafiekopmaak
 - Foutbalken in x- en y-richting (59), betrouwbaarheidsband rond de trendlijn (60)
 - Gearceerd gebied (61) en hulplijnen (62)
