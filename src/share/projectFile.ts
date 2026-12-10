@@ -1,6 +1,6 @@
 import { STEP_FILLS, STEP_SHAPES, type Schema } from '../charts/schema'
 import { CELL_COLORS } from '../data/grid'
-import type { Project } from '../projects'
+import { type Project, cleanLabels } from '../projects'
 
 /**
  * Een project als bestand of link (ADR 0006 en 0013). Wat binnenkomt is onbetrouwbaar: het wordt eerst
@@ -141,6 +141,7 @@ export function parseProject(text: string): Project {
     tables: owned(p.tables) as never,
     tests: owned(p.tests) as never,
     figures: figures as never,
+    labels: cleanLabels(p.labels),
     schemas: (Array.isArray(p.schemas) ? p.schemas : []).map(checkSchema).filter((x): x is Schema => x !== null),
   }
 }

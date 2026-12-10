@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { clear } from 'idb-keyval'
-import { createProjectStore } from './projects'
+import { cleanLabels, createProjectStore } from './projects'
 
 beforeEach(() => clear())
 
@@ -83,4 +83,51 @@ describe('twee tabbladen en wijzigdatum, gevonden bij de review', () => {
     await store.flush()
     expect(p.updatedAt).toBeGreaterThan(before)
   })
+
+  it('zet een verwijderd project in de prullenbak en weer terug (v0.36.0)', async () => {
+    const store = await loadedStore()
+    const id = store.create('Proef')
+    store.current.value!.datasets.push({ id: 'd', name: 'D', columns: [], groups: [], rows: [] })
+    store.create('Ander')
+    store.remove(id)
+    expect(store.state.projects.map((p) => p.name)).toEqual(['Ander'])
+    expect(store.state.trash.map((x) => x.project.name)).toEqual(['Proef'])
+    store.create('Proef')
+    store.restore(id)
+    // Terug met dezelfde inhoud en een vrije naam.
+    expect(store.state.projects.map((p) => p.name)).toEqual(['Ander', 'Proef', 'Proef (2)'])
+    expect(store.current.value!.id).toBe(id)
+    expect(store.current.value!.datasets).toHaveLength(1)
+    expect(store.state.trash).toEqual([])
+  })
+
+  it('bewaart de prullenbak en gooit oude projecten na 30 dagen weg', async () => {
+    const store = await loadedStore()
+    store.remove(store.create('Weg'))
+    store.remove(store.create('Oud'))
+    store.state.trash[0]!.removedAt = Date.now() - 31 * 86_400_000
+    await store.flush()
+    const again = await loadedStore()
+    expect(again.state.trash.map((x) => x.project.name)).toEqual(['Weg'])
+    again.purge(again.state.trash[0]!.project.id)
+    expect(again.state.trash).toEqual([])
+  })
+
+  it('labels: opgeschoond en zonder dubbele', async () => {
+    expect(cleanLabels([' Biochemie ', 'biochemie', '', 5, 'x'.repeat(50)])).toEqual(['Biochemie', 'x'.repeat(40)])
+    expect(cleanLabels('nee')).toEqual([])
+    const store = await loadedStore()
+    const id = store.create('P')
+    store.setLabels(id, ['Jaar 2', ' jaar 2'])
+    expect(store.current.value!.labels).toEqual(['Jaar 2'])
+  })
+
+  it('vervangt de inhoud van een project en houdt id en aanmaakdatum', async () => {
+    const store = await loadedStore()
+    const id = store.create('P')
+    const created = store.current.value!.createdAt
+    store.replace(id, { id: 'ander', name: 'Oude versie', createdAt: 1, updatedAt: 1, datasets: [], charts: [] })
+    expect(store.current.value).toMatchObject({ id, name: 'Oude versie', createdAt: created, charts: [] })
+  })
 })
+

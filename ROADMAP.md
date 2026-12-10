@@ -379,6 +379,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **Klaar als**: een project na een vergissing terug te halen is en een gedeelde link bij iemand anders hetzelfde project opent.
 
+**Klaar**: per project een versiegeschiedenis in deze browser (automatisch hoogstens één per tien minuten, zelf een versie met naam bewaren, terugzetten of als kopie openen), een prullenbak die projecten 30 dagen bewaart, en labels om projecten te filteren. ‘Ongedaan maken’ herstelt nu ook schema's. Delen via een link (85) bestond al. Opslaan in Google Drive of OneDrive (87) en samen tegelijk werken (86) zijn op verzoek overgeslagen. Zie ADR 0028.
+
 ### v0.37.0: Leren
 - Uitleg bij elke grafieksoort (92) en elke toets, met een voorbeeld (93)
 - Oefenmodus: eerst zelf rekenen, dan controleren (94)

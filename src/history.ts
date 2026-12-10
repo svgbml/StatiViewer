@@ -11,11 +11,13 @@ function snapshot(p: Project) {
     tables: p.tables,
     tests: p.tests,
     figures: p.figures,
+    schemas: p.schemas,
+    labels: p.labels,
   })
 }
 
 function restore(p: Project, text: string) {
-  const s = JSON.parse(text) as Pick<Project, 'name' | 'datasets' | 'charts' | 'tables' | 'tests' | 'figures'>
+  const s = JSON.parse(text) as Pick<Project, 'name' | 'datasets' | 'charts' | 'tables' | 'tests' | 'figures' | 'schemas' | 'labels'>
   const open = new Map(p.datasets.map((d) => [d.id, d.currentOutput]))
   p.name = s.name
   p.datasets = s.datasets.map((d) => ({ ...d, currentOutput: open.get(d.id) }))
@@ -23,8 +25,11 @@ function restore(p: Project, text: string) {
   p.tables = s.tables
   p.tests = s.tests
   p.figures = s.figures
+  p.schemas = s.schemas
+  p.labels = s.labels
   if (p.currentDatasetId && !p.datasets.some((d) => d.id === p.currentDatasetId)) p.currentDatasetId = p.datasets[0]?.id ?? null
   if (p.currentFigureId && !(p.figures ?? []).some((f) => f.id === p.currentFigureId)) p.currentFigureId = null
+  if (p.currentSchemaId && !(p.schemas ?? []).some((f) => f.id === p.currentSchemaId)) p.currentSchemaId = null
 }
 
 const LIMIT = 100

@@ -23,24 +23,47 @@ export interface Project {
   /** Getekende schema's (v0.34.0). */
   schemas?: Schema[]
   currentSchemaId?: string | null
+  /** Eigen labels om projecten te ordenen (v0.36.0). */
+  labels?: string[]
 }
+
+/** Een verwijderd project in de prullenbak; na TRASH_DAYS dagen weg. */
+export interface Trashed {
+  project: Project
+  removedAt: number
+}
+export const TRASH_DAYS = 30
 
 interface Saved {
   projects: Project[]
   currentId: string | null
+  trash?: Trashed[]
   /** Wanneer en door welk tabblad het laatst bewaard; zo neemt een ander tabblad de nieuwste versie over. */
   savedAt?: number
   tab?: string
+}
+
+/** Labels: zonder spaties eromheen, niet leeg, geen dubbele (hoofdletters tellen niet), hoogstens 20 van 40 tekens. */
+export function cleanLabels(labels: unknown): string[] {
+  if (!Array.isArray(labels)) return []
+  const out: string[] = []
+  for (const l of labels) {
+    if (typeof l !== 'string') continue
+    const t = l.trim().slice(0, 40)
+    if (t && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t)
+  }
+  return out.slice(0, 20)
 }
 
 const KEY = 'stativiewer'
 const CHANNEL = 'stativiewer'
 
 /** Projecten, automatisch bewaard in IndexedDB kort na elke wijziging. */
-export function createProjectStore(delay = 400) {
+export function createProjectStore(delay = 400, o: { afterSave?: (project: Project) => void } = {}) {
   const state = reactive({
     projects: [] as Project[],
     currentId: null as string | null,
+    trash: [] as Trashed[],
     status: 'saved' as 'saved' | 'saving' | 'error',
     loaded: false,
   })
@@ -61,12 +84,13 @@ export function createProjectStore(delay = 400) {
     if (project) toRaw(project).updatedAt = Date.now()
     changed = null
     const savedAt = Date.now()
-    const data: Saved = { projects: state.projects, currentId: state.currentId, savedAt, tab }
+    const data: Saved = { projects: state.projects, currentId: state.currentId, trash: state.trash, savedAt, tab }
     try {
       await set(KEY, JSON.parse(JSON.stringify(data)))
       lastSeen = savedAt
       state.status = 'saved'
       channel?.postMessage(savedAt)
+      if (project) o.afterSave?.(project)
     } catch {
       state.status = 'error'
     }
@@ -84,6 +108,9 @@ export function createProjectStore(delay = 400) {
     applying = true
     state.projects = saved.projects
     state.currentId = saved.currentId
+    // Wat langer dan TRASH_DAYS in de prullenbak ligt, verdwijnt.
+    const limit = Date.now() - TRASH_DAYS * 86_400_000
+    state.trash = (saved.trash ?? []).filter((x) => x.removedAt >= limit)
     lastSeen = saved.savedAt ?? 0
     await nextTick()
     applying = false
@@ -116,6 +143,7 @@ export function createProjectStore(delay = 400) {
       { deep: true },
     )
     watch(() => state.currentId, schedule)
+    watch(() => state.trash, schedule, { deep: true })
     channel?.addEventListener('message', () => sync())
     if (typeof window !== 'undefined') {
       // Bewaar meteen als het tabblad dichtgaat of naar de achtergrond gaat; neem bij terugkomen nieuwere versies over.
@@ -164,9 +192,40 @@ export function createProjectStore(delay = 400) {
       project.name = name.trim()
       project.updatedAt = Date.now()
     },
+    /** Naar de prullenbak; terug te zetten met restore. */
     remove(id: string) {
+      const project = find(id)
+      if (project) state.trash.unshift({ project: JSON.parse(JSON.stringify(toRaw(project))) as Project, removedAt: Date.now() })
       state.projects = state.projects.filter((p) => p.id !== id)
       if (state.currentId === id) state.currentId = state.projects[0]?.id ?? null
+    },
+    /** Zet een project uit de prullenbak terug, met een vrije naam. */
+    restore(id: string) {
+      const item = state.trash.find((x) => x.project.id === id)
+      if (!item) return
+      state.trash = state.trash.filter((x) => x !== item)
+      const taken = state.projects.map((p) => p.name)
+      let name = item.project.name
+      if (taken.includes(name)) for (let i = 2; ; i++) if (!taken.includes(`${item.project.name} (${i})`)) { name = `${item.project.name} (${i})`; break }
+      const project = { ...item.project, name, id: state.projects.some((p) => p.id === id) ? crypto.randomUUID() : id }
+      state.projects.push(project)
+      state.currentId = project.id
+    },
+    /** Definitief weg. */
+    purge(id: string) {
+      state.trash = state.trash.filter((x) => x.project.id !== id)
+    },
+    /** Zet de inhoud van een project terug naar een eerdere versie (de id en open tabbladen blijven). */
+    replace(id: string, content: Project) {
+      const project = find(id)
+      if (!project) return
+      const keep = { id: project.id, createdAt: project.createdAt }
+      for (const key of Object.keys(project) as (keyof Project)[]) delete project[key]
+      Object.assign(project, content, keep, { updatedAt: Date.now() })
+    },
+    setLabels(id: string, labels: string[]) {
+      const project = find(id)
+      if (project) project.labels = cleanLabels(labels)
     },
   }
 }
