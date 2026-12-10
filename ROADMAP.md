@@ -589,6 +589,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: elk onderdeel in beide talen werkt en met het toetsenbord te bedienen is.
 
+**Klaar**: het uitlegvenster heeft een tabblad ‘Zelf doen’ met drie oefeningen. Je versleept punten (ook met Tab en de pijltjes) en ziet helling, R² en p meebewegen. Je wijst de fouten in een slechte staafgrafiek aan en krijgt per plek uitleg. En je bouwt een p-waarde in vijf stappen op, met een schuif die groep 2 verschuift. De getallen komen overeen met SciPy. Beide talen staan erin; de toetsenbordcontrole zit in de browsertest van dit blok. Zie ADR 0046.
+
 ### v0.55.0: Sneller werken
 - Plak je data en krijg meteen een voorstel voor grafiek, statistiek en tabel (193)
 - Twee datasets of grafieken naast elkaar (194)

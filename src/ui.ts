@@ -4,7 +4,7 @@ import { ref, watch } from 'vue'
 export const cellRequest = ref<{ datasetId: string; row: number; column: number } | null>(null)
 
 /** Het uitlegvenster (v0.37.0): open op een tabblad, eventueel bij een grafieksoort, toets of voorbeeld. */
-export type LearnTab = 'charts' | 'tests' | 'glossary' | 'examples'
+export type LearnTab = 'charts' | 'tests' | 'glossary' | 'examples' | 'play'
 export const learnRequest = ref<{ tab: LearnTab; id?: string } | null>(null)
 
 const PRACTICE_KEY = 'stativiewer-practice'

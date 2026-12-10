@@ -8,10 +8,16 @@ import { EXAMPLES, type ExampleId, exampleInfo, exampleProject } from '../../lea
 import { TEST_KINDS } from '../../stats/testOut'
 import { store } from '../../store'
 import { type LearnTab, learnRequest } from '../../ui'
+import DragPoints from './DragPoints.vue'
+import FindMistakes from './FindMistakes.vue'
+import PValueSteps from './PValueSteps.vue'
 
 /** Uitleg, woordenlijst en voorbeeldprojecten (v0.37.0, ADR 0029). Wordt pas geladen als je hem opent. */
 const { locale } = useI18n()
-const TABS: LearnTab[] = ['charts', 'tests', 'glossary', 'examples']
+const TABS: LearnTab[] = ['charts', 'tests', 'play', 'glossary', 'examples']
+/** Leren door te doen (v0.54.0): drie oefeningen. */
+const PLAYS = ['drag', 'mistakes', 'p'] as const
+const play = ref<(typeof PLAYS)[number]>(PLAYS.includes(learnRequest.value?.id as never) ? (learnRequest.value!.id as (typeof PLAYS)[number]) : 'drag')
 const tab = ref<LearnTab>(learnRequest.value?.tab ?? 'charts')
 const chartId = ref<string>(CHART_TYPES.includes(learnRequest.value?.id as never) ? learnRequest.value!.id! : 'scatter')
 const testId = ref<string>(TEST_KINDS.includes(learnRequest.value?.id as never) ? learnRequest.value!.id! : 'ttest')
@@ -89,6 +95,18 @@ onBeforeUnmount(() => {
           <button v-if="EXAMPLE_FOR[tab === 'charts' ? chartId : testId]" class="btn" @click="openExample(EXAMPLE_FOR[tab === 'charts' ? chartId : testId]!)">
             {{ $t('learn.exampleOpen') }}: {{ exampleInfo(EXAMPLE_FOR[tab === 'charts' ? chartId : testId]!, lang).name }}
           </button>
+        </article>
+      </div>
+
+      <div v-else-if="tab === 'play'" class="split" role="tabpanel">
+        <nav class="list" :aria-label="$t('learn.tabs.play')">
+          <button v-for="k in PLAYS" :key="k" class="item" :aria-current="play === k" @click="play = k">{{ $t(`learn.play.${k}.title`) }}</button>
+        </nav>
+        <article class="detail">
+          <h3>{{ $t(`learn.play.${play}.title`) }}</h3>
+          <DragPoints v-if="play === 'drag'" />
+          <FindMistakes v-else-if="play === 'mistakes'" />
+          <PValueSteps v-else />
         </article>
       </div>
 

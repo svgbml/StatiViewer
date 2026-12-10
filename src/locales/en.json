@@ -2119,7 +2119,8 @@
       "charts": "Charts",
       "tests": "Tests",
       "glossary": "Glossary",
-      "examples": "Example projects"
+      "examples": "Example projects",
+      "play": "Try it"
     },
     "close": "Close",
     "what": "What is it?",
@@ -2245,6 +2246,77 @@
       "expectedRatio": "Expected count per category from the ratio",
       "permAll": "Split the values over the two groups in all {k} ways and compute the difference each time",
       "permRandom": "Split the values {k} times at random over the two groups and compute the difference each time"
+    },
+    "play": {
+      "reset": "Start again",
+      "drag": {
+        "title": "Drag the points",
+        "hint": "Drag a point with the mouse, or pick it with Tab and move it with the arrow keys (Shift for larger steps). Watch what happens to the line, R² and p.",
+        "point": "Point {n} at x = {x}",
+        "slope": "Slope",
+        "intercept": "Intercept",
+        "notice": "Try moving one point far from the line: R² drops a lot, while the slope changes only a little. A single outlier can make a nice line unreliable."
+      },
+      "mistakes": {
+        "title": "Find the mistakes",
+        "hint": "This chart has a few mistakes. Point them out by clicking on that spot (or Tab and Enter). Then click Check.",
+        "chartTitle": "Chart 1",
+        "yTitle": "Weight",
+        "check": "Check",
+        "score": "You found {found} of the {total} mistakes.",
+        "verdicts": {
+          "found": "well spotted",
+          "missed": "missed",
+          "falseAlarm": "nothing wrong here",
+          "fine": "right, nothing wrong here"
+        },
+        "spots": {
+          "title": {
+            "label": "Title",
+            "why": "‘Chart 1’ says nothing. A good title or caption says what you see, for example: weight of plants after two treatments."
+          },
+          "yTitle": {
+            "label": "Y-axis title",
+            "why": "The unit is missing: weight in grams? Without a unit the reader cannot place the numbers."
+          },
+          "yScale": {
+            "label": "Y-axis scale",
+            "why": "The axis starts at 4.5 instead of 0. In a bar chart, a difference of 18% then looks almost like a doubling."
+          },
+          "bars": {
+            "label": "Bars",
+            "why": "These are means of ten plants, but no spread is shown. Without error bars you cannot see whether the difference is large compared with the spread."
+          },
+          "legend": {
+            "label": "Legend",
+            "why": "The legend only repeats the names under the bars, and the bright colours add nothing. Leave it out and give the bars one colour."
+          },
+          "xAxis": {
+            "label": "X axis",
+            "why": "The group names are clearly below the bars. Nothing wrong here."
+          }
+        }
+      },
+      "p": {
+        "title": "Build a p-value",
+        "hint": "Two groups of ten plants (PlantGrowth from R): untreated and treatment 2. Go step by step from the measurements to the p-value of Welch’s t-test. Use the slider to shift group 2.",
+        "shift": "Shift group 2: {v} g",
+        "s1": "1. The difference between the means",
+        "s1text": "Group 1: x̄ = {a} g, group 2: x̄ = {b} g. Difference: {d} g.",
+        "s2": "2. The standard error of that difference",
+        "s3": "3. The test statistic t",
+        "diffWord": "difference",
+        "s4": "4. The degrees of freedom",
+        "s4text": "Following Welch, df = {df}. This sets how wide the t distribution is.",
+        "s5": "5. The p-value",
+        "s5text": "If there is no real difference, how often would you find a t at least {t} away from zero? That is the coloured area in both tails: p = {p}.",
+        "picture": "t distribution with both tails beyond t = {t} coloured; together p = {p}",
+        "sig": "p is below 0.05: the difference is significant.",
+        "notSig": "p is 0.05 or more: the difference is not significant.",
+        "prev": "Previous step",
+        "next": "Next step",
+        "stepOf": "Step {n} of {total}"
+      }
     }
   },
   "palette": {

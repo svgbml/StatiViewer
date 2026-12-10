@@ -2119,7 +2119,8 @@
       "charts": "Grafieken",
       "tests": "Toetsen",
       "glossary": "Woordenlijst",
-      "examples": "Voorbeeldprojecten"
+      "examples": "Voorbeeldprojecten",
+      "play": "Zelf doen"
     },
     "close": "Sluiten",
     "what": "Wat is het?",
@@ -2245,6 +2246,77 @@
       "expectedRatio": "Verwacht aantal per categorie uit de verhouding",
       "permAll": "Verdeel de waarden op alle {k} manieren over de twee groepen en bereken telkens het verschil",
       "permRandom": "Verdeel de waarden {k} keer willekeurig over de twee groepen en bereken telkens het verschil"
+    },
+    "play": {
+      "reset": "Opnieuw beginnen",
+      "drag": {
+        "title": "Punten verslepen",
+        "hint": "Sleep een punt met de muis, of kies het met Tab en verschuif het met de pijltjes (Shift voor grotere stappen). Kijk wat er met de lijn, R² en p gebeurt.",
+        "point": "Punt {n} bij x = {x}",
+        "slope": "Helling",
+        "intercept": "Snijpunt",
+        "notice": "Probeer één punt ver van de lijn te zetten: R² zakt flink, terwijl de helling maar een beetje verandert. Eén uitschieter kan een mooie lijn dus onbetrouwbaar maken."
+      },
+      "mistakes": {
+        "title": "Fouten zoeken",
+        "hint": "Deze grafiek heeft een paar fouten. Wijs ze aan door op die plek te klikken (of Tab en Enter). Klik daarna op Nakijken.",
+        "chartTitle": "Grafiek 1",
+        "yTitle": "Gewicht",
+        "check": "Nakijken",
+        "score": "Je vond {found} van de {total} fouten.",
+        "verdicts": {
+          "found": "goed gezien",
+          "missed": "gemist",
+          "falseAlarm": "hier is niets mis",
+          "fine": "klopt, hier is niets mis"
+        },
+        "spots": {
+          "title": {
+            "label": "Titel",
+            "why": "‘Grafiek 1’ zegt niets. Een goede titel of een goed bijschrift zegt wat je ziet, bijvoorbeeld: gewicht van planten na twee behandelingen."
+          },
+          "yTitle": {
+            "label": "Titel van de y-as",
+            "why": "De eenheid ontbreekt: gewicht in gram? Zonder eenheid kan de lezer de getallen niet plaatsen."
+          },
+          "yScale": {
+            "label": "Schaal van de y-as",
+            "why": "De as begint bij 4,5 in plaats van 0. Bij een staafdiagram lijkt een verschil van 18 % dan bijna een verdubbeling."
+          },
+          "bars": {
+            "label": "Staven",
+            "why": "Het zijn gemiddelden van tien planten, maar er staat geen spreiding bij. Zonder foutbalken zie je niet of het verschil groot is ten opzichte van de spreiding."
+          },
+          "legend": {
+            "label": "Legenda",
+            "why": "De legenda herhaalt alleen de namen onder de staven, en de felle kleuren voegen niets toe. Laat hem weg en geef de staven één kleur."
+          },
+          "xAxis": {
+            "label": "x-as",
+            "why": "De namen van de groepen staan duidelijk onder de staven. Hier is niets mis."
+          }
+        }
+      },
+      "p": {
+        "title": "Een p-waarde opbouwen",
+        "hint": "Twee groepen van tien planten (PlantGrowth uit R): zonder behandeling en met behandeling 2. Ga stap voor stap van de metingen naar de p-waarde van de t-toets volgens Welch. Met de schuif verschuif je groep 2.",
+        "shift": "Groep 2 verschuiven: {v} g",
+        "s1": "1. Het verschil tussen de gemiddelden",
+        "s1text": "Groep 1: x̄ = {a} g, groep 2: x̄ = {b} g. Verschil: {d} g.",
+        "s2": "2. De standaardfout van dat verschil",
+        "s3": "3. De toetsgrootheid t",
+        "diffWord": "verschil",
+        "s4": "4. De vrijheidsgraden",
+        "s4text": "Volgens Welch is df = {df}. Dat bepaalt hoe breed de t-verdeling is.",
+        "s5": "5. De p-waarde",
+        "s5text": "Als er geen echt verschil is, hoe vaak vind je dan een t die minstens {t} van nul ligt? Dat is de gekleurde oppervlakte in beide staarten: p = {p}.",
+        "picture": "t-verdeling met beide staarten voorbij t = {t} gekleurd; samen p = {p}",
+        "sig": "p is kleiner dan 0,05: het verschil is significant.",
+        "notSig": "p is 0,05 of groter: het verschil is niet significant.",
+        "prev": "Vorige stap",
+        "next": "Volgende stap",
+        "stepOf": "Stap {n} van {total}"
+      }
     }
   },
   "palette": {
