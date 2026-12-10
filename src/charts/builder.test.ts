@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from 'vega-lite'
 import { datasetFromRows } from '../data/dataset'
-import { type Chart, applyJournal, applyStyle, buildSpec, chartForDataset, newChart, normalizeChart, sturges } from './builder'
+import { parseExpression } from 'vega-expression'
+import { type Chart, applyJournal, applyStyle, buildSpec, chartForDataset, exprLiteral, newChart, normalizeChart, sturges } from './builder'
 
 const ds = datasetFromRows(
   'IJklijn',
@@ -205,7 +206,9 @@ describe('assen', () => {
     const p = layerWith(s, 'point')
     expect(p.encoding.x.scale).toMatchObject({ domainMin: 0, domainMax: 12, nice: false })
     expect(p.encoding.y.scale).toMatchObject({ domainMax: 1 })
-    expect(p.mark.clip).toBe(true)
+    // Punten buiten het bereik vallen weg in plaats van afgeknipt te worden (bugcheck na v0.38.0).
+    expect(p.mark.clip).toBeUndefined()
+    expect(p.transform).toEqual([{ filter: 'datum.x >= 0 && datum.x <= 12 && datum.y <= 1' }])
   })
 
   it('maakt een as logaritmisch en laat waarden van nul en lager weg', () => {
@@ -555,5 +558,25 @@ describe('grafiekopmaak (v0.33.0)', () => {
     expect(copy.y).toEqual([`g:${other.groups[0]!.id}`, `c:${other.columns[0]!.id}`])
     expect(copy.title).toBe('Titel')
     expect(copy.id).not.toBe(c.id)
+  })
+})
+
+describe('bugcheck na v0.38.0', () => {
+  it('een punt op de rand van een zelf gekozen asbereik wordt niet afgeknipt maar buiten het bereik weggelaten', () => {
+    const d = datasetFromRows('r', [['x', 'y'], ['0', '1'], ['5', '2'], ['20', '3']], true)
+    const c = newChart(d, 'scatter', 'g')
+    c.axes.x = { min: 0, max: 10, log: false }
+    const spec = buildSpec(d, c, { locale: 'nl', words: { count: 'n', value: 'v' } }) as unknown as { layer: { mark: { type: string; clip?: boolean }; transform?: { filter: string }[] }[] }
+    const pts = spec.layer.find((l) => l.mark.type === 'point')!
+    expect(pts.mark.clip).toBeUndefined()
+    expect(pts.transform).toEqual([{ filter: 'datum.x >= 0 && datum.x <= 10' }])
+    expect(() => compile(spec as never)).not.toThrow()
+  })
+  it('regelscheiders in een groepsnaam breken de as-labels niet', () => {
+    const names = ['A\u2028B', 'C\u2029D', 'E"F']
+    const text = exprLiteral(names)
+    expect(text).not.toMatch(/[\u2028\u2029]/)
+    expect(() => parseExpression(`${text}[datum.value]`)).not.toThrow()
+    expect(() => parseExpression(`${JSON.stringify(names)}[datum.value]`)).toThrow()
   })
 })

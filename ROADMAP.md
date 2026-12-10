@@ -404,6 +404,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **v0.38.1** (beveiligingsreview): projectbestanden en deellinks worden nu per veld gecontroleerd, zodat een vervalst project de site niet meer kan laten vastlopen; kleuren en lettertypen kunnen geen CSS meer bevatten. De gebouwde site heeft een Content-Security-Policy die ingevoegde scripts blokkeert. Zie ADR 0031.
 
+**v0.38.2** (bugcheck): punten precies op de rand van een zelf gekozen asbereik worden niet meer half afgeknipt, en een groepsnaam met een regelscheider breekt de as-labels van beeswarm en viool niet meer.
+
 ### v0.39.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)

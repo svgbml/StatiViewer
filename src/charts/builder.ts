@@ -255,6 +255,11 @@ export function normalizeChart(chart: Chart) {
   return chart
 }
 
+/** Een waarde als letterlijke tekst in een Vega-expressie. JSON laat U+2028 en U+2029 staan; Vega leest die als regeleinde en stopt. */
+export function exprLiteral(v: unknown) {
+  return JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+}
+
 export function sturges(n: number) {
   return n < 2 ? 1 : Math.ceil(Math.log2(n)) + 1
 }
@@ -441,6 +446,13 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   const shape = multi ? { shape: { field: 'series', type: 'nominal' as const, title: null, scale: { domain, range: SHAPES }, sort: null, legend } } : {}
   const title = (custom: string | null, auto: string) => (show.axisTitles ? (custom ?? auto) : null)
   const clip = chart.axes.x.min !== null || chart.axes.x.max !== null || chart.axes.y.min !== null || chart.axes.y.max !== null
+  // Punten worden niet afgeknipt maar weggelaten buiten een zelf gekozen bereik: een punt precies op de
+  // asrand (x = 0 bij een minimum van 0) blijft zo heel in plaats van half afgesneden.
+  const bounds = (field: string, a: AxisSettings) => [a.min !== null ? `datum.${field} >= ${a.min}` : '', a.max !== null ? `datum.${field} <= ${a.max}` : ''].filter(Boolean)
+  const keepIn = (useX: boolean) => {
+    const tests = [...(useX ? bounds('x', chart.axes.x) : []), ...bounds('y', chart.axes.y)]
+    return tests.length ? { transform: [{ filter: tests.join(' && ') }] } : {}
+  }
   const base = {
     $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
     width: st.width,
@@ -535,7 +547,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     if (reps.length)
       layer.push({
         data: { values: chart.axes.y.log ? reps.filter((r) => r.y > 0) : reps },
-        mark: { type: 'point', filled: true, size: Math.max(14, st.point / 2), fill: '#FFFFFF', stroke: '#111827', strokeWidth: 1, opacity: 1, clip },
+        mark: { type: 'point', filled: true, size: Math.max(14, st.point / 2), fill: '#FFFFFF', stroke: '#111827', strokeWidth: 1, opacity: 1 },
+        ...keepIn(false),
         encoding: { x: xEnc, y: { field: 'y', type: 'quantitative', scale: yEnc.scale }, ...offset },
       })
   }
@@ -544,7 +557,7 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     layer.push({ mark: { type: 'line', strokeWidth: st.stroke, clip }, encoding: { x: xEnc, y: yEnc, color, ...dash } })
   }
   if (chart.type === 'scatter' || chart.type === 'line') {
-    layer.push({ mark: { type: 'point', filled: true, size: st.point, opacity: 1, clip }, encoding: { x: xEnc, y: yEnc, color, ...shape } })
+    layer.push({ mark: { type: 'point', filled: true, size: st.point, opacity: 1 }, ...keepIn(numericX), encoding: { x: xEnc, y: yEnc, color, ...shape } })
   }
 
   if (show.excluded && numericX && xRef) {
@@ -554,7 +567,8 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
     if (ex.length) {
       layer.push({
         data: { values: ex },
-        mark: { type: 'point', filled: false, shape: 'circle', size: st.point, color: '#9CA3AF', strokeWidth: 1.2, clip },
+        mark: { type: 'point', filled: false, shape: 'circle', size: st.point, color: '#9CA3AF', strokeWidth: 1.2 },
+        ...keepIn(true),
         encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' } },
       })
     }
@@ -804,7 +818,7 @@ function distributionSpec(ds: Dataset, chart: Chart, base: Base, st: (typeof STY
   const sets = chart.y.map((v) => values(ds, v).filter((x) => !chart.axes.y.log || x > 0))
   const k = Math.max(1, names.length)
   // Categorieën op een getallenas 0, 1, 2 … met de namen als labels (de namen staan als JSON-tekst in de expressie).
-  const xEnc = { field: 'x', type: 'quantitative', scale: { domain: [-0.5, k - 0.5], nice: false, zero: false }, axis: { values: names.map((_, i) => i), labelExpr: `${JSON.stringify(names)}[datum.value]`, grid: false, labelAngle: 0, tickCount: k }, title: chart.show.axisTitles ? chart.xTitle : null }
+  const xEnc = { field: 'x', type: 'quantitative', scale: { domain: [-0.5, k - 0.5], nice: false, zero: false }, axis: { values: names.map((_, i) => i), labelExpr: `${exprLiteral(names)}[datum.value]`, grid: false, labelAngle: 0, tickCount: k }, title: chart.show.axisTitles ? chart.xTitle : null }
   const yTitle = title(chart.yTitle, multi ? opts.words.value : (names[0] ?? ''))
   const yScale = scale(chart.axes.y)
   const layer: object[] = []
