@@ -7,7 +7,8 @@ import { outputLocales } from '../output'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
 import { fixed } from '../format'
-import { type TestKind, type TestOut, type TestWords, TEST_KINDS, TWO_SERIES, assumptions, formatP, runTest } from '../stats/testOut'
+import { type TestKind, type TestOut, type TestWords, COLUMNS_ONLY, ONE_SERIES, TEST_KINDS, TWO_SERIES, assumptions, blandAltmanSpec, defaultFactors, formatP, runTest } from '../stats/testOut'
+import ChartView from './ChartView.vue'
 import { toHtml, toPlainText } from '../tables/table'
 import OutputLanguage from './OutputLanguage.vue'
 import { adjustP } from '../stats/effect'
@@ -25,7 +26,14 @@ const loc = computed(() => outputLocales(locale.value, props.test))
 // De zinnen rechtstreeks uit de vertaalbestanden: vue-i18n zou {a}, {p} enzovoort al leeg invullen.
 const words = computed<TestWords>(() => (loc.value.words === 'en' ? en : nl).test.words)
 /** Chi-kwadraat werkt op losse kolommen met tellingen; de andere toetsen ook op groepen herhalingen. */
-const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && (props.test.kind !== 'chisq' || o.value.startsWith('c:'))))
+const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && (!COLUMNS_ONLY.includes(props.test.kind) || o.value.startsWith('c:'))))
+/** Twee-weg ANOVA: kolommen om op in te delen (niet de kolom met de waarden). */
+const factorOptions = computed(() => props.dataset.columns.filter((c) => !c.group && `c:${c.id}` !== props.test.series[0]))
+function toggleFactor(id: string) {
+  const f = props.test.factors ?? []
+  props.test.factors = f.includes(id) ? f.filter((x) => x !== id) : f.length >= 2 ? [f[1]!, id] : [...f, id]
+}
+const plotSpec = computed(() => (report.value?.plot ? blandAltmanSpec(report.value.plot, { bias: 'bias', lower: `−${fixed(1.96, 2, loc.value.numbers)} SD`, upper: `+${fixed(1.96, 2, loc.value.numbers)} SD` }) : null))
 const report = computed(() => runTest(props.dataset, props.test, loc.value.numbers, words.value))
 const checks = computed(() => assumptions(props.dataset, props.test))
 const num = (v: number) => fixed(v, 3, locale.value)
@@ -34,7 +42,8 @@ const pUi = (p: number) => (p < 0.001 ? `p ${formatP(p, locale.value)}` : `p = $
 const siteWords = computed<TestWords>(() => (locale.value === 'en' ? en : nl).test.words)
 const explain = computed(() => {
   const r = report.value
-  if (!r) return null
+  // Bij toetsen met meer regels (twee-weg ANOVA, ANCOVA) zegt één p te weinig; de zin hierboven zegt het al.
+  if (!r || props.test.kind === 'anova2' || props.test.kind === 'ancova') return null
   const pct = r.p * 100 < 0.1 ? t('test.explain.lessThan') : fixed(r.p * 100, r.p * 100 < 10 ? 1 : 0, locale.value)
   const relate = props.test.kind === 'pearson' || props.test.kind === 'spearman'
   const kindWord = t(relate ? 'test.explain.relation' : props.test.kind === 'chisq' ? 'test.explain.distribution' : 'test.explain.difference')
@@ -75,9 +84,9 @@ const advice = computed<TestKind | 'pairedMore' | null>(() => {
   if (goal.value === 'counts') return 'chisq'
   if (goal.value === 'relate') return normal.value === 'yes' ? 'pearson' : normal.value === 'no' ? 'spearman' : null
   if (goal.value !== 'differ' || !many.value || !paired.value) return null
-  if (many.value === 'more' && paired.value === 'yes') return 'pairedMore'
   if (!normal.value) return null
-  const table: Record<string, TestKind> = { 'two-yes-yes': 'paired', 'two-yes-no': 'wilcoxon', 'two-no-yes': 'ttest', 'two-no-no': 'mannwhitney', 'more-no-yes': 'anova', 'more-no-no': 'kruskal' }
+  if (many.value === 'more' && paired.value === 'yes' && normal.value === 'no') return 'pairedMore'
+  const table: Record<string, TestKind> = { 'two-yes-yes': 'paired', 'two-yes-no': 'wilcoxon', 'two-no-yes': 'ttest', 'two-no-no': 'mannwhitney', 'more-no-yes': 'anova', 'more-no-no': 'kruskal', 'more-yes-yes': 'rmanova' }
   return table[`${many.value}-${paired.value}-${normal.value}`] ?? null
 })
 function useKind(kind: TestKind) {
@@ -89,6 +98,10 @@ function fitSeries() {
   const allowed = options.value.map((o) => o.value)
   props.test.series = props.test.series.filter((s) => allowed.includes(s))
   if (TWO_SERIES.includes(props.test.kind)) props.test.series = props.test.series.slice(0, 2)
+  if (ONE_SERIES.includes(props.test.kind)) {
+    props.test.series = props.test.series.slice(0, 1)
+    if (!props.test.factors?.length) props.test.factors = defaultFactors(props.dataset, props.test.series[0])
+  }
 }
 function setKind(e: Event) {
   props.test.kind = (e.target as HTMLSelectElement).value as TestKind
@@ -97,6 +110,7 @@ function setKind(e: Event) {
 function toggle(value: string) {
   const s = props.test.series
   if (s.includes(value)) props.test.series = s.filter((v) => v !== value)
+  else if (ONE_SERIES.includes(props.test.kind)) props.test.series = [value]
   else if (TWO_SERIES.includes(props.test.kind) && s.length >= 2) props.test.series = [s[1]!, value]
   else props.test.series = [...s, value]
 }
@@ -154,7 +168,7 @@ async function copy() {
             <select v-model="paired" class="in"><option value="" disabled>…</option><option value="yes">{{ $t('test.chooser.yes') }}</option><option value="no">{{ $t('test.chooser.no') }}</option></select>
           </label>
         </template>
-        <label v-if="goal === 'relate' || (goal === 'differ' && !(many === 'more' && paired === 'yes'))" class="fl">{{ $t('test.chooser.normal') }}
+        <label v-if="goal === 'relate' || goal === 'differ'" class="fl">{{ $t('test.chooser.normal') }}
           <select v-model="normal" class="in"><option value="" disabled>…</option><option value="yes">{{ $t('test.chooser.normalYes') }}</option><option value="no">{{ $t('test.chooser.normalNo') }}</option></select>
         </label>
       </div>
@@ -171,6 +185,13 @@ async function copy() {
         {{ o.label }}
       </button>
     </div>
+    <div v-if="test.kind === 'anova2'" class="row" role="group" :aria-label="$t('test.factors')">
+      <span class="label">{{ $t('test.factors') }}</span>
+      <button v-for="c in factorOptions" :key="c.id" class="chip" :class="{ on: test.factors?.includes(c.id) }" :aria-pressed="!!test.factors?.includes(c.id)" @click="toggleFactor(c.id)">
+        {{ c.name }}
+      </button>
+      <span class="hint">{{ $t('test.factorsHint') }}</span>
+    </div>
 
     <div v-if="report" class="paper">
       <p v-if="test.caption" class="cap">{{ test.caption }}</p>
@@ -181,6 +202,7 @@ async function copy() {
         <p class="sentence">{{ part.sentence }}</p>
       </template>
       <p v-if="report.warning" class="warn">{{ report.warning }}</p>
+      <ChartView v-if="plotSpec" :spec="plotSpec as never" :locale="loc.numbers" :label="$t('test.baPlot')" />
     </div>
     <p v-if="tooFew !== null" class="warn">{{ $t('test.tooFew', { n: tooFew }) }}</p>
     <div v-if="explain" class="explain">
@@ -204,7 +226,7 @@ async function copy() {
       <p v-else-if="checks.checks.length" class="hint">{{ $t('test.fine') }}</p>
       <p v-if="few" class="hint">{{ $t('test.fewNote') }}</p>
     </div>
-    <p v-else class="hint empty">{{ $t('test.cannot') }}</p>
+    <p v-else-if="!report" class="hint empty">{{ $t('test.cannot') }}</p>
 
     <label class="fl">{{ $t('chart.caption') }}<input v-model="test.caption" class="in" type="text" /></label>
     <OutputLanguage :target="test" />

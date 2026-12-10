@@ -123,3 +123,59 @@ const REF = {
   kw: ['H = 14,46', '2', '< 0,001'],
   pearson: ['r = 0,195', '4', '0,711'],
 }
+
+describe('meer toetsen in het toetsenblok (v0.30.0)', () => {
+  it('twee-weg ANOVA met twee tekstkolommen als factoren, rijen in de toetsentabel', () => {
+    const y = ['5,1', '4,9', '5,6', '6,2', '6,8', '6,5', '4,1', '4,6', '4,0', '5,0', '5,3', '4,8', '5,6']
+    const A = ['L', 'L', 'L', 'L', 'L', 'L', 'D', 'D', 'D', 'D', 'D', 'D', 'D']
+    const B = ['x', 'x', 'x', 'y', 'y', 'y', 'x', 'x', 'x', 'y', 'y', 'y', 'y']
+    const d = datasetFromRows('Twee', [['Licht', 'Stam', 'Lengte'], ...y.map((v, i) => [A[i]!, B[i]!, v])], true)
+    const t = newTest(d, 'anova2', 'T')
+    expect(t.series).toEqual([`c:${d.columns[2]!.id}`])
+    expect(t.factors).toEqual([d.columns[0]!.id, d.columns[1]!.id])
+    const r = runTest(d, t, 'nl', DUTCH_TEST)!
+    // statsmodels 0.15.0, anova_lm(typ=2): F = 38,24 / 35,07 / 0,91.
+    expect(r.table.rows.map((x) => x[1])).toEqual(['F = 38,24', 'F = 35,07', 'F = 0,91', ''])
+    expect(r.table.rows[2]![0]).toBe('Interactie Licht × Stam')
+    expect(r.sentence).toContain('Licht is significant: F(1, 9) = 38,24, p < 0,001')
+    const rows = testRows(d, [t], 'nl', DUTCH_TEST)
+    expect(rows.map((x) => x.name)).toEqual(['Twee-weg ANOVA: Licht', 'Twee-weg ANOVA: Stam', 'Twee-weg ANOVA: Interactie Licht × Stam'])
+  })
+
+  it('ANOVA met herhaalde metingen met partiële η²', () => {
+    const data = [[10, 12, 15], [9, 11, 13], [11, 14, 14], [8, 9, 12], [10, 13, 16], [12, 12, 15]]
+    const d = datasetFromRows('RM', [['Begin', 'Midden', 'Eind'], ...data.map((r) => r.map(String))], true)
+    const r = runTest(d, newTest(d, 'rmanova', 'T'), 'nl', DUTCH_TEST)!
+    expect(r.table.rows[0]![1]).toBe('F = 37,38')
+    expect(r.effect!.kind).toBe('np2')
+    expect(r.effect!.value).toBeCloseTo(0.882022, 5)
+    expect(r.sentence).toContain('Greenhouse-Geisser (ε = 0,998)')
+  })
+
+  it('ANCOVA: eerste reeks x, de rest y', () => {
+    const d = datasetFromRows('Std', [['Conc', 'Reeks A', 'Reeks B'], ['0', '0,02', '0,01'], ['1', '0,21', '0,25'], ['2', '0,39', '0,47'], ['3', '0,62', '0,70'], ['4', '0,79', '0,95'], ['5', '1,01', '1,18']], true)
+    const r = runTest(d, newTest(d, 'ancova', 'T'), 'nl', DUTCH_TEST)!
+    expect(r.table.rows[0]).toEqual(['Hellingen (Conc × reeks)', 'F = 83,70', '1; 8', '< 0,001'])
+    expect(r.sentence).toContain('verschillen significant')
+  })
+
+  it("Fisher's exact test op twee kolommen en twee rijen", () => {
+    const d = datasetFromRows('F', [['Groei', 'Geen groei'], ['8', '2'], ['1', '5']], true)
+    const r = runTest(d, newTest(d, 'fisher', 'T'), 'nl', DUTCH_TEST)!
+    expect(r.table.rows[0]).toEqual(["Fisher's exact test", 'OR = 20,00', '', '0,035'])
+    expect(r.effect).toMatchObject({ kind: 'or', size: 'large' })
+    const three = datasetFromRows('F', [['A', 'B'], ['8', '2'], ['1', '5'], ['3', '3']], true)
+    expect(runTest(three, newTest(three, 'fisher', 'T'), 'nl', DUTCH_TEST)).toBeNull()
+  })
+
+  it('Bland-Altman met plot', () => {
+    const a = ['10,2', '12,5', '9,8', '15,1', '11,3', '13,7', '8,9', '14,2']
+    const b = ['10,0', '12,9', '9,5', '15,6', '11,0', '14,3', '8,7', '14,9']
+    const d = datasetFromRows('BA', [['Methode A', 'Methode B'], ...a.map((v, i) => [v, b[i]!])], true)
+    const r = runTest(d, newTest(d, 'blandaltman', 'T'), 'nl', DUTCH_TEST)!
+    expect(r.table.rows[0]).toEqual(['Gemiddeld verschil (bias)', '−0,15', '−0,52; 0,22'])
+    expect(r.table.rows[1]![1]).toBe('−1,01')
+    expect(r.plot!.points).toHaveLength(8)
+    expect(r.sentence).toContain('Het verschil hangt significant af van de grootte van de meting')
+  })
+})

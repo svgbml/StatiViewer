@@ -317,6 +317,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: alle toetsen getest zijn tegen SciPy, statsmodels of R.
 
+**Klaar**: vijf nieuwe toetsen in het toetsenblok. Twee-weg ANOVA met twee kolommen als factoren (Type II, met interactie en partiële η²). ANOVA met herhaalde metingen met Greenhouse-Geisser. Hellingen vergelijken (ANCOVA): eerst gelijke hellingen, dan gelijke hoogte. Fisher's exact test op een 2×2-tabel met odds ratio. Bland-Altman met bias, grenzen van overeenstemming, hun 95%-BI, proportionele bias en een plot. De keuzehulp raadt herhaalde metingen aan; de toetsentabel toont een rij per effect. Getest tegen statsmodels 0.15.0, pingouin 0.7.0 en SciPy 1.18.1. Zie ADR 0022.
+
 ### v0.31.0: Modellen
 - Meervoudige lineaire regressie (42)
 - Niet-lineaire regressie met een eigen formule (43)

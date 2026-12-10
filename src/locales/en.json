@@ -399,7 +399,12 @@
       "wilcoxon": "Wilcoxon (paired, ranks)",
       "kruskal": "Kruskal-Wallis (more groups, ranks)",
       "pearson": "Correlation (Pearson)",
-      "spearman": "Correlation (Spearman, ranks)"
+      "spearman": "Correlation (Spearman, ranks)",
+      "anova2": "Two-way ANOVA (two factors)",
+      "rmanova": "Repeated-measures ANOVA",
+      "ancova": "Comparing slopes (ANCOVA)",
+      "fisher": "Fisher's exact test (2×2 counts)",
+      "blandaltman": "Bland-Altman (two methods)"
     },
     "hints": {
       "ttest": "Compares the means of two independent groups. Choose two columns or replicate groups.",
@@ -410,7 +415,12 @@
       "wilcoxon": "Compares two measurements on the same rows without assuming a normal distribution. Rows with a difference of 0 are left out.",
       "kruskal": "Compares two or more groups without assuming a normal distribution. Uses ranks.",
       "pearson": "Measures how strongly two measurements on the same rows are linearly related (r between −1 and 1).",
-      "spearman": "Measures whether two measurements on the same rows rise or fall together, even when the relationship is not straight (ρ on the ranks)."
+      "spearman": "Measures whether two measurements on the same rows rise or fall together, even when the relationship is not straight (ρ on the ranks).",
+      "anova2": "Choose one series with the measured values and below it two columns that give the groups, for example strain and temperature. Each row is one measurement (a replicate group counts as separate measurements). Type II sums of squares, as in statsmodels.",
+      "rmanova": "Compares two or more measurements on the same samples, for example at t = 0, 1 and 2 hours. Each row is one sample; only complete rows count. With Greenhouse-Geisser correction.",
+      "ancova": "Choose the x column first (for example concentration), then two or more y series, for example two standard curves. Tests whether the slopes are equal and, if so, whether the lines are at the same height.",
+      "fisher": "Choose two columns with counts; the table must have exactly two complete rows (a 2×2 table). Exact, also with small counts where chi-square is unreliable.",
+      "blandaltman": "Compares two measuring methods on the same samples: the mean difference (bias) and the limits within which 95% of the differences fall. Choose the two columns; only rows with both values count."
     },
     "welch": "Welch (equal variances not assumed)",
     "series": "Groups",
@@ -468,8 +478,36 @@
         "rrb": "r (rank-biserial)",
         "r": "r",
         "V": "Cramér's V",
-        "w": "Cohen's w"
-      }
+        "w": "Cohen's w",
+        "np2": "partial η²",
+        "or": "odds ratio"
+      },
+      "anova2": "Two-way ANOVA",
+      "rmanova": "Repeated-measures ANOVA",
+      "ancova": "Comparing slopes (ANCOVA)",
+      "fisher": "Fisher's exact test",
+      "blandaltman": "Bland-Altman",
+      "source": "Source",
+      "interaction": "Interaction {a} × {b}",
+      "residual": "Residual",
+      "anova2Part": "{name} is {sig}: F({df1}, {df2}) = {F}, {p}",
+      "anova2Sentence": "Two-way ANOVA on {y}. {parts}.",
+      "noInteraction": "There is only one measurement per combination of {a} and {b}, so the interaction cannot be estimated. The test assumes there is no interaction.",
+      "rmSentence": "The means of {groups} (n = {n}, the same samples each time) differ {sig}: F({df1}, {df2}) = {F}, {p}.",
+      "rmGG": "Degrees of freedom and p are corrected with Greenhouse-Geisser (ε = {eps}).",
+      "slopesRow": "Slopes ({x} × series)",
+      "levelRow": "Height (series)",
+      "slopesSentence": "The slopes of {groups} ({slopes}) differ {sig}: F({df1}, {df2}) = {F}, {p}.",
+      "levelSentence": "With equal slopes, the lines differ {sig} in height: F({df1}, {df2}) = {F}, {p}.",
+      "fisherSentence": "The split over the two columns differs {sig} between the two rows (n = {n}): {p}, odds ratio = {or}.",
+      "baBias": "Mean difference (bias)",
+      "baLower": "Lower limit of agreement",
+      "baUpper": "Upper limit of agreement",
+      "value": "Value",
+      "baSentence": "The mean difference between {a} and {b} (bias) is {bias} (95% CI {lo} to {hi}; n = {n} pairs). The limits of agreement (bias ± 1.96 · SD) are {lower} and {upper}.",
+      "baTrend": "The difference depends {sig} on the size of the measurement (slope {slope}, {p}).",
+      "baMean": "Mean of {a} and {b}",
+      "baDiff": "Difference {a} − {b}"
     },
     "posthoc": "Pairwise comparisons (Tukey)",
     "assumptions": "Assumptions",
@@ -501,7 +539,7 @@
       "normalNo": "No, or they are ranks or scores",
       "advice": "Advice: {test}.",
       "use": "Use this test",
-      "pairedMore": "The site has no test yet for more than two paired measurements (repeated measures). Compare them two at a time with a paired test and mention that in your report."
+      "pairedMore": "For more than two paired measurements without a normal distribution (Friedman test) the site has no test yet. Compare them two at a time with the Wilcoxon test and mention that in your report."
     },
     "tooFew": "Few measurements (the smallest group has {n}): the test has little chance of finding a real difference, and the normality checks say little. See Calculators → Power for how many measurements you need.",
     "multiple": "You are running {k} tests on this dataset. The more tests, the bigger the chance that one comes out significant by chance. With the Holm correction this p-value becomes {p}: {sig}. Choose ‘p after correction’ in a tests table to put this in your report.",
@@ -518,7 +556,10 @@
       "nsLarge": "Not significant but a sizeable effect: you probably had too few measurements to show it.",
       "stillSig": "still significant",
       "noLongerSig": "not significant (any more)"
-    }
+    },
+    "factors": "Groups by",
+    "factorsHint": "Choose two columns (text or a few fixed values).",
+    "baPlot": "Bland-Altman plot"
   },
   "figure": {
     "defaultName": "Figure {n}",

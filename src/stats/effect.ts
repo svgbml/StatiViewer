@@ -11,7 +11,7 @@ const variance = (v: number[]) => {
   return v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1)
 }
 
-export type EffectKind = 'd' | 'dz' | 'eta2' | 'eps2' | 'rrb' | 'r' | 'V' | 'w'
+export type EffectKind = 'd' | 'dz' | 'eta2' | 'eps2' | 'rrb' | 'r' | 'V' | 'w' | 'np2' | 'or'
 export type EffectSize = 'negligible' | 'small' | 'medium' | 'large'
 
 export interface Effect {
@@ -22,14 +22,22 @@ export interface Effect {
   ci?: [number, number]
 }
 
-/** Klein, middel, groot volgens Cohen; bij Cramérs V afhankelijk van het kleinste aantal categorieën. */
+/**
+ * Klein, middel, groot volgens Cohen; bij Cramérs V afhankelijk van het kleinste aantal categorieën. Een odds
+ * ratio onder 1 telt als 1/OR, met de grenzen 1,68, 3,47 en 6,71 (Chen, Cohen en Chen, 2010).
+ */
 export function effectSize(kind: EffectKind, value: number, dfStar = 1): EffectSize {
+  if (kind === 'or') {
+    if (Number.isNaN(value) || value < 0) return 'negligible'
+    const v = value < 1 ? 1 / value : value
+    return v >= 6.71 ? 'large' : v >= 3.47 ? 'medium' : v >= 1.68 ? 'small' : 'negligible'
+  }
   const v = Math.abs(value)
   const [s, m, l] =
-    kind === 'd' || kind === 'dz' ? [0.2, 0.5, 0.8] : kind === 'eta2' || kind === 'eps2' ? [0.01, 0.06, 0.14] : kind === 'V' ? [0.1, 0.3, 0.5].map((x) => x / Math.sqrt(dfStar)) : [0.1, 0.3, 0.5]
+    kind === 'd' || kind === 'dz' ? [0.2, 0.5, 0.8] : kind === 'eta2' || kind === 'eps2' || kind === 'np2' ? [0.01, 0.06, 0.14] : kind === 'V' ? [0.1, 0.3, 0.5].map((x) => x / Math.sqrt(dfStar)) : [0.1, 0.3, 0.5]
   return v >= l! ? 'large' : v >= m! ? 'medium' : v >= s! ? 'small' : 'negligible'
 }
-const effect = (kind: EffectKind, value: number, ci?: [number, number], dfStar = 1): Effect => ({ kind, value, size: effectSize(kind, value, dfStar), ...(ci ? { ci } : {}) })
+export const effect = (kind: EffectKind, value: number, ci?: [number, number], dfStar = 1): Effect => ({ kind, value, size: effectSize(kind, value, dfStar), ...(ci ? { ci } : {}) })
 
 /** Cohen's d met de gepoolde SD (ook als de toets Welch is: de effectgrootte hangt niet van de toets af). */
 export function cohenD(a: number[], b: number[]): Effect | null {

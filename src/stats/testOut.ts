@@ -2,15 +2,20 @@ import { type Dataset, newId, parseNumber } from '../data/dataset'
 import { fixed, maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
 import type { BuiltTable, TestRow } from '../tables/table'
-import { groupValues, resolveRef, series as seriesValues } from './stats'
+import { groupValues, resolveRef, rowValues, series as seriesValues } from './stats'
 import { kruskal, levene, mannWhitney, pearson, shapiroWilk, spearman, tukeyHsd, wilcoxon } from './nonparam'
 import { anova, chiSquare, tTestIndependent, tTestPaired } from './tests'
-import { type Correction, type Effect, adjustP, chiEffect, cohenD, cohenDz, correlationEffect, differenceCi, epsilonSquared, etaSquared, meanCi, rankBiserial, rankBiserialPaired } from './effect'
+import { blandAltman, compareSlopes, fisherExact, rmAnova, twoWayAnova } from './tests2'
+import { type Correction, type Effect, adjustP, effect as makeEffect, chiEffect, cohenD, cohenDz, correlationEffect, differenceCi, epsilonSquared, etaSquared, meanCi, rankBiserial, rankBiserialPaired } from './effect'
 
-export type TestKind = 'ttest' | 'paired' | 'anova' | 'chisq' | 'mannwhitney' | 'wilcoxon' | 'kruskal' | 'pearson' | 'spearman'
-export const TEST_KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'mannwhitney', 'wilcoxon', 'kruskal', 'pearson', 'spearman', 'chisq']
+export type TestKind = 'ttest' | 'paired' | 'anova' | 'chisq' | 'mannwhitney' | 'wilcoxon' | 'kruskal' | 'pearson' | 'spearman' | 'anova2' | 'rmanova' | 'ancova' | 'fisher' | 'blandaltman'
+export const TEST_KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'anova2', 'rmanova', 'mannwhitney', 'wilcoxon', 'kruskal', 'pearson', 'spearman', 'ancova', 'chisq', 'fisher', 'blandaltman']
 /** Toetsen op twee reeksen; de rest neemt er twee of meer. */
-export const TWO_SERIES: TestKind[] = ['ttest', 'paired', 'mannwhitney', 'wilcoxon', 'pearson', 'spearman']
+export const TWO_SERIES: TestKind[] = ['ttest', 'paired', 'mannwhitney', 'wilcoxon', 'pearson', 'spearman', 'fisher', 'blandaltman']
+/** Toetsen op één reeks met waarden; de groepen komen uit twee factorkolommen. */
+export const ONE_SERIES: TestKind[] = ['anova2']
+/** Toetsen die alleen losse kolommen nemen, geen groepen herhalingen. */
+export const COLUMNS_ONLY: TestKind[] = ['chisq', 'fisher']
 /** Toetsen op paren uit dezelfde rij. */
 export const PAIRED: TestKind[] = ['paired', 'wilcoxon', 'pearson', 'spearman']
 
@@ -25,6 +30,8 @@ export interface TestOut extends OutputSettings {
   welch: boolean
   /** Tukey na de ANOVA (bij drie of meer groepen). */
   posthoc?: boolean
+  /** Twee-weg ANOVA: de twee kolommen met de factoren (kolom-id's); de waarden staan in series[0]. */
+  factors?: string[]
   caption: string
 }
 
@@ -66,6 +73,32 @@ export interface TestWords {
   effectSentence: string
   diffCiSentence: string
   corrCiSentence: string
+  anova2: string
+  rmanova: string
+  ancova: string
+  fisher: string
+  blandaltman: string
+  source: string
+  interaction: string
+  residual: string
+  anova2Part: string
+  anova2Sentence: string
+  noInteraction: string
+  rmSentence: string
+  rmGG: string
+  slopesRow: string
+  levelRow: string
+  slopesSentence: string
+  levelSentence: string
+  fisherSentence: string
+  baBias: string
+  baLower: string
+  baUpper: string
+  value: string
+  baSentence: string
+  baTrend: string
+  baMean: string
+  baDiff: string
   sizes: Record<'negligible' | 'small' | 'medium' | 'large', string>
   effectNames: Record<Effect['kind'], string>
 }
@@ -108,13 +141,50 @@ export const DUTCH_TEST: TestWords = {
   diffCiSentence: 'Het verschil is {d} (95%-BI {lo} tot {hi}).',
   corrCiSentence: '95%-BI van {stat}: {lo} tot {hi}.',
   sizes: { negligible: 'verwaarloosbaar', small: 'klein', medium: 'middelgroot', large: 'groot' },
-  effectNames: { d: "Cohen's d", dz: "Cohen's d_z", eta2: 'η²', eps2: 'ε²', rrb: 'r (rangbiserieel)', r: 'r', V: 'Cramérs V', w: 'Cohens w' },
+  effectNames: { d: "Cohen's d", dz: "Cohen's d_z", eta2: 'η²', eps2: 'ε²', rrb: 'r (rangbiserieel)', r: 'r', V: 'Cramérs V', w: 'Cohens w', np2: 'partiële η²', or: 'odds ratio' },
+  anova2: 'Twee-weg ANOVA',
+  rmanova: 'ANOVA met herhaalde metingen',
+  ancova: 'Hellingen vergelijken (ANCOVA)',
+  fisher: "Fisher's exact test",
+  blandaltman: 'Bland-Altman',
+  source: 'Bron',
+  interaction: 'Interactie {a} × {b}',
+  residual: 'Rest',
+  anova2Part: '{name} is {sig}: F({df1}, {df2}) = {F}, {p}',
+  anova2Sentence: 'Twee-weg ANOVA op {y}. {parts}.',
+  noInteraction: 'Er is maar één meting per combinatie van {a} en {b}, dus de interactie is niet te schatten. De toets gaat ervan uit dat er geen interactie is.',
+  rmSentence: 'De gemiddelden van {groups} (n = {n}, steeds dezelfde monsters) verschillen {sig}: F({df1}, {df2}) = {F}, {p}.',
+  rmGG: 'Vrijheidsgraden en p zijn gecorrigeerd met Greenhouse-Geisser (ε = {eps}).',
+  slopesRow: 'Hellingen ({x} × reeks)',
+  levelRow: 'Hoogte (reeks)',
+  slopesSentence: 'De hellingen van {groups} ({slopes}) verschillen {sig}: F({df1}, {df2}) = {F}, {p}.',
+  levelSentence: 'Bij gelijke hellingen liggen de lijnen {sig} verschillend hoog: F({df1}, {df2}) = {F}, {p}.',
+  fisherSentence: 'De verdeling over de twee kolommen verschilt {sig} tussen de twee rijen (n = {n}): {p}, odds ratio = {or}.',
+  baBias: 'Gemiddeld verschil (bias)',
+  baLower: 'Ondergrens van overeenstemming',
+  baUpper: 'Bovengrens van overeenstemming',
+  value: 'Waarde',
+  baSentence: 'Het gemiddelde verschil tussen {a} en {b} (bias) is {bias} (95%-BI {lo} tot {hi}; n = {n} paren). De grenzen van overeenstemming (bias ± 1,96 · SD) zijn {lower} en {upper}.',
+  baTrend: 'Het verschil hangt {sig} af van de grootte van de meting (helling {slope}, {p}).',
+  baMean: 'Gemiddelde van {a} en {b}',
+  baDiff: 'Verschil {a} − {b}',
 }
 
 export function newTest(ds: Dataset, kind: TestKind, name: string): TestOut {
   const numeric = [...ds.columns.filter((c) => c.kind === 'number' && !c.group).map((c) => `c:${c.id}`), ...ds.groups.map((g) => `g:${g.id}`)]
-  const want = kind === 'anova' || kind === 'kruskal' ? 3 : 2
-  return { id: newId(), datasetId: ds.id, name, kind, series: numeric.slice(0, Math.min(want, numeric.length)), welch: true, posthoc: true, caption: '' }
+  const want = kind === 'anova2' ? 1 : kind === 'anova' || kind === 'kruskal' || kind === 'rmanova' || kind === 'ancova' ? 3 : 2
+  const test: TestOut = { id: newId(), datasetId: ds.id, name, kind, series: numeric.slice(0, Math.min(want, numeric.length)), welch: true, posthoc: true, caption: '' }
+  if (kind === 'anova2') test.factors = defaultFactors(ds, test.series[0])
+  return test
+}
+
+/** Twee kolommen om op in te delen: eerst tekstkolommen, dan kolommen met weinig verschillende getallen. */
+export function defaultFactors(ds: Dataset, value?: string) {
+  const free = ds.columns.filter((c) => !c.group && `c:${c.id}` !== value)
+  const few = (c: (typeof free)[number]) => new Set(ds.rows.map((r) => (r[ds.columns.indexOf(c)] ?? '').trim()).filter(Boolean)).size
+  const text = free.filter((c) => c.kind === 'text')
+  const levels = free.filter((c) => c.kind === 'number' && few(c) >= 2 && few(c) <= Math.max(2, ds.rows.length / 2))
+  return [...text, ...levels].slice(0, 2).map((c) => c.id)
 }
 
 export function formatP(p: number, locale: string) {
@@ -159,6 +229,10 @@ export interface TestReport {
   warning: string | null
   /** Paarsgewijze vergelijkingen na de ANOVA. */
   posthoc?: { table: BuiltTable; sentence: string }
+  /** Meer regels voor de toetsentabel (twee-weg ANOVA, ANCOVA, Bland-Altman); anders de eerste tabelrij. */
+  summary?: { name: string; statistic: string; df: string; p: number }[]
+  /** Bland-Altman-plot. */
+  plot?: { points: { mean: number; diff: number }[]; bias: number; lower: number; upper: number; xTitle: string; yTitle: string }
 }
 
 /** Paren uit dezelfde rij waar beide reeksen een getal hebben. */
@@ -192,7 +266,7 @@ function effectWords(e: Effect | null, w: TestWords, locale: string, ci?: { lo: 
   const parts: string[] = []
   if (ci) parts.push(fill(w.diffCiSentence, { d: minus(fixed(ci.d, ci.decimals, locale)), lo: minus(fixed(ci.lo, ci.decimals, locale)), hi: minus(fixed(ci.hi, ci.decimals, locale)) }))
   if (e) {
-    const dec = e.kind === 'eta2' || e.kind === 'eps2' || e.kind === 'r' || e.kind === 'rrb' || e.kind === 'V' || e.kind === 'w' ? 3 : 2
+    const dec = e.kind === 'd' || e.kind === 'dz' || e.kind === 'or' ? 2 : 3
     parts.push(fill(w.effectSentence, { name: w.effectNames[e.kind], value: minus(fixed(e.value, dec, locale)), size: w.sizes[e.size] }))
     if (e.ci) parts.push(fill(w.corrCiSentence, { stat: w.effectNames[e.kind], lo: minus(fixed(e.ci[0], 3, locale)), hi: minus(fixed(e.ci[1], 3, locale)) }))
   }
@@ -202,7 +276,7 @@ function effectWords(e: Effect | null, w: TestWords, locale: string, ci?: { lo: 
 /** Effectgrootte als korte tekst voor de toetsentabel: d = 0,85. */
 export function effectCell(e: Effect | null, w: TestWords, locale: string) {
   if (!e) return ''
-  const dec = e.kind === 'd' || e.kind === 'dz' ? 2 : 3
+  const dec = e.kind === 'd' || e.kind === 'dz' || e.kind === 'or' ? 2 : 3
   return `${w.effectNames[e.kind]} = ${minus(fixed(e.value, dec, locale))}`
 }
 
@@ -421,6 +495,172 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     }
   }
 
+  const custom = (keys: string[], headers: string[], rows: string[][], align: ('left' | 'right')[]): BuiltTable => ({
+    keys,
+    headers,
+    rows,
+    values: rows.map((r) => r.map(() => null)),
+    align,
+    decimals: keys.map(() => null),
+  })
+  const f3 = (v: number) => minus(fixed(v, 3, locale))
+
+  if (test.kind === 'anova2') {
+    const value = s[0]
+    const ref = value ? resolveRef(ds, value) : null
+    const fi = (test.factors ?? []).map((id) => ds.columns.findIndex((c) => c.id === id))
+    if (!ref || fi.length !== 2 || fi.some((i) => i < 0) || fi[0] === fi[1]) return null
+    const y: number[] = []
+    const A: string[] = []
+    const B: string[] = []
+    ds.rows.forEach((row) => {
+      const a = (row[fi[0]!] ?? '').trim()
+      const b = (row[fi[1]!] ?? '').trim()
+      if (!a || !b) return
+      const vals = 'group' in ref ? rowValues(ds, row, ref.group) : [parseNumber(row[ref.column] ?? '')].filter((v): v is number => v !== null)
+      vals.forEach((v) => (y.push(v), A.push(a), B.push(b)))
+    })
+    const r = twoWayAnova(y, A, B)
+    if (!r) return null
+    const [na, nb] = fi.map((i) => ds.columns[i]!.name)
+    const names: Record<string, string> = { A: na!, B: nb!, AB: fill(w.interaction, { a: na!, b: nb! }), error: w.residual }
+    const err = r.rows.find((x) => x.source === 'error')!
+    const tests = r.rows.filter((x) => x.source !== 'error')
+    const parts = tests.map((x) => fill(w.anova2Part, { name: names[x.source]!, sig: sig(x.p!), df1: String(x.df), df2: String(err.df), F: f2(x.F!), p: pText(x.p!) }))
+    const cells = new Map<string, number>()
+    A.forEach((a, i) => cells.set(`${a}\u0000${B[i]}`, (cells.get(`${a}\u0000${B[i]}`) ?? 0) + 1))
+    return {
+      table: custom(
+        ['source', 'stat', 'df', 'p', 'effect'],
+        [w.source, w.statistic, 'df', 'p', w.effectNames.np2],
+        r.rows.map((x) => (x.source === 'error' ? [names.error!, '', String(x.df), '', ''] : [names[x.source]!, `F = ${f2(x.F!)}`, `${x.df}; ${err.df}`, formatP(x.p!, locale), f3(x.np2!)])),
+        ['left', 'right', 'right', 'right', 'right'],
+      ),
+      sentence: fill(w.anova2Sentence, { y: seriesName(ds, value!), parts: parts.join('; ') }),
+      effectSentence: '',
+      effect: null,
+      minN: Math.min(...cells.values()),
+      p: tests[0]!.p!,
+      warning: r.interaction ? null : fill(w.noInteraction, { a: na!, b: nb! }),
+      summary: tests.map((x) => ({ name: `${w.anova2}: ${names[x.source]}`, statistic: `F = ${f2(x.F!)}`, df: `${x.df}; ${err.df}`, p: x.p! })),
+    }
+  }
+
+  if (test.kind === 'rmanova') {
+    if (s.length < 2) return null
+    const cols = s.map((v) => seriesValues(ds, resolveRef(ds, v)!))
+    const data = ds.rows.map((_, i) => cols.map((c) => c[i])).filter((r): r is number[] => r.every((v) => v !== null && v !== undefined))
+    const r = rmAnova(data)
+    if (!r) return null
+    const corrected = r.epsilon < 0.9995
+    const dfText = (v: number) => (corrected ? fixed(v * r.epsilon, 2, locale) : String(v))
+    const sentence = fill(w.rmSentence, { groups: listNames(s.map((v) => seriesName(ds, v)), w.and), n: String(r.n), sig: sig(r.pGG), df1: dfText(r.df1), df2: dfText(r.df2), F: f2(r.F), p: pText(r.pGG) })
+    return {
+      table: table(w.rmanova, `F = ${f2(r.F)}`, `${dfText(r.df1)}; ${dfText(r.df2)}`, r.pGG),
+      sentence: corrected ? `${sentence} ${fill(w.rmGG, { eps: fixed(r.epsilon, 3, locale) })}` : sentence,
+      effectSentence: effectWords(makeEffect('np2', r.np2), w, locale),
+      effect: makeEffect('np2', r.np2),
+      minN: r.n,
+      p: r.pGG,
+      warning: null,
+    }
+  }
+
+  if (test.kind === 'ancova') {
+    if (s.length < 3) return null
+    const x = seriesValues(ds, resolveRef(ds, s[0]!)!)
+    const groups = s.slice(1).map((v) => {
+      const ys = seriesValues(ds, resolveRef(ds, v)!)
+      const g = { x: [] as number[], y: [] as number[] }
+      x.forEach((xv, i) => {
+        const yv = ys[i]
+        if (xv !== null && yv !== null && yv !== undefined) (g.x.push(xv), g.y.push(yv))
+      })
+      return g
+    })
+    const r = compareSlopes(groups)
+    if (!r) return null
+    const xName = seriesName(ds, s[0]!)
+    const names = s.slice(1).map((v) => seriesName(ds, v))
+    const slopes = r.slopes.map((g, i) => `${names[i]}: ${minus(fixed(g.slope, 4, locale))}`).join('; ')
+    let sentence = fill(w.slopesSentence, { groups: listNames(names, w.and), slopes, sig: sig(r.p), df1: String(r.df1), df2: String(r.df2), F: f2(r.F), p: pText(r.p) })
+    if (r.p >= 0.05) sentence += ` ${fill(w.levelSentence, { sig: sig(r.pi), df1: String(r.df1i), df2: String(r.df2i), F: f2(r.Fi), p: pText(r.pi) })}`
+    const slopeRow = fill(w.slopesRow, { x: xName })
+    return {
+      table: custom(
+        ['source', 'stat', 'df', 'p'],
+        [w.source, w.statistic, 'df', 'p'],
+        [
+          [slopeRow, `F = ${f2(r.F)}`, `${r.df1}; ${r.df2}`, formatP(r.p, locale)],
+          [w.levelRow, `F = ${f2(r.Fi)}`, `${r.df1i}; ${r.df2i}`, formatP(r.pi, locale)],
+        ],
+        ['left', 'right', 'right', 'right'],
+      ),
+      sentence,
+      effectSentence: '',
+      effect: null,
+      minN: Math.min(...groups.map((g) => g.x.length)),
+      p: r.p,
+      warning: null,
+      summary: [
+        { name: `${w.ancova}: ${slopeRow}`, statistic: `F = ${f2(r.F)}`, df: `${r.df1}; ${r.df2}`, p: r.p },
+        { name: `${w.ancova}: ${w.levelRow}`, statistic: `F = ${f2(r.Fi)}`, df: `${r.df1i}; ${r.df2i}`, p: r.pi },
+      ],
+    }
+  }
+
+  if (test.kind === 'fisher') {
+    if (s.length !== 2 || s.some((v) => v.startsWith('g:'))) return null
+    const cols = s.map((v) => resolveRef(ds, v) as { column: number })
+    const counts = ds.rows.map((row) => cols.map((c) => parseNumber(row[c.column] ?? ''))).filter((r): r is number[] => r.every((v) => v !== null))
+    if (counts.length !== 2) return null
+    const r = fisherExact(counts as [[number, number], [number, number]])
+    if (!r) return null
+    const effect = makeEffect('or', r.oddsRatio)
+    const orText = Number.isFinite(r.oddsRatio) ? fixed(r.oddsRatio, 2, locale) : '∞'
+    return {
+      table: table(w.fisher, `OR = ${orText}`, '', r.p),
+      sentence: fill(w.fisherSentence, { sig: sig(r.p), n: String(r.n), p: pText(r.p), or: orText }),
+      effectSentence: Number.isFinite(r.oddsRatio) ? effectWords(effect, w, locale) : '',
+      effect: Number.isFinite(r.oddsRatio) ? effect : null,
+      minN: r.n,
+      p: r.p,
+      warning: null,
+    }
+  }
+
+  if (test.kind === 'blandaltman') {
+    if (s.length !== 2) return null
+    const [a, b] = pairs(ds, s)
+    const r = blandAltman(a, b)
+    if (!r) return null
+    const d = decimalsFor(ds, s[0]!)
+    const num = (v: number) => minus(fixed(v, d, locale))
+    const ci = (c: [number, number]) => `${num(c[0])}; ${num(c[1])}`
+    const [na, nb] = [seriesName(ds, s[0]!), seriesName(ds, s[1]!)]
+    const pBias = tTestPaired(a, b)?.p ?? 1
+    return {
+      table: custom(
+        ['what', 'value', 'ci'],
+        ['', w.value, w.ci],
+        [
+          [w.baBias, num(r.bias), ci(r.biasCi)],
+          [w.baLower, num(r.lower), ci(r.lowerCi)],
+          [w.baUpper, num(r.upper), ci(r.upperCi)],
+        ],
+        ['left', 'right', 'right'],
+      ),
+      sentence: `${fill(w.baSentence, { a: na, b: nb, bias: num(r.bias), lo: num(r.biasCi[0]), hi: num(r.biasCi[1]), n: String(r.n), lower: num(r.lower), upper: num(r.upper) })} ${fill(w.baTrend, { sig: sig(r.trend.p), slope: minus(fixed(r.trend.slope, 3, locale)), p: pText(r.trend.p) })}`,
+      effectSentence: '',
+      effect: null,
+      minN: r.n,
+      p: pBias,
+      warning: null,
+      summary: [{ name: w.blandaltman, statistic: `bias = ${num(r.bias)}`, df: String(r.n - 1), p: pBias }],
+      plot: { points: r.points, bias: r.bias, lower: r.lower, upper: r.upper, xTitle: fill(w.baMean, { a: na, b: nb }), yTitle: fill(w.baDiff, { a: na, b: nb }) },
+    }
+  }
+
   // Chi-kwadraat: elke kolom een categorie, elke volledige rij een groep tellingen.
   if (s.length < 1 || s.some((v) => v.startsWith('g:'))) return null
   const cols = s.map((v) => resolveRef(ds, v) as { column: number })
@@ -449,11 +689,51 @@ export function testRows(ds: Dataset, tests: TestOut[], locale: string, w: TestW
     const row = r?.table.rows[0]
     if (!r || !row) return []
     const names = test.series.filter((v) => resolveRef(ds, v)).map((v) => seriesName(ds, v))
-    return [{ r, row: { name: row[0]!, comparison: listNames(names, w.and), statistic: row[1]!, df: row[2]!, p: row[3]!, effect: effectCell(r.effect, w, locale) } as TestRow }]
+    const comparison = listNames(names, w.and)
+    if (r.summary)
+      return r.summary.map((x) => ({ p: x.p, row: { name: x.name, comparison, statistic: x.statistic, df: x.df, p: formatP(x.p, locale), effect: '' } as TestRow }))
+    return [{ p: r.p, row: { name: row[0]!, comparison, statistic: row[1]!, df: row[2]!, p: row[3]!, effect: effectCell(r.effect, w, locale) } as TestRow }]
   })
   if (correction) {
-    const adj = adjustP(done.map((d) => d.r.p), correction)
+    const adj = adjustP(done.map((d) => d.p), correction)
     done.forEach((d, i) => (d.row.pAdj = formatP(adj[i]!, locale)))
   }
   return done.map((d) => d.row)
+}
+
+/** Vega-Lite-spec voor de Bland-Altman-plot: verschil tegen gemiddelde, met de bias en de grenzen van overeenstemming. */
+export function blandAltmanSpec(plot: NonNullable<TestReport['plot']>, labels: { bias: string; lower: string; upper: string }) {
+  const lines = [
+    { y: plot.bias, label: labels.bias, dash: [1, 0] },
+    { y: plot.lower, label: labels.lower, dash: [6, 4] },
+    { y: plot.upper, label: labels.upper, dash: [6, 4] },
+  ]
+  const font = 'Arial, Helvetica, sans-serif'
+  return {
+    $schema: 'https://vega.github.io/schema/vega-lite/v6.json',
+    width: 460,
+    height: 300,
+    background: '#FFFFFF',
+    layer: [
+      {
+        data: { values: plot.points },
+        mark: { type: 'point', filled: true, size: 40, color: '#111827' },
+        encoding: {
+          x: { field: 'mean', type: 'quantitative', title: plot.xTitle, scale: { zero: false, nice: true }, axis: { tickCount: 6 } },
+          y: { field: 'diff', type: 'quantitative', title: plot.yTitle },
+        },
+      },
+      {
+        data: { values: lines },
+        mark: { type: 'rule', color: '#374151' },
+        encoding: { y: { field: 'y', type: 'quantitative' }, strokeDash: { field: 'dash', type: 'nominal', scale: null, legend: null } },
+      },
+      {
+        data: { values: lines },
+        mark: { type: 'text', align: 'right', baseline: 'bottom', dy: -2, x: 'width', color: '#374151' },
+        encoding: { y: { field: 'y', type: 'quantitative' }, text: { field: 'label' } },
+      },
+    ],
+    config: { font, view: { stroke: null }, axis: { grid: false, domainColor: '#374151', tickColor: '#374151', labelColor: '#374151', titleColor: '#111827', titleFontWeight: 500, labelFontSize: 11, titleFontSize: 12 }, text: { fontSize: 11 } },
+  }
 }

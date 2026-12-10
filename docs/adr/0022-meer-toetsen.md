@@ -1,0 +1,15 @@
+# Meer toetsen: twee-weg ANOVA, herhaalde metingen, ANCOVA, Fisher en Bland-Altman
+
+**Twee-weg ANOVA met Type II-kwadratensommen.** Bij ongelijke groepen geven Type I, II en III andere uitkomsten. De site gebruikt Type II, zoals `anova_lm(typ=2)` in statsmodels en `Anova()` in het R-pakket car met de standaardinstelling: elk hoofdeffect wordt getoetst na het andere hoofdeffect, de interactie na beide. Bij gelijke groepen zijn de drie typen gelijk. De waarden staan in één reeks en twee andere kolommen geven de groepen aan (tekst of een paar vaste getallen). Een groep herhalingen als waardenreeks telt elke herhaling als losse meting. Is er per combinatie maar één meting, dan valt de interactie weg (additief model) en staat er een melding bij. Bij elke rij staat de partiële η².
+
+**Herhaalde metingen altijd met Greenhouse-Geisser.** De site toetst sfericiteit niet apart (Mauchly is bij kleine n weinig betrouwbaar). Hij corrigeert altijd met de ε van Greenhouse-Geisser, begrensd tussen 1/(k − 1) en 1, en toont de gecorrigeerde vrijheidsgraden met twee decimalen. Is ε = 1, dan blijven de vrijheidsgraden gehele getallen. Alleen volledige rijen tellen; een rij is één monster. De keuzehulp raadt deze toets aan bij drie of meer gepaarde metingen met een normale verdeling. Zonder normale verdeling (Friedman) heeft de site nog geen toets.
+
+**ANCOVA als hellingen vergelijken.** De eerste gekozen reeks is x, de rest zijn y-reeksen, bijvoorbeeld twee standaardreeksen. Eerst wordt getoetst of de hellingen gelijk zijn: de interactie x × reeks in y ~ x · reeks. Verschillen ze niet significant, dan volgt of de lijnen even hoog liggen: de reeks in y ~ x + reeks. Beide rijen staan in de tabel; de p van de hellingen is de hoofduitkomst.
+
+**Fisher's exact test alleen op 2×2.** Twee kolommen met tellingen en precies twee volledige rijen. De p is tweezijdig zoals SciPy: de som van alle tabellen met dezelfde randtotalen die niet waarschijnlijker zijn dan de waargenomen tabel (met een relatieve marge van 10⁻⁷). De effectgrootte is de gewone odds ratio ad/bc, met klein, middel en groot bij 1,68, 3,47 en 6,71 (Chen, Cohen en Chen, 2010). Een OR onder 1 telt als 1/OR.
+
+**Bland-Altman met intervallen en proportionele bias.** De tabel toont de bias en de grenzen van overeenstemming (bias ± 1,96 · SD). Elk staat met een 95%-BI: voor de bias t · SD/√n, voor de grenzen t · SD · √(3/n) (Bland en Altman, 1999). De zin noemt ook of het verschil afhangt van de grootte van de meting: de helling van verschil tegen gemiddelde, met een t-toets. De plot staat onder de tabel, in zwart-wit voor het verslag. In de toetsentabel staat Bland-Altman met de p van de bias, gelijk aan die van de gepaarde t-toets.
+
+**Uitleg en toetsentabel.** Bij twee-weg ANOVA en ANCOVA ontbreekt ‘Wat betekent dit?’, omdat één p daar te weinig zegt; de zin noemt elke regel. In de toetsentabel krijgen deze toetsen een rij per effect, en de correctie voor meerdere toetsen telt elke rij mee.
+
+Getest tegen statsmodels 0.15.0 (twee-weg ANOVA, ANCOVA), pingouin 0.7.0 (herhaalde metingen met ε) en SciPy 1.18.1 (Fisher, Bland-Altman).
