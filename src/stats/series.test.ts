@@ -28,6 +28,9 @@ describe('herkennen van reeksen', () => {
     expect(kind(['Ligand (nM)', 'Gebonden (fmol)'])).toBe('binding')
     expect(kind(['Toegevoegd (mg/L)', 'Absorbantie'])).toBe('addition')
     expect(kind(['Toegevoegd (mL)', 'pH'])).toBe('titration')
+    expect(kind(['Methode A (mg/L)', 'Methode B (mg/L)'])).toBe('methods')
+    expect(kind(['Referentie', 'Nieuwe methode'])).toBe('methods')
+    expect(kind(['Concentratie (mg/L)', 'Concentratie (mg/L)'])).toBe('methods')
   })
 })
 

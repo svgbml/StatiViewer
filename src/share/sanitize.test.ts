@@ -21,7 +21,7 @@ function full(): Project {
   const ref = (i: number) => `c:${a.columns[i]!.id}`
   a.showStats = true
   a.outlierMethod = 'mad'
-  a.regression = { x: ref(0), y: ref(1), origin: false, type: 'polynomial', degree: 3, period: 2, range: [0, 5], series: 'kinetics' }
+  a.regression = { x: ref(0), y: ref(1), origin: false, type: 'polynomial', degree: 3, period: 2, range: [0, 5], series: 'kinetics', weight: '1/x2' }
   a.model = { kind: 'nonlinear', y: ref(1), xs: [ref(0)], formula: 'a*exp(b*x)', start: { a: '1', b: '0,1' }, time: null, event: null, group: null, stat: 'median', samples: [ref(1)] }
   a.columns[0]!.quantity = 'time'
   a.columns[1]!.hidden = true

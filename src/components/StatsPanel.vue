@@ -312,7 +312,7 @@ async function copyText(key: string, text: string) {
     </div>
     <QpcrCard v-if="qpcrColumns(dataset)" :dataset="dataset" />
     <KineticPlateCard :dataset="dataset" />
-    <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" :range="settings.range" @set-y="(r) => (settings!.y = r)" />
+    <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" :range="settings.range" :weight="settings.weight" @set-y="(r) => (settings!.y = r)" @set-range="(r) => (settings!.range = r)" @set-weight="(w) => (settings!.weight = w)" />
     <GrowthCard v-if="settings && settings.x && settings.y && trend.type === 'exponential' && fit" :dataset="dataset" :settings="settings" :fit="fit" />
     <SeriesCard v-if="settings && settings.x && settings.y" :dataset="dataset" :settings="settings" />
   </section>

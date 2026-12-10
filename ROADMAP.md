@@ -493,6 +493,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: de Bradford-reeks uit de browsertest een waarschuwing krijgt dat hij afbuigt, en alles getest is tegen R of SciPy.
 
+**Klaar**: de standaardreeks-kaart toont de Mandel- en de lack-of-fit-toets. Als de reeks afbuigt, stelt ze met één klik een lineair bereik voor; de Bradford-testdata krijgt die waarschuwing nu. Gewogen regressie met 1/x of 1/x² werkt ook in de berekende kolom. Een nieuwe soort reeks ‘methodevergelijking’ geeft gewone regressie, Deming en Passing-Bablok met 95%-intervallen, plus een equivalentietoets (TOST) met een eigen marge. Getest tegen SciPy, NumPy en statsmodels; R was niet beschikbaar. Zie ADR 0037.
+
 ### v0.46.0: Meer toetsen en maten
 - Chi-kwadraattoets op verwachte verhoudingen, zoals 3:1 of 9:3:3:1 (143)
 - Hardy-Weinberg-toets (144)

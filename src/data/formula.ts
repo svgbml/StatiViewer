@@ -1,5 +1,6 @@
 import { fixed } from '../format'
 import { backCalculate, calibrate } from '../stats/calibration'
+import { type Weighting, weightedBackCalc, weightedRegression } from '../stats/methodcomp'
 import { describe, resolveRef, rowValues } from '../stats/stats'
 import { type Column, type Dataset, parseNumber } from './dataset'
 import { isIndependent, quantityOf } from './quantity'
@@ -19,7 +20,7 @@ export type Formula =
   | { op: 'convert'; of: string; from: string; to: string; molarMass?: number }
   | { op: 'u'; of: string }
   /** Terugrekenen met de standaardreeks: x = concentratie, y = signaal van de standaarden; `of` is het gemeten signaal. */
-  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null; /** Verdunning van het monster: vast, of per rij uit kolom `by` (v0.43.0). Onder 1 is het een fractie. */ factor?: number; by?: string }
+  | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null; /** Verdunning van het monster: vast, of per rij uit kolom `by` (v0.43.0). Onder 1 is het een fractie. */ factor?: number; by?: string; /** Gewogen lijn (v0.45.0). */ weight?: Weighting }
   /** Verstreken tijd sinds de eerste rij, uit een kolom met kloktijden of datums; de eenheid is die van de kolom zelf (ADR 0017). */
   | { op: 'elapsed'; of: string }
   /** Vrije formule (ADR 0020), met verwijzingen als `{c:id}` en `{g:id}`. */
@@ -236,9 +237,11 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
         const k = by ? by.v[i] : (f.factor ?? 1)
         return k === null || k === undefined || !(k > 0) ? null : k < 1 ? 1 / k : k
       }
+      const wfit = f.weight ? weightedRegression(cal.residuals.map((p) => p.x), cal.residuals.map((p) => p.y), f.weight) : null
+      if (f.weight && !wfit) return none
       return {
         ...map((v, _u, i) => {
-          const r = backCalculate(cal, v, m(i))
+          const r = wfit ? weightedBackCalc(wfit, f.weight!, v, m(i)) : backCalculate(cal, v, m(i))
           const k = factor(i)
           return r && k !== null ? [r.x * k, r.se === null ? null : r.se * k] : [null, null]
         }),

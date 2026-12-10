@@ -3,6 +3,7 @@ import { datasetFromRows } from '../data/dataset'
 import { evaluate, recompute } from '../data/formula'
 import { suggestFormula } from '../data/suggest'
 import { backCalculate, calibrate, unknownRows } from './calibration'
+import { weightedBackCalc, weightedRegression } from './methodcomp'
 
 // Referentiewaarden: NumPy 2.5.3 en SciPy 1.18.1 (scipy.stats.linregress; scratch-script ref_cal.py).
 // s(x₀) volgens Miller & Miller, Statistics and Chemometrics for Analytical Chemistry, formule 5.9.
@@ -85,6 +86,18 @@ describe('terugrekenen als berekende kolom', () => {
     const per = evaluate(ds, ds.columns[3]!)
     expect(per.v[7]).toBeCloseTo(10.412166868759834, 10)
     expect(per.v[8]).toBeNull()
+  })
+
+  it('rekent terug met een gewogen lijn (v0.45.0)', () => {
+    const ds = bradford()
+    const [, x, y] = ds.columns.map((c) => `c:${c.id}`)
+    ds.columns.push({ id: 'k', name: 'Gewogen', unit: 'mg/mL', kind: 'number', group: null, formula: { op: 'backCalc', of: y!, x: x!, y: y!, weight: '1/x' } })
+    ds.rows.forEach((r) => r.push(''))
+    const cal = calibrate(ds, { column: 1 }, { column: 2 })!
+    const w = weightedRegression(cal.residuals.map((p) => p.x), cal.residuals.map((p) => p.y), '1/x')!
+    const yv = Number(ds.rows[7]![2]!.replace(',', '.'))
+    expect(evaluate(ds, ds.columns[3]!).v[7]).toBeCloseTo(weightedBackCalc(w, '1/x', yv).x, 12)
+    expect(evaluate(ds, ds.columns[3]!).v[7]).not.toBeCloseTo(backCalculate(cal, yv)!.x, 6)
   })
 
   it('stelt terugrekenen voor bij een kolom die `BSA berekend` heet', () => {

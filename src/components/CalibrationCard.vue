@@ -7,11 +7,12 @@ import { quantityOf } from '../data/quantity'
 import { significant } from '../format'
 import { backCalculate, calibrate, residualSpec, unknownRows } from '../stats/calibration'
 import { trendFormula } from '../stats/formula-view'
+import { type Weighting, WEIGHTINGS, lackOfFit, linearRange, mandel, weightedBackCalc, weightedRegression } from '../stats/methodcomp'
 import { resolveRef, rowValues, series } from '../stats/stats'
 import ChartView from './ChartView.vue'
 
-const props = defineProps<{ dataset: Dataset; x: string; y: string; origin: boolean; range?: [number, number] | null }>()
-const emit = defineEmits<{ 'set-y': [ref: string] }>()
+const props = defineProps<{ dataset: Dataset; x: string; y: string; origin: boolean; range?: [number, number] | null; weight?: Weighting | null }>()
+const emit = defineEmits<{ 'set-y': [ref: string]; 'set-range': [range: [number, number]]; 'set-weight': [w: Weighting | null] }>()
 const { t, locale } = useI18n()
 const ds = computed(() => props.dataset)
 
@@ -64,6 +65,44 @@ function useRatio() {
   emit('set-y', `c:${col.id}`)
 }
 
+/**
+ * Past een rechte lijn (v0.45.0)? Mandel vergelijkt met een tweedegraads lijn; lack-of-fit vergelijkt de
+ * afwijking van de lijn met de spreiding tussen herhalingen. Met herhalingen telt elke meting apart.
+ */
+const points = computed(() => {
+  if (!refs.value) return { x: [] as number[], y: [] as number[] }
+  const xs = series(ds.value, refs.value.x)
+  const yr = refs.value.y
+  const ys = series(ds.value, yr)
+  const x: number[] = []
+  const y: number[] = []
+  xs.forEach((xv, r) => {
+    if (xv === null || (props.range && (xv < props.range[0] || xv > props.range[1]))) return
+    const vals = 'group' in yr ? rowValues(ds.value, ds.value.rows[r]!, yr.group) : ys[r] === null ? [] : [ys[r]!]
+    for (const v of vals) {
+      x.push(xv)
+      y.push(v)
+    }
+  })
+  return { x, y }
+})
+const linearity = computed(() => {
+  if (props.origin) return null
+  const m = mandel(points.value.x, points.value.y)
+  const lof = lackOfFit(points.value.x, points.value.y)
+  const bends = (m && m.p < 0.05) || (lof && lof.p < 0.05)
+  return { mandel: m, lof, bends: !!bends, suggestion: bends ? linearRange(points.value.x, points.value.y) : null }
+})
+/** ‘p = 0,056’ of ‘p < 0,001’. */
+const pFmt = (p: number) => (p < 0.001 ? `p < ${f(0.001, 1)}` : `p = ${f(p, 2)}`)
+
+/** Gewogen regressie (v0.45.0) op dezelfde standaarden als de gewone lijn. */
+const wfit = computed(() => (props.weight && cal.value ? weightedRegression(cal.value.residuals.map((p) => p.x), cal.value.residuals.map((p) => p.y), props.weight) : null))
+function setWeight(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  emit('set-weight', v ? (v as Weighting) : null)
+}
+
 /** Eiwitbepalingen: golflengte en werkbereik, alleen als hint. */
 const METHODS = ['bradford', 'bca', 'lowry'] as const
 const method = ref<'' | (typeof METHODS)[number]>('')
@@ -76,7 +115,9 @@ const unknowns = computed(() => {
     // Zoals in de berekende kolom: met herhalingen telt m = het aantal herhalingen van het monster.
     const yr = refs.value!.y
     const m = 'group' in yr ? Math.max(1, rowValues(ds.value, ds.value.rows[r]!, yr.group).length) : 1
-    const b = backCalculate(cal.value!, y, m)
+    const w = wfit.value ? weightedBackCalc(wfit.value, props.weight!, y, m) : null
+    const [lo, hi] = cal.value!.xRange
+    const b = w ? { ...w, outside: w.x < lo || w.x > hi, belowLoq: false } : backCalculate(cal.value!, y, m)
     const k = factorOf(r)
     return { row: r, name: rowName(r), y: f(y, 4), x: b ? f(b.x) : '', se: b?.se ? f(b.se, 2) : '', original: b && k !== null ? f(b.x * k) : '', originalSe: b?.se && k !== null ? f(b.se * k, 2) : '', outside: !!b?.outside, belowLoq: !!b?.belowLoq && !b?.outside }
   })
@@ -84,7 +125,8 @@ const unknowns = computed(() => {
 
 const equation = computed(() => {
   if (!cal.value) return ''
-  const fit = { type: 'linear' as const, coef: [cal.value.fit.slope, cal.value.fit.intercept], r2: cal.value.fit.r2, n: cal.value.n, skipped: 0, degree: 1, origin: props.origin, range: cal.value.xRange }
+  const w = wfit.value
+  const fit = { type: 'linear' as const, coef: w ? [w.slope, w.intercept] : [cal.value.fit.slope, cal.value.fit.intercept], r2: w ? w.r2 : cal.value.fit.r2, n: cal.value.n, skipped: 0, degree: 1, origin: props.origin, range: cal.value.xRange }
   return trendFormula(fit, true, { locale: locale.value })?.text ?? ''
 })
 
@@ -92,6 +134,8 @@ const sentence = computed(() => {
   const c = cal.value
   if (!c) return ''
   const out = unknowns.value.filter((u) => u.outside).length
+  const w = wfit.value
+  if (w) return [t('calibration.sentenceWeighted', { n: w.n, w: props.weight === '1/x' ? '1/x' : '1/x²', lo: f(c.xRange[0]), hi: withUnit(f(c.xRange[1]), xUnit.value), eq: equation.value, r2: significant(w.r2, 4, locale.value) }), out ? t('calibration.sentenceOutside', { k: out, m: unknowns.value.length }, out) : ''].filter(Boolean).join(' ')
   return [
     t('calibration.sentence', {
       n: c.n,
@@ -120,7 +164,7 @@ function addColumn() {
   const k = dilutionCol.value ? null : factorOf(0)
   const factor = dilutionCol.value ? { by: `c:${dilutionCol.value.id}` } : k !== null && k !== 1 ? { factor: k } : {}
   const name = diluted.value ? t('calibration.originalName', { name: xCol?.name ?? 'x' }) : t('calibration.columnName', { name: xCol?.name ?? 'x' })
-  Object.assign(col, { name, unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}), ...(props.range ? { range: [...props.range] as [number, number] } : {}), ...factor } })
+  Object.assign(col, { name, unit: xUnit.value, kind: 'number', group: null, formula: { op: 'backCalc', of: props.y, x: props.x, y: props.y, ...(props.origin ? { origin: true } : {}), ...(props.range ? { range: [...props.range] as [number, number] } : {}), ...(props.weight ? { weight: props.weight } : {}), ...factor } })
   added.value = true
   setTimeout(() => (added.value = false), 2500)
 }
@@ -151,6 +195,35 @@ async function copy() {
       <dd>{{ f(cal.xRange[0]) }} – {{ withUnit(f(cal.xRange[1]), xUnit) }}</dd>
     </dl>
     <p class="hint">{{ $t('calibration.lodNote') }}</p>
+
+    <template v-if="linearity && (linearity.mandel || linearity.lof)">
+      <h4>{{ $t('calibration.linearity') }}</h4>
+      <dl class="kv">
+        <template v-if="linearity.mandel"><dt>{{ $t('calibration.mandel') }}</dt><dd>F = {{ f(linearity.mandel.f, 3) }}, {{ pFmt(linearity.mandel.p) }}</dd></template>
+        <template v-if="linearity.lof"><dt>{{ $t('calibration.lof') }}</dt><dd>F = {{ f(linearity.lof.f, 3) }}, {{ pFmt(linearity.lof.p) }}</dd></template>
+      </dl>
+      <p v-if="linearity.bends" class="hint warnText" role="alert">{{ $t('calibration.bends') }}</p>
+      <div v-if="linearity.suggestion" class="row">
+        <button class="btn" @click="emit('set-range', linearity.suggestion.range)">{{ $t('calibration.useRange', { lo: f(linearity.suggestion.range[0]), hi: withUnit(f(linearity.suggestion.range[1]), xUnit) }) }}</button>
+      </div>
+      <p v-else-if="linearity.bends" class="hint">{{ $t('calibration.noRange') }}</p>
+      <p class="hint">{{ $t('calibration.linearityHint') }}</p>
+    </template>
+
+    <label class="fl">
+      <span>{{ $t('calibration.weight') }}</span>
+      <select :value="weight ?? ''" @change="setWeight">
+        <option value="">{{ $t('calibration.weights.none') }}</option>
+        <option v-for="w in WEIGHTINGS" :key="w" :value="w">{{ w === '1/x' ? '1/x' : '1/x²' }}</option>
+      </select>
+    </label>
+    <template v-if="wfit">
+      <dl class="kv">
+        <dt>{{ $t('calibration.weightedFit') }}</dt><dd>{{ equation }}</dd>
+        <dt>{{ $t('calibration.weightedSy') }}</dt><dd>{{ f(wfit.sy, 3) }}</dd>
+      </dl>
+      <p class="hint">{{ $t('calibration.weightHint', { n: wfit.dropped }, wfit.dropped) }}</p>
+    </template>
 
     <p v-if="internal.usesRatio" class="hint">{{ $t('calibration.ratioUsed') }}</p>
     <div v-else-if="internal.isCol" class="row">

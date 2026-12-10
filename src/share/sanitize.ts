@@ -6,6 +6,7 @@ import { CENSORED_MODES } from '../data/checks'
 import { TREND_TYPES } from '../stats/fit'
 import { BOOT_STATS, MODEL_KINDS, defaultModel } from '../stats/modelOut'
 import { SERIES_KINDS } from '../stats/series'
+import { WEIGHTINGS } from '../stats/methodcomp'
 import { TEST_KINDS, type TestOut, newTest } from '../stats/testOut'
 import { type TableOut, newTable } from '../tables/table'
 
@@ -175,7 +176,7 @@ export function checkFigure(v: Obj): Figure {
 
 const OPS = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u', 'backCalc', 'elapsed', 'expr', 'cv', 'geomean', 'cumsum', 'diff', 'derivative', 'auc', 'interp'] as const
 const formulaShape = obj<Obj>(
-  { op: oneOf(OPS), of: str(ID), blank: str(ID), factor: num(), by: str(ID), from: str(50), to: str(50), molarMass: num(0), x: str(ID), y: str(ID), origin: bool, range: nullable(pair), expr: str(2_000) },
+  { op: oneOf(OPS), of: str(ID), blank: str(ID), factor: num(), by: str(ID), from: str(50), to: str(50), molarMass: num(0), x: str(ID), y: str(ID), origin: bool, range: nullable(pair), expr: str(2_000), weight: oneOf(WEIGHTINGS) },
   {},
   ['op'],
 )
@@ -193,7 +194,7 @@ const model = obj(
   defaultModel() as unknown as Obj,
 )
 const regression = obj(
-  { x: nullable(str(ID)), y: nullable(str(ID)), origin: bool, type: oneOf(TREND_TYPES), degree: num(1, 10, true), period: num(1, 10_000, true), range: nullable(pair), series: nullable(oneOf([...SERIES_KINDS, 'none'] as const)) },
+  { x: nullable(str(ID)), y: nullable(str(ID)), origin: bool, type: oneOf(TREND_TYPES), degree: num(1, 10, true), period: num(1, 10_000, true), range: nullable(pair), series: nullable(oneOf([...SERIES_KINDS, 'none'] as const)), weight: nullable(oneOf(WEIGHTINGS)) },
   { x: null, y: null, origin: false },
 )
 /** De instellingen van een dataset naast kolommen en cellen. */

@@ -929,7 +929,22 @@
     "useRatio": "Kalibreer op de verhouding met ‘{name}’",
     "ratioHint": "De verhouding analyt / interne standaard corrigeert voor verschillen in injectievolume en opwerking.",
     "ratioUsed": "Kalibratie met interne standaard: y is de verhouding analyt / interne standaard.",
-    "ratioName": "{y} / {is}"
+    "ratioName": "{y} / {is}",
+    "linearity": "Lineariteit",
+    "mandel": "Mandel-toets (recht tegen gebogen)",
+    "lof": "Lack-of-fit (met herhalingen)",
+    "bends": "De reeks buigt af: een rechte lijn past niet goed over het hele bereik. Concentraties aan de bovenkant worden dan te laag teruggerekend.",
+    "useRange": "Gebruik alleen {lo} tot {hi} (lineair deel)",
+    "noRange": "Er is geen recht stuk van minstens vier concentraties. Kies een tweedegraads lijn, of verdun de monsters zodat ze laag in de reeks vallen.",
+    "linearityHint": "Mandel (ISO 8466-1) toetst of een tweedegraads lijn significant beter past dan een rechte. Lack-of-fit vergelijkt de afwijking van de lijn met de spreiding tussen herhalingen en kan alleen met herhaalde metingen. p < 0,05 betekent: niet lineair. R² alleen zegt dat niet.",
+    "weight": "Weging",
+    "weights": {
+      "none": "Geen (gewone regressie)"
+    },
+    "weightedFit": "Gewogen lijn",
+    "weightedSy": "s(y/x), gewogen",
+    "weightHint": "Bij een reeks over een groot bereik is de spreiding bij hoge concentraties groter. Met 1/x of 1/x² tellen de lage standaarden zwaarder, zodat lage monsters nauwkeuriger worden. De blanco (x = 0) telt dan niet mee. LOD en LOQ hierboven gelden voor de ongewogen lijn; de trendlijn in de grafiek blijft ongewogen. | Bij een reeks over een groot bereik is de spreiding bij hoge concentraties groter. Met 1/x of 1/x² tellen de lage standaarden zwaarder, zodat lage monsters nauwkeuriger worden. {n} punt met x = 0 telt niet mee. LOD en LOQ hierboven gelden voor de ongewogen lijn; de trendlijn in de grafiek blijft ongewogen. | Bij een reeks over een groot bereik is de spreiding bij hoge concentraties groter. Met 1/x of 1/x² tellen de lage standaarden zwaarder, zodat lage monsters nauwkeuriger worden. {n} punten met x = 0 tellen niet mee. LOD en LOQ hierboven gelden voor de ongewogen lijn; de trendlijn in de grafiek blijft ongewogen.",
+    "sentenceWeighted": "De standaardreeks ({n} standaarden, {lo} tot {hi}) gaf met weging {w} {eq} (R² = {r2})."
   },
   "growth": {
     "title": "Groeicurve",
@@ -1081,7 +1096,8 @@
       "temperature": "Temperatuurreeks",
       "ladder": "DNA-ladder (gel)",
       "binding": "Bindingscurve",
-      "addition": "Standaardadditie"
+      "addition": "Standaardadditie",
+      "methods": "Methodevergelijking"
     },
     "hints": {
       "dilution": "Rekent elke meting terug naar het onverdunde monster: meting × verdunningsfactor. Een factor als 10 of 100 is hetzelfde als 0,1 of 0,01.",
@@ -1093,7 +1109,8 @@
       "temperature": "De temperatuur met de hoogste activiteit, verfijnd met een parabool door de top en de punten ernaast.",
       "ladder": "De log van de fragmentgrootte daalt lineair met de afstand. Laat de grootte leeg bij een onbekende band; de site rekent hem uit.",
       "binding": "Past B = Bmax·[L]/(Kd + [L]) op de punten (binding aan één soort plaats). De Scatchard-plot staat eronder ter vergelijking.",
-      "addition": "Signaal tegen de toegevoegde hoeveelheid standaard. De lijn doorgetrokken tot y = 0 snijdt de x-as bij −c: c is de concentratie in de gemeten oplossing."
+      "addition": "Signaal tegen de toegevoegde hoeveelheid standaard. De lijn doorgetrokken tot y = 0 snijdt de x-as bij −c: c is de concentratie in de gemeten oplossing.",
+      "methods": "Twee methoden die hetzelfde meten, x tegen y. Gewone regressie neemt aan dat x geen meetfout heeft; Deming en Passing-Bablok niet."
     },
     "cannot": "Hiervoor zijn niet genoeg geschikte punten.",
     "useTrend": "{name} als trendlijn gebruiken",
@@ -1204,6 +1221,22 @@
       "slope": "Helling (gevoeligheid)",
       "how": "c = snijpunt / helling, met de standaardfout volgens Miller & Miller. Standaardadditie corrigeert voor de matrix, maar niet voor een blanco: trek die eerst af. Reken daarna terug met de verdunning van het monster.",
       "sentence": "Met standaardadditie ({n} punten, R² = {r2}) was de concentratie in de gemeten oplossing {c} ± {se} (95%-BI {lo} tot {hi})."
+    },
+    "methods": {
+      "method": "Regressie",
+      "slope": "Helling",
+      "intercept": "Snijpunt",
+      "ols": "Gewone regressie",
+      "same": "Het interval van de helling bevat 1 en dat van het snijpunt bevat 0: geen aanwijzing voor een verschil tussen de methoden.",
+      "differ": "De helling wijkt af van 1 of het snijpunt van 0: er is een evenredig of constant verschil tussen de methoden.",
+      "hint": "Passing-Bablok is de mediaan van alle hellingen tussen punten en is ongevoelig voor uitschieters; het vraagt wel een rechte samenhang. Deming neemt aan dat beide methoden een meetfout hebben (λ = variantie y / variantie x). Een Bland-Altman-plot maak je bij Toets.",
+      "lambda": "λ (Deming)",
+      "margin": "Marge voor gelijkwaardigheid",
+      "tostHint": "Vul een marge in (bijvoorbeeld de toegestane afwijking) voor de equivalentietoets (TOST).",
+      "tost": "Gemiddeld verschil y − x = {d} (90%-BI {lo} tot {hi}); TOST p = {p}.",
+      "tostYes": "De methoden zijn gelijkwaardig binnen ±{m} (p = {p}).",
+      "tostNo": "Gelijkwaardigheid binnen ±{m} is niet aangetoond (p = {p}).",
+      "sentence": "Passing-Bablok-regressie ({n} monsters) gaf een helling van {b} (95%-BI {blo} tot {bhi}) en een snijpunt van {a} ({alo} tot {ahi})."
     }
   },
   "grid": {

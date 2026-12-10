@@ -7,8 +7,8 @@ import { regression } from './stats'
  * Soorten meetreeksen die de site herkent aan de grootheden van x en y, met de berekening die erbij hoort
  * (ADR 0014). Een standaardreeks en een groeicurve hebben al een eigen kaart.
  */
-export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'binding' | 'addition' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
-export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'binding', 'addition', 'titration', 'spectrum', 'temperature', 'ladder']
+export type SeriesKind = 'dilution' | 'doseResponse' | 'kinetics' | 'enzyme' | 'binding' | 'addition' | 'methods' | 'titration' | 'spectrum' | 'temperature' | 'ladder'
+export const SERIES_KINDS: SeriesKind[] = ['dilution', 'doseResponse', 'kinetics', 'enzyme', 'binding', 'addition', 'methods', 'titration', 'spectrum', 'temperature', 'ladder']
 
 export function detectSeries(ds: Dataset, x: string | null | undefined, y: string | null | undefined): SeriesKind | null {
   const qx = refQuantity(ds, x)
@@ -17,6 +17,10 @@ export function detectSeries(ds: Dataset, x: string | null | undefined, y: strin
   const xCol = x ? ds.columns.find((c) => c.id === x.slice(2)) : undefined
   const volumeUnit = /^[mµu]?l$/i.test(xCol?.unit.trim() ?? '')
   if (xCol && /standaardadditie|standard addition|toegevoegd|added|spike/i.test(xCol.name) && qy !== 'ph' && !volumeUnit) return 'addition'
+  // Twee methoden die hetzelfde meten: zelfde grootheid en eenheid, of ‘methode’/‘referentie’ in beide namen (v0.45.0).
+  const yCol = y ? ds.columns.find((c) => (y.startsWith('g:') ? c.group === y.slice(2) : c.id === y.slice(2))) : undefined
+  const method = /method|referentie|reference/i
+  if (xCol && yCol && ((qx !== null && qx === qy && qx !== 'time' && qx !== 'label' && xCol.unit.trim() !== '' && xCol.unit.trim().toLowerCase() === yCol.unit.trim().toLowerCase()) || (method.test(xCol.name) && method.test(yCol.name)))) return 'methods'
   if ((qx === 'distance' && qy === 'size') || (qx === 'size' && qy === 'distance')) return 'ladder'
   if (qx === 'dilution') return 'dilution'
   if (qx === 'volume' && qy === 'ph') return 'titration'

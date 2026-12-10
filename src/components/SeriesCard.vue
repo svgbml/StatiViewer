@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { type Dataset, headerLabel, newId } from '../data/dataset'
 import { store } from '../store'
 import { findPeaks, standardAddition } from '../stats/analytical'
+import { deming, passingBablok, tostPaired } from '../stats/methodcomp'
+import { regression } from '../stats/stats'
+import { parseNumber } from '../data/dataset'
 import { refQuantity } from '../data/quantity'
 import { significant } from '../format'
 import { fitTrend } from '../stats/fit'
@@ -69,6 +72,10 @@ const result = computed(() => {
       return { kind: 'binding' as const, r: binding(x, y) }
     case 'addition':
       return { kind: 'addition' as const, r: standardAddition(x, y) }
+    case 'methods': {
+      const ols = regression(x, y)
+      return { kind: 'methods' as const, r: ols, deming: deming(x, y, parseNumber(lambda.value) ?? 1), pb: passingBablok(x, y), tost: parseNumber(margin.value) ? tostPaired(x, y, parseNumber(margin.value)!) : null }
+    }
     case 'titration':
       return { kind: 'titration' as const, r: titration(x, y) }
     case 'spectrum':
@@ -126,6 +133,14 @@ const sentence = computed(() => {
       const best = r.inh?.fits?.[0]
       return best ? `${base} ${t('series.enzyme.inhSentence', { model: t(`series.enzyme.modelsAdj.${best.model}`), w: f(best.weight * 100, 2), ki: u(f(best.ki, 3), xUnit.value) })}` : base
     }
+    case 'methods': {
+      const pb = r.pb
+      if (!pb) return ''
+      const base = t('series.methods.sentence', { n: pb.n, b: f(pb.slope, 3), blo: f(pb.slopeCi[0], 3), bhi: f(pb.slopeCi[1], 3), a: f(pb.intercept, 3), alo: f(pb.interceptCi[0], 3), ahi: f(pb.interceptCi[1], 3) })
+      const verdict = t(contains(pb.slopeCi, 1) && contains(pb.interceptCi, 0) ? 'series.methods.same' : 'series.methods.differ')
+      const tost = r.tost ? t(r.tost.equivalent ? 'series.methods.tostYes' : 'series.methods.tostNo', { m: u(margin.value, yUnit.value), p: f(r.tost.p, 2) }) : ''
+      return [base, verdict, tost].filter(Boolean).join(' ')
+    }
     case 'addition':
       return t('series.addition.sentence', { c: u(f(r.r.c, 3), xUnit.value), se: f(r.r.se, 2), lo: f(r.r.ci[0], 3), hi: f(r.r.ci[1], 3), n: r.r.n, r2: f(r.r.r2, 5) })
     case 'binding':
@@ -149,6 +164,11 @@ const sentence = computed(() => {
 
 /** De niet-lineaire lijn ook in de regressie gebruiken (en zo in de formule hierboven). */
 const trendFor = computed(() => (kind.value === 'doseResponse' ? 'logistic4' : kind.value === 'enzyme' || kind.value === 'binding' ? 'michaelisMenten' : null))
+/** Methodevergelijking (v0.45.0): λ voor Deming en de marge voor de equivalentietoets. */
+const lambda = ref('1')
+const margin = ref('')
+const contains = (ci: [number, number] | null | undefined, v: number) => !!ci && ci[0] <= v && v <= ci[1]
+
 /** Pieken in een spectrum (v0.44.0): drempel als deel van het bereik van y. */
 const peakThreshold = ref(0.05)
 const peaks = computed(() => (kind.value === 'spectrum' ? findPeaks(data.value.x, data.value.y, peakThreshold.value) : []))
@@ -271,6 +291,29 @@ async function copy() {
           <p v-else class="hint">{{ $t('series.enzyme.inhNone') }}</p>
           <p class="hint">{{ $t('series.enzyme.inhHint') }}</p>
         </template>
+      </template>
+
+      <!-- Methodevergelijking -->
+      <template v-else-if="result.kind === 'methods'">
+        <table class="t">
+          <thead><tr><th>{{ $t('series.methods.method') }}</th><th>{{ $t('series.methods.slope') }}</th><th>95%-BI</th><th>{{ $t('series.methods.intercept') }}</th><th>95%-BI</th></tr></thead>
+          <tbody>
+            <tr><td>{{ $t('series.methods.ols') }}</td><td>{{ f(result.r.slope, 4) }}</td><td>—</td><td>{{ f(result.r.intercept, 4) }}</td><td>—</td></tr>
+            <tr v-if="result.deming"><td>Deming</td><td>{{ f(result.deming.slope, 4) }}</td><td>{{ result.deming.slopeCi ? `${f(result.deming.slopeCi[0], 3)} – ${f(result.deming.slopeCi[1], 3)}` : '—' }}</td><td>{{ f(result.deming.intercept, 4) }}</td><td>{{ result.deming.interceptCi ? `${f(result.deming.interceptCi[0], 3)} – ${f(result.deming.interceptCi[1], 3)}` : '—' }}</td></tr>
+            <tr v-if="result.pb" class="best"><td>Passing-Bablok</td><td>{{ f(result.pb.slope, 4) }}</td><td>{{ f(result.pb.slopeCi[0], 3) }} – {{ f(result.pb.slopeCi[1], 3) }}</td><td>{{ f(result.pb.intercept, 4) }}</td><td>{{ f(result.pb.interceptCi[0], 3) }} – {{ f(result.pb.interceptCi[1], 3) }}</td></tr>
+          </tbody>
+        </table>
+        <p v-if="result.pb" class="hint">{{ $t(contains(result.pb.slopeCi, 1) && contains(result.pb.interceptCi, 0) ? 'series.methods.same' : 'series.methods.differ') }}</p>
+        <p class="hint">{{ $t('series.methods.hint') }}</p>
+        <div class="row">
+          <label class="kind">{{ $t('series.methods.lambda') }} <input v-model="lambda" class="in small num" inputmode="decimal" /></label>
+          <label class="kind">{{ $t('series.methods.margin') }} <input v-model="margin" class="in small num" inputmode="decimal" :placeholder="yUnit" /></label>
+        </div>
+        <p v-if="result.tost" class="hint" :class="{ warnText: !result.tost.equivalent }">
+          {{ $t('series.methods.tost', { d: f(result.tost.mean, 3), lo: f(result.tost.ci90[0], 3), hi: f(result.tost.ci90[1], 3), p: f(result.tost.p, 2) }) }}
+          {{ $t(result.tost.equivalent ? 'series.methods.tostYes' : 'series.methods.tostNo', { m: u(margin, yUnit), p: f(result.tost.p, 2) }) }}
+        </p>
+        <p v-else class="hint">{{ $t('series.methods.tostHint') }}</p>
       </template>
 
       <!-- Standaardadditie -->
@@ -396,6 +439,7 @@ h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
 .badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.6875rem; }
 .hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .warnText { color: var(--danger-text); }
+.in.num { width: 70px; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
 .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }

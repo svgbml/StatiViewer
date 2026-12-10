@@ -929,7 +929,22 @@
     "useRatio": "Calibrate on the ratio with ‘{name}’",
     "ratioHint": "The ratio analyte / internal standard corrects for differences in injection volume and sample preparation.",
     "ratioUsed": "Calibration with internal standard: y is the ratio analyte / internal standard.",
-    "ratioName": "{y} / {is}"
+    "ratioName": "{y} / {is}",
+    "linearity": "Linearity",
+    "mandel": "Mandel test (straight against curved)",
+    "lof": "Lack of fit (with replicates)",
+    "bends": "The series bends: a straight line does not fit well over the whole range. Concentrations at the top are then calculated too low.",
+    "useRange": "Use only {lo} to {hi} (linear part)",
+    "noRange": "There is no straight part of at least four concentrations. Choose a second-order line, or dilute the samples so they fall low in the series.",
+    "linearityHint": "Mandel (ISO 8466-1) tests whether a second-order line fits significantly better than a straight one. Lack of fit compares the deviation from the line with the spread between replicates and needs repeated measurements. p < 0.05 means: not linear. R² alone does not tell you that.",
+    "weight": "Weighting",
+    "weights": {
+      "none": "None (ordinary regression)"
+    },
+    "weightedFit": "Weighted line",
+    "weightedSy": "s(y/x), weighted",
+    "weightHint": "In a series over a wide range the spread is larger at high concentrations. With 1/x or 1/x² the low standards count more, so low samples become more accurate. The blank (x = 0) then does not count. LOD and LOQ above hold for the unweighted line; the trend line in the chart stays unweighted. | In a series over a wide range the spread is larger at high concentrations. With 1/x or 1/x² the low standards count more, so low samples become more accurate. {n} point with x = 0 does not count. LOD and LOQ above hold for the unweighted line; the trend line in the chart stays unweighted. | In a series over a wide range the spread is larger at high concentrations. With 1/x or 1/x² the low standards count more, so low samples become more accurate. {n} points with x = 0 do not count. LOD and LOQ above hold for the unweighted line; the trend line in the chart stays unweighted.",
+    "sentenceWeighted": "The standard series ({n} standards, {lo} to {hi}) gave, weighted {w}, {eq} (R² = {r2})."
   },
   "growth": {
     "title": "Growth curve",
@@ -1081,7 +1096,8 @@
       "temperature": "Temperature series",
       "ladder": "DNA ladder (gel)",
       "binding": "Binding curve",
-      "addition": "Standard addition"
+      "addition": "Standard addition",
+      "methods": "Method comparison"
     },
     "hints": {
       "dilution": "Converts each measurement back to the undiluted sample: measurement × dilution factor. A factor like 10 or 100 means the same as 0.1 or 0.01.",
@@ -1093,7 +1109,8 @@
       "temperature": "The temperature with the highest activity, refined with a parabola through the top and the points next to it.",
       "ladder": "The log of the fragment size falls linearly with distance. Leave the size empty for an unknown band; the site calculates it.",
       "binding": "Fits B = Bmax·[L]/(Kd + [L]) to the points (binding to one kind of site). The Scatchard plot is shown below for comparison.",
-      "addition": "Signal against the added amount of standard. The line extended to y = 0 crosses the x-axis at −c: c is the concentration in the measured solution."
+      "addition": "Signal against the added amount of standard. The line extended to y = 0 crosses the x-axis at −c: c is the concentration in the measured solution.",
+      "methods": "Two methods that measure the same thing, x against y. Ordinary regression assumes x has no measurement error; Deming and Passing-Bablok do not."
     },
     "cannot": "There are not enough suitable points for this.",
     "useTrend": "Use {name} as trendline",
@@ -1204,6 +1221,22 @@
       "slope": "Slope (sensitivity)",
       "how": "c = intercept / slope, with the standard error after Miller & Miller. Standard addition corrects for the matrix, but not for a blank: subtract that first. Then calculate back with the dilution of the sample.",
       "sentence": "With standard addition ({n} points, R² = {r2}) the concentration in the measured solution was {c} ± {se} (95% CI {lo} to {hi})."
+    },
+    "methods": {
+      "method": "Regression",
+      "slope": "Slope",
+      "intercept": "Intercept",
+      "ols": "Ordinary regression",
+      "same": "The interval of the slope contains 1 and that of the intercept contains 0: no evidence of a difference between the methods.",
+      "differ": "The slope differs from 1 or the intercept from 0: there is a proportional or constant difference between the methods.",
+      "hint": "Passing-Bablok is the median of all slopes between points and is robust to outliers; it does require a straight relationship. Deming assumes both methods have measurement error (λ = variance y / variance x). You make a Bland-Altman plot under Test.",
+      "lambda": "λ (Deming)",
+      "margin": "Margin for equivalence",
+      "tostHint": "Enter a margin (for example the allowed difference) for the equivalence test (TOST).",
+      "tost": "Mean difference y − x = {d} (90% CI {lo} to {hi}); TOST p = {p}.",
+      "tostYes": "The methods are equivalent within ±{m} (p = {p}).",
+      "tostNo": "Equivalence within ±{m} is not shown (p = {p}).",
+      "sentence": "Passing-Bablok regression ({n} samples) gave a slope of {b} (95% CI {blo} to {bhi}) and an intercept of {a} ({alo} to {ahi})."
     }
   },
   "grid": {
