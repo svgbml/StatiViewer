@@ -38,5 +38,6 @@ describe('Content-Security-Policy', () => {
     expect(csp.split('; ').find((d) => d.startsWith('script-src'))).not.toContain('unsafe-inline')
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain('connect-src \'self\' data: blob: https://docs.google.com')
+    expect(csp.split('; ').find((d) => d.startsWith('connect-src'))).toContain('https://api.anthropic.com')
   })
 })

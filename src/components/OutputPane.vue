@@ -9,6 +9,7 @@ import ChartEditor from './ChartEditor.vue'
 import TableEditor from './TableEditor.vue'
 import TestEditor from './TestEditor.vue'
 import StatsPanel from './StatsPanel.vue'
+import AskBar from './AskBar.vue'
 
 const props = defineProps<{ project: Project; dataset: Dataset }>()
 const { t } = useI18n()
@@ -42,6 +43,7 @@ function remove(id: string) {
 
 <template>
   <section class="output" :aria-label="$t('output.label', { name: dataset.name })">
+    <AskBar :project="project" :dataset="dataset" />
     <div class="otabs" data-tour="outputs">
       <div role="tablist" :aria-label="$t('output.label', { name: dataset.name })" class="tabset">
       <button role="tab" class="otab" :aria-selected="!current && !currentTable && !currentTest" @click="dataset.currentOutput = 'stats'">{{ $t('output.stats') }}</button>

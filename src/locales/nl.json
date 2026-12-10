@@ -2620,5 +2620,25 @@
     "reminder": "Je laatste reservekopie van dit project is {n} dagen oud. Bewaar het als bestand, zodat je het niet kwijtraakt als de browser zijn opslag leegmaakt.",
     "later": "Later",
     "saveNow": "Nu bewaren"
+  },
+  "ask": {
+    "label": "Vraag in gewone taal",
+    "placeholder": "Vraag het, bijv. ‘staafdiagram van groei per stam’ of ‘is er een verschil tussen A en B?’",
+    "go": "Maken",
+    "busy": "Bezig…",
+    "made": {
+      "chart": "{name} is gemaakt.",
+      "test": "{name} is gemaakt."
+    },
+    "viaClaude": "(begrepen door Claude)",
+    "needKey": "Dat begrijp ik niet. Noem een grafiek of toets en de kolommen, bijv. ‘histogram van lengte’ of ‘t-toets controle en behandeld’. Met een eigen AI-sleutel kun je ook lastigere vragen stellen.",
+    "notUnderstood": "Daar kon ik geen grafiek of toets van maken.",
+    "failed": "Claude gaf geen antwoord. Klopt de sleutel, en ben je online?",
+    "keyTitle": "Eigen AI-sleutel (niet nodig)",
+    "keySet": "AI-sleutel ingevuld",
+    "keyHint": "Gewone vragen begrijpt de site zelf; dan gaat er niets naar buiten. Met een eigen sleutel van Anthropic gaan vragen die de site niet begrijpt naar Claude, samen met de namen van je kolommen. Je meetwaarden gaan nooit mee. De sleutel blijft in deze browser; het gebruik betaal je zelf bij Anthropic.",
+    "keyLabel": "Anthropic-sleutel (sk-ant-…)",
+    "keySave": "Bewaren",
+    "keyRemove": "Sleutel verwijderen"
   }
 }

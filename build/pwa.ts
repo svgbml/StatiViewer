@@ -57,7 +57,7 @@ self.addEventListener('fetch', (e) => {
 /**
  * Content-Security-Policy als extra verdedigingslaag (bugcheck na v0.38.0, ADR 0031). Alleen scripts van de site
  * zelf en het kleine themascript in index.html (op hash); geen inline event-handlers, geen andere sites behalve
- * Google Sheets. Vega bouwt zijn expressies met `Function` en Tesseract compileert WebAssembly, daarom
+ * Google Sheets en (met een eigen sleutel) Anthropic. Vega bouwt zijn expressies met `Function` en Tesseract compileert WebAssembly, daarom
  * 'unsafe-eval'. GitHub Pages kan geen headers zetten, dus het staat als <meta>; frame-ancestors werkt daarin niet.
  */
 export function contentSecurityPolicy(html: string) {
@@ -68,7 +68,8 @@ export function contentSecurityPolicy(html: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'self' data: blob: https://docs.google.com https://*.googleusercontent.com",
+    // Anthropic alleen voor vragen in gewone taal met een eigen sleutel (v0.56.0, ADR 0048).
+    "connect-src 'self' data: blob: https://docs.google.com https://*.googleusercontent.com https://api.anthropic.com",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

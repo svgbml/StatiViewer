@@ -609,6 +609,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: tien gewone vragen de juiste grafiek of toets opleveren, en er zonder sleutel niets naar buiten gaat.
 
+**Klaar**: de vraagbalk boven de uitvoer begrijpt gewone vragen zelf, in de browser: tien voorbeeldvragen in het Nederlands en het Engels geven de juiste grafiek of toets. Met een eigen Anthropic-sleutel gaan vragen die de site niet begrijpt naar Claude, met alleen de kolomnamen en nooit de meetwaarden. Het antwoord wordt gecontroleerd voordat er iets in het project komt. Zonder sleutel wordt de SDK niet eens geladen en gaat er niets naar buiten (getest). Zie ADR 0048.
+
 ### v0.57.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.57.1, v0.57.2, ...)

@@ -2620,5 +2620,25 @@
     "reminder": "Your last backup of this project is {n} days old. Save it as a file, so you don’t lose it if the browser clears its storage.",
     "later": "Later",
     "saveNow": "Save now"
+  },
+  "ask": {
+    "label": "Question in plain language",
+    "placeholder": "Ask, e.g. ‘bar chart of growth by strain’ or ‘is there a difference between A and B?’",
+    "go": "Make",
+    "busy": "Working…",
+    "made": {
+      "chart": "{name} has been made.",
+      "test": "{name} has been made."
+    },
+    "viaClaude": "(understood by Claude)",
+    "needKey": "I don’t understand that. Name a chart or test and the columns, e.g. ‘histogram of length’ or ‘t-test control and treated’. With your own AI key you can also ask harder questions.",
+    "notUnderstood": "I couldn’t turn that into a chart or test.",
+    "failed": "Claude did not answer. Is the key right, and are you online?",
+    "keyTitle": "Your own AI key (not needed)",
+    "keySet": "AI key entered",
+    "keyHint": "The site understands plain questions itself; then nothing leaves your browser. With your own Anthropic key, questions the site doesn’t understand go to Claude, together with the names of your columns. Your measurements are never sent. The key stays in this browser; you pay Anthropic for the use yourself.",
+    "keyLabel": "Anthropic key (sk-ant-…)",
+    "keySave": "Save",
+    "keyRemove": "Remove key"
   }
 }
