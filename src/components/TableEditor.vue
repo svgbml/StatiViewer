@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { outputNumber } from '../numbering'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Dataset } from '../data/dataset'
@@ -11,7 +12,7 @@ import OutputLanguage from './OutputLanguage.vue'
 import { type TableKind, type TableOut, type TableStyle, TABLE_STYLES, buildTable, tableColumns, toHtml, toPlainText, toTableCsv } from '../tables/table'
 import { tableWords } from '../tables/words'
 
-const props = defineProps<{ dataset: Dataset; table: TableOut; number: number; tests?: TestOut[] }>()
+const props = defineProps<{ dataset: Dataset; table: TableOut; tests?: TestOut[] }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
@@ -25,7 +26,7 @@ const words = computed(() => tableWords(t, loc.value.words))
 const columns = computed(() => tableColumns(props.dataset, props.table.kind, words.value, props.table))
 const rows = computed(() => (props.table.kind === 'tests' ? testRows(props.dataset, props.tests ?? [], loc.value.numbers, (loc.value.words === 'en' ? en : nl).test.words, props.table.correction) : []))
 const built = computed(() => buildTable(props.dataset, props.table, loc.value.numbers, words.value, rows.value))
-const prefix = computed(() => t('table.prefix', { n: props.number }, { locale: loc.value.words }))
+const prefix = computed(() => t('table.prefix', { n: outputNumber(props.table.id)?.n ?? 1 }, { locale: loc.value.words }))
 const style = computed<TableStyle>(() => props.table.style ?? 'apa')
 const render = computed(() => ({ style: style.value, merge: !!props.table.merge, firstLine: !!props.table.firstLine }))
 // De voorbeeldweergave is precies de HTML die gekopieerd wordt (ADR 0015); alle tekst erin is geëscapet.

@@ -1,39 +1,13 @@
 import { AlignmentType, BorderStyle, Document, HeadingLevel, ImageRun, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType } from 'docx'
-import type { TopLevelSpec } from 'vega-lite'
-
-import { type BuildOptions, buildSpec, normalizeChart } from '../charts/builder'
-import { buildFigureSpec, figurePanels } from '../charts/figure'
-import { cellText } from '../data/dataset'
-import { type Lang } from '../i18n'
-import { outputLocales } from '../output'
 import type { Project } from '../projects'
-import { type TestWords, runTest, testRows } from '../stats/testOut'
-import { type BuiltTable, type RenderOptions, type Words, STYLE_COLORS, buildTable, mergeSpans } from '../tables/table'
+import { type BuiltTable, type RenderOptions, STYLE_COLORS, mergeSpans } from '../tables/table'
+import { type ImageSource, type Report, type ReportOptions, buildReport } from './report'
 
-/** Woorden in één uitvoertaal. */
-export interface ReportWords {
-  table: Words
-  test: TestWords
-  chart: BuildOptions['words']
-  /** "Tabel {n}." en "Figuur {n}." */
-  tablePrefix: (n: number) => string
-  figurePrefix: (n: number) => string
-  results: string
-  notes: string
-  data: string
-  made: (date: string) => string
-}
+export type { ReportWords } from './report'
 
-export interface ReportOptions {
-  /** Taal van de site; een uitvoer zonder eigen taal volgt die. */
-  site: string
-  words: (lang: Lang) => ReportWords
-  notes: boolean
-  /** Ook de ingevoerde gegevens als tabel. */
-  data: boolean
-  /** Zet een grafiek om in een PNG; null als dat niet lukt. Breedte in cm. */
-  image: (spec: TopLevelSpec, locale: string, widthCm: number) => Promise<Uint8Array | null>
-  date?: Date
+export interface DocxOptions extends ReportOptions {
+  /** Zet een grafiek of schema om in een PNG; null als dat niet lukt. Breedte in cm. */
+  image: (source: ImageSource, widthCm: number) => Promise<Uint8Array | null>
 }
 
 const FONT = 'Times New Roman'
@@ -103,86 +77,50 @@ function table(t: BuiltTable, o: RenderOptions = {}) {
   })
 }
 
-async function picture(png: Uint8Array | null) {
+function picture(png: Uint8Array | null) {
   if (!png) return []
   const { width, height } = pngSize(png)
-  const w = Math.round((WIDTH_CM / 2.54) * 96)
+  // Op de echte grootte bij 300 dpi, hoogstens de tekstbreedte (een klein schema wordt niet opgeblazen).
+  const w = Math.round((Math.min(WIDTH_CM, (width / 300) * 2.54) / 2.54) * 96)
   return [new Paragraph({ children: [new ImageRun({ type: 'png', data: png, transformation: { width: w, height: Math.round((w * height) / width) } })] })]
 }
 
-/** Het hele project als Word-document: per dataset de tabellen, grafieken en toetsen, daarna de figuren. */
-export async function projectToDocx(project: Project, o: ReportOptions) {
-  const site = o.site
-  const siteWords = o.words(site === 'en' ? 'en' : 'nl')
-  const date = (o.date ?? new Date()).toLocaleDateString(site, { day: 'numeric', month: 'long', year: 'numeric' })
-  const body: (Paragraph | Table)[] = [new Paragraph({ heading: HeadingLevel.TITLE, text: project.name }), new Paragraph({ children: [new TextRun({ text: siteWords.made(date), italics: true, color: '6B7280' })] })]
-  let tableNo = 0
-  let figureNo = 0
-
-  for (const ds of project.datasets) {
-    body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: `${siteWords.results}: ${ds.name}` }))
-    if (o.notes && ds.notes?.trim()) {
-      body.push(new Paragraph({ children: [new TextRun({ text: siteWords.notes, bold: true })] }))
-      for (const line of ds.notes.trim().split(/\r?\n/)) body.push(new Paragraph({ text: line }))
-    }
-    if (o.data && ds.rows.length) {
-      const t: BuiltTable = {
-        keys: ds.columns.map((c) => c.id),
-        headers: ds.columns.map((c) => (c.unit ? `${c.name} (${c.unit})` : c.name)),
-        rows: ds.rows.filter((r) => r.some((c) => c.trim())).map((r) => r.map(cellText)),
-        values: [],
-        align: ds.columns.map((c) => (c.kind === 'number' ? 'right' : 'left')),
-        decimals: [],
-      }
-      body.push(caption(siteWords.tablePrefix(++tableNo), `${siteWords.data}: ${ds.name}`), table(t))
-    }
-    for (const tab of (project.tables ?? []).filter((x) => x.datasetId === ds.id)) {
-      const loc = outputLocales(site, tab)
-      const w = o.words(loc.words)
-      const tests = tab.kind === 'tests' ? testRows(ds, (project.tests ?? []).filter((x) => x.datasetId === ds.id), loc.numbers, w.test, tab.correction) : []
-      const built = buildTable(ds, tab, loc.numbers, w.table, tests)
-      body.push(caption(w.tablePrefix(++tableNo), tab.caption || tab.name), table(built, { style: tab.style ?? 'apa', merge: !!tab.merge, firstLine: !!tab.firstLine }))
-    }
-    for (const chart of (project.charts ?? []).filter((x) => x.datasetId === ds.id)) {
-      const c = normalizeChart({ ...chart })
-      const loc = outputLocales(site, c)
-      const w = o.words(loc.words)
-      const spec = buildSpec(ds, c, { locale: loc.numbers, words: w.chart, datasets: project.datasets })
-      body.push(...(await picture(await o.image(spec, loc.numbers, WIDTH_CM))), caption(w.figurePrefix(++figureNo), c.caption || c.name))
-    }
-    for (const test of (project.tests ?? []).filter((x) => x.datasetId === ds.id)) {
-      const loc = outputLocales(site, test)
-      const w = o.words(loc.words)
-      const r = runTest(ds, test, loc.numbers, w.test)
-      if (!r) continue
-      body.push(caption(w.tablePrefix(++tableNo), test.caption || test.name), table(r.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: [r.sentence, r.effectSentence].filter(Boolean).join(' ') }))
-      if (r.warning) body.push(new Paragraph({ children: [new TextRun({ text: r.warning, italics: true })] }))
-      if (r.posthoc) body.push(caption(w.tablePrefix(++tableNo), w.test.tukey), table(r.posthoc.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: r.posthoc.sentence }))
-    }
+/** Het verslag als Word-document, met de afbeeldingen al als PNG (op id). */
+export function reportToDocx(report: Report, images: Map<string, Uint8Array | null>) {
+  const body: (Paragraph | Table)[] = []
+  for (const b of report.blocks) {
+    if (b.kind === 'title') body.push(new Paragraph({ heading: HeadingLevel.TITLE, text: b.text }), new Paragraph({ children: [new TextRun({ text: b.sub, italics: true, color: '6B7280' })] }))
+    else if (b.kind === 'heading') body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: b.text }))
+    else if (b.kind === 'text') body.push(new Paragraph({ spacing: { before: 120 }, children: [new TextRun({ text: b.text, bold: b.bold, italics: b.italic })] }))
+    // Tabeltitel boven de tabel, figuuronderschrift onder de figuur (APA).
+    else if (b.kind === 'table') body.push(caption(b.prefix, b.caption), table(b.table, b.render))
+    else body.push(...picture(images.get(b.id) ?? null), caption(b.prefix, b.caption))
   }
-
-  for (const fig of project.figures ?? []) {
-    if (!figurePanels(fig, project.charts ?? [], project.datasets).length) continue
-    const loc = outputLocales(site, fig)
-    const w = o.words(loc.words)
-    const spec = buildFigureSpec(fig, project.charts ?? [], project.datasets, { locale: loc.numbers, words: w.chart, datasets: project.datasets })
-    if (!spec) continue
-    body.push(...(await picture(await o.image(spec, loc.numbers, WIDTH_CM))), caption(w.figurePrefix(++figureNo), fig.caption || fig.name))
-  }
-
-  const doc = new Document({
+  return new Document({
     creator: 'StatiViewer',
-    title: project.name,
+    title: report.title,
     styles: { default: { document: { run: { font: FONT, size: 24 } } } },
     sections: [{ properties: { page: { margin: { top: 1418, bottom: 1418, left: 1418, right: 1418 } } }, children: body }],
   })
-  return doc
 }
 
-export async function projectToDocxBlob(project: Project, o: ReportOptions) {
+/** Elke afbeelding in het verslag als PNG, op id. */
+export async function reportImages(report: Report, image: DocxOptions['image'], widthCm = WIDTH_CM) {
+  const out = new Map<string, Uint8Array | null>()
+  for (const b of report.blocks) if (b.kind === 'image') out.set(b.id, await image(b.source, widthCm))
+  return out
+}
+
+/** Het hele project als Word-document: methode, per dataset de tabellen, grafieken en toetsen, de figuren en de bijlage. */
+export async function projectToDocx(project: Project, o: DocxOptions) {
+  const report = buildReport(project, o)
+  return reportToDocx(report, await reportImages(report, o.image))
+}
+
+export async function projectToDocxBlob(project: Project, o: DocxOptions) {
   return Packer.toBlob(await projectToDocx(project, o))
 }
 
-export async function projectToDocxBytes(project: Project, o: ReportOptions) {
+export async function projectToDocxBytes(project: Project, o: DocxOptions) {
   return new Uint8Array(await Packer.toArrayBuffer(await projectToDocx(project, o)))
 }

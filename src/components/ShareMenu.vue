@@ -1,23 +1,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TopLevelSpec } from 'vega-lite'
 import { download, fileName } from '../data/download'
-import type { ReportWords } from '../export/docx'
-import { tableWords } from '../tables/words'
-import type { Lang } from '../i18n'
-import en from '../locales/en.json'
-import nl from '../locales/nl.json'
 import { EXTENSION, LINK_LIMIT, serializeProject, shareHash } from '../share/projectFile'
 import { store } from '../store'
+import ReportExport from './ReportExport.vue'
 
 const { t, locale } = useI18n()
 const open = ref(false)
 const root = ref<HTMLElement>()
 const message = ref<{ kind: 'ok' | 'warn' | 'error'; text: string } | null>(null)
-const busy = ref(false)
-const withNotes = ref(true)
-const withData = ref(false)
 
 function toggle() {
   open.value = !open.value
@@ -54,48 +46,6 @@ async function backup() {
   download(writeDatasetsWorkbook(project.datasets), fileName(t('header.backupFile', { name: project.name }), 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 }
 
-function words(lang: Lang): ReportWords {
-  const o = { locale: lang }
-  return {
-    table: tableWords(t, lang),
-    // De zinnen rechtstreeks uit de vertaalbestanden: vue-i18n zou {a}, {p} enzovoort al leeg invullen.
-    test: (lang === 'en' ? en : nl).test.words,
-    chart: { count: t('chart.count', {}, o), value: t('chart.value', {}, o) },
-    tablePrefix: (n) => t('table.prefix', { n }, o),
-    figurePrefix: (n) => t('share.figurePrefix', { n }, o),
-    results: t('share.results', {}, o),
-    notes: t('dataset.notes', {}, o),
-    data: t('share.data', {}, o),
-    made: (date) => t('share.made', { date }, o),
-  }
-}
-
-async function word() {
-  const project = store.current.value
-  if (!project || busy.value) return
-  busy.value = true
-  message.value = null
-  try {
-    // De Word-bibliotheek en Vega laden pas als iemand een verslag maakt.
-    const [{ projectToDocxBlob }, { exportChart }] = await Promise.all([import('../export/docx'), import('../charts/render')])
-    const image = async (spec: TopLevelSpec, locale: string, widthCm: number) => {
-      try {
-        return new Uint8Array(await (await exportChart(spec, locale, 'png', widthCm, 300)).arrayBuffer())
-      } catch {
-        return null
-      }
-    }
-    const blob = await projectToDocxBlob(project, { site: locale.value, words, notes: withNotes.value, data: withData.value, image })
-    download(blob, fileName(t('share.reportFile', { name: project.name }), 'docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-    message.value = { kind: 'ok', text: t('share.wordDone') }
-  } catch (e) {
-    console.error(e)
-    message.value = { kind: 'error', text: t('share.wordFailed') }
-  } finally {
-    busy.value = false
-  }
-}
-
 function onPointerDown(e: PointerEvent) {
   if (open.value && root.value && !root.value.contains(e.target as Node)) open.value = false
 }
@@ -126,13 +76,7 @@ onBeforeUnmount(() => {
         <p class="hint">{{ $t('share.fileHint') }}</p>
         <button class="btn" @click="saveFile">{{ $t('share.saveFile') }}</button>
       </section>
-      <section>
-        <h3>{{ $t('share.wordTitle') }}</h3>
-        <p class="hint">{{ $t('share.wordHint') }}</p>
-        <label class="check"><input v-model="withNotes" type="checkbox" />{{ $t('share.withNotes') }}</label>
-        <label class="check"><input v-model="withData" type="checkbox" />{{ $t('share.withData') }}</label>
-        <button class="btn" :disabled="busy" @click="word">{{ busy ? $t('share.wordBusy') : $t('share.makeWord') }}</button>
-      </section>
+      <ReportExport @message="message = $event" />
       <section>
         <h3>{{ $t('header.backup') }}</h3>
         <p class="hint">{{ $t('header.backupHint') }}</p>
@@ -147,7 +91,7 @@ onBeforeUnmount(() => {
 .wrap { position: relative; }
 .trigger { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
 .trigger:hover, .trigger[aria-expanded='true'] { background: var(--subtle); }
-.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 360px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); padding: 6px 14px 14px; display: flex; flex-direction: column; }
+.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 360px; max-height: calc(100vh - 80px); overflow-y: auto; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); padding: 6px 14px 14px; display: flex; flex-direction: column; }
 section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
 h3 { margin: 0; font-size: 13px; font-weight: 700; }
 .hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }

@@ -938,7 +938,37 @@
       "version": "This project comes from a newer version of StatiViewer. Reload the page and try again.",
       "tooLarge": "This project is too large to open.",
       "broken": "The file or link is damaged or incomplete."
-    }
+    },
+    "reportTitle": "Report",
+    "reportHint": "Methods (diagrams and a suggested text), per dataset the tables, charts and tests, and the figures. Tables and figures are numbered as in the site.",
+    "format": "File",
+    "formats": {
+      "docx": "Word (.docx)",
+      "pdf": "PDF",
+      "pptx": "PowerPoint, one slide per chart",
+      "latex": "LaTeX (.zip with .tex and figures)",
+      "all": "Everything: Word, PDF, PowerPoint and LaTeX (.zip)",
+      "poster": "Poster (one-page PDF)",
+      "print": "Print"
+    },
+    "posterSize": "Poster size",
+    "posterColumns": "Number of columns",
+    "columnsN": "{n} columns",
+    "withMethods": "Suggested methods text and a reference to StatiViewer",
+    "make": "Create",
+    "reportDone": "The file is in your downloads.",
+    "printDone": "The print dialog is open.",
+    "reportFailed": "Creating the report failed.",
+    "posterTooMuch": "This does not fit on one poster. Choose a larger size, more columns or fewer parts.",
+    "posterFile": "{name} - poster",
+    "continued": "continued",
+    "appendix": "Appendix: data",
+    "references": "References",
+    "copyMethods": "Copy methods text",
+    "copyCitation": "Cite StatiViewer (APA)",
+    "methodsCopied": "The methods text is copied. It is a suggestion: add your own procedure and check every sentence.",
+    "citationCopied": "The reference is copied.",
+    "copyTextFailed": "Copying failed."
   },
   "series": {
     "title": "Kind of series",
@@ -1464,5 +1494,73 @@
     "perRow": "Per row",
     "empty": "Add steps or start from an example.",
     "remove": "Delete diagram"
+  },
+  "methods": {
+    "heading": "Methods",
+    "dataMean": "Values are shown as mean ± {err}.",
+    "dataMeanN": "Values are shown as mean ± {err} of {n} replicates.",
+    "errs": {
+      "sd": "standard deviation (SD)",
+      "sem": "standard error of the mean (SEM)",
+      "ci95": "95% confidence interval"
+    },
+    "testsUsed": "Statistical analysis used {list}.",
+    "tests": {
+      "ttestWelch": "Welch's t-test (unequal variances)",
+      "ttestStudent": "Student's t-test",
+      "paired": "the paired t-test",
+      "anova": "one-way ANOVA",
+      "anovaTukey": "one-way ANOVA with Tukey's post hoc test (HSD)",
+      "anova2": "two-way ANOVA (type II sums of squares)",
+      "rmanova": "repeated-measures ANOVA with the Greenhouse-Geisser correction",
+      "ancova": "ANCOVA to compare regression slopes",
+      "chisq": "the chi-square test",
+      "fisher": "Fisher's exact test",
+      "mannwhitney": "the Mann-Whitney U test",
+      "wilcoxon": "the Wilcoxon signed-rank test",
+      "kruskal": "the Kruskal-Wallis test",
+      "pearson": "Pearson's correlation coefficient",
+      "spearman": "Spearman's rank correlation coefficient",
+      "blandaltman": "a Bland-Altman analysis (mean difference with 95% limits of agreement)"
+    },
+    "alpha": "All tests were two-sided; a p-value below 0.05 was considered significant.",
+    "correction": "For multiple tests, p-values were adjusted with the {method} method.",
+    "fits": "Using least squares, {list} was fitted to the data.",
+    "moving": "In addition, {list} is shown.",
+    "trends": {
+      "linear": "a straight line",
+      "exponential": "an exponential curve",
+      "expOffset": "an exponential curve with offset",
+      "logarithmic": "a logarithmic curve",
+      "power": "a power function",
+      "polynomial": "a polynomial of degree {degree}",
+      "movingAverage": "a moving average over {period} points",
+      "logistic4": "a four-parameter logistic curve (4PL)",
+      "michaelisMenten": "a Michaelis-Menten curve"
+    },
+    "band": "The band around the trendline is the 95% confidence interval of the mean prediction.",
+    "modelsUsed": "Further analyses used {list}.",
+    "models": {
+      "multiple": "multiple linear regression (least squares)",
+      "nonlinear": "nonlinear regression (Levenberg-Marquardt)",
+      "logistic": "logistic regression (maximum likelihood)",
+      "survival": "Kaplan-Meier survival curves compared with the log-rank test",
+      "bootstrap": "the bootstrap with 2000 resamples (BCa interval)"
+    },
+    "outliers": "Outliers were detected with {method}.",
+    "outlierMethods": {
+      "auto": "Dixon's test (up to 10 values) or Grubbs' test",
+      "iqr": "the IQR rule (1.5 × IQR)",
+      "mad": "the median absolute deviation (MAD)",
+      "esd": "Rosner's generalized ESD test"
+    },
+    "excludedOne": "One value was excluded from the analysis.",
+    "excludedMany": "{n} values were excluded from the analysis.",
+    "software": "Calculations and charts were made with StatiViewer {version} (StatiViewer, {year}).",
+    "citation": "StatiViewer (Version {version}) [Computer software]. ({year}). {url}",
+    "versionWord": "version",
+    "softwareWord": "computer software",
+    "and": "and",
+    "or": "or"
   }
 }

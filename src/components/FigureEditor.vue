@@ -5,6 +5,7 @@ import { type Figure, buildFigureSpec, figurePanels, panelLetter } from '../char
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
+import { outputNumber } from '../numbering'
 import type { Project } from '../projects'
 import ChartView from './ChartView.vue'
 import OutputLanguage from './OutputLanguage.vue'
@@ -20,6 +21,7 @@ const available = computed(() => charts.value.filter((c) => !props.figure.panels
 const datasetName = (id: string) => props.project.datasets.find((d) => d.id === id)?.name ?? ''
 
 const loc = computed(() => outputLocales(locale.value, props.figure))
+const figPrefix = computed(() => t('share.figurePrefix', { n: outputNumber(props.figure.id)?.n ?? 1 }, { locale: loc.value.words }))
 /** Dubbelklikken op een paneel opent de grafiek van dat paneel. */
 function openPanel(i: number | null) {
   const p = figurePanels(props.figure, charts.value, props.project.datasets)[i ?? 0]
@@ -159,7 +161,7 @@ async function copy() {
         <p class="hint">{{ $t('figure.dblHint') }}</p>
       </template>
       <p v-else class="hint">{{ $t('figure.preview') }}</p>
-      <p v-if="figure.caption" class="caption">{{ figure.caption }}</p>
+      <p v-if="spec" class="caption"><b>{{ figPrefix }}</b> {{ figure.caption }}</p>
     </div>
   </section>
 </template>

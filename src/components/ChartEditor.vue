@@ -19,6 +19,7 @@ import { detectSeries } from '../stats/series'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
+import { outputNumber } from '../numbering'
 import ChartView from './ChartView.vue'
 import OutputLanguage from './OutputLanguage.vue'
 
@@ -142,6 +143,7 @@ const buildOpts = computed(() => ({
   datasets: store.current.value?.datasets ?? [],
 }))
 const spec = computed(() => buildSpec(props.dataset, props.chart, buildOpts.value))
+const figPrefix = computed(() => t('share.figurePrefix', { n: outputNumber(props.chart.id)?.n ?? 1 }, { locale: loc.value.words }))
 
 // ---- Animatie en interactieve HTML (v0.34.0) ----
 const animatable = computed(() => canAnimate(props.chart) && !!props.chart.y.length && animationRows(props.dataset, props.chart) >= 2)
@@ -576,7 +578,7 @@ function setBins(e: Event) {
       <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
       <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="describeChart(dataset, chart)" :editable="!anim" @pick="onPick" />
       <p class="hint dbl">{{ $t('chart.dblHint') }}</p>
-      <p v-if="chart.caption" class="caption">{{ chart.caption }}</p>
+      <p class="caption"><b>{{ figPrefix }}</b> {{ chart.caption }}</p>
     </div>
 
     <OutputLanguage :target="chart" />

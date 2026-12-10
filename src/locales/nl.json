@@ -938,7 +938,37 @@
       "version": "Dit project komt uit een nieuwere versie van StatiViewer. Ververs de pagina en probeer het opnieuw.",
       "tooLarge": "Dit project is te groot om te openen.",
       "broken": "Het bestand of de link is beschadigd of onvolledig."
-    }
+    },
+    "reportTitle": "Verslag",
+    "reportHint": "Methode (schema’s en een voorstel voor de tekst), per dataset de tabellen, grafieken en toetsen, en de figuren. Tabellen en figuren zijn genummerd zoals in de site.",
+    "format": "Bestand",
+    "formats": {
+      "docx": "Word (.docx)",
+      "pdf": "PDF",
+      "pptx": "PowerPoint, één dia per grafiek",
+      "latex": "LaTeX (.zip met .tex en figuren)",
+      "all": "Alles: Word, PDF, PowerPoint en LaTeX (.zip)",
+      "poster": "Poster (PDF op één pagina)",
+      "print": "Afdrukken"
+    },
+    "posterSize": "Posterformaat",
+    "posterColumns": "Aantal kolommen",
+    "columnsN": "{n} kolommen",
+    "withMethods": "Voorstel voor de methode en een verwijzing naar StatiViewer",
+    "make": "Maken",
+    "reportDone": "Het bestand staat in je downloads.",
+    "printDone": "Het afdrukvenster is geopend.",
+    "reportFailed": "Het verslag maken lukte niet.",
+    "posterTooMuch": "Dit past niet op één poster. Kies een groter formaat, meer kolommen of minder onderdelen.",
+    "posterFile": "{name} - poster",
+    "continued": "vervolg",
+    "appendix": "Bijlage: gegevens",
+    "references": "Literatuur",
+    "copyMethods": "Methode-tekst kopiëren",
+    "copyCitation": "StatiViewer citeren (APA)",
+    "methodsCopied": "De methode-tekst is gekopieerd. Het is een voorstel: vul je eigen werkwijze aan en controleer elke zin.",
+    "citationCopied": "De verwijzing is gekopieerd.",
+    "copyTextFailed": "Kopiëren lukte niet."
   },
   "series": {
     "title": "Soort reeks",
@@ -1464,5 +1494,73 @@
     "perRow": "Per rij",
     "empty": "Voeg stappen toe of begin met een voorbeeld.",
     "remove": "Schema verwijderen"
+  },
+  "methods": {
+    "heading": "Methode",
+    "dataMean": "Meetwaarden zijn weergegeven als gemiddelde ± {err}.",
+    "dataMeanN": "Meetwaarden zijn weergegeven als gemiddelde ± {err} van {n} herhalingen.",
+    "errs": {
+      "sd": "standaarddeviatie (SD)",
+      "sem": "standaardfout van het gemiddelde (SEM)",
+      "ci95": "95%-betrouwbaarheidsinterval"
+    },
+    "testsUsed": "Voor de statistische analyse is gebruikgemaakt van {list}.",
+    "tests": {
+      "ttestWelch": "de t-toets van Welch (geen gelijke varianties aangenomen)",
+      "ttestStudent": "de t-toets van Student",
+      "paired": "de gepaarde t-toets",
+      "anova": "one-way ANOVA",
+      "anovaTukey": "one-way ANOVA met de posthoctoets van Tukey (HSD)",
+      "anova2": "twee-weg ANOVA (type II-kwadratensommen)",
+      "rmanova": "ANOVA met herhaalde metingen met de Greenhouse-Geisser-correctie",
+      "ancova": "ANCOVA om de hellingen van regressielijnen te vergelijken",
+      "chisq": "de chi-kwadraattoets",
+      "fisher": "de exacte toets van Fisher",
+      "mannwhitney": "de Mann-Whitney-U-toets",
+      "wilcoxon": "de rangtekentoets van Wilcoxon",
+      "kruskal": "de toets van Kruskal-Wallis",
+      "pearson": "de correlatiecoëfficiënt van Pearson",
+      "spearman": "de rangcorrelatiecoëfficiënt van Spearman",
+      "blandaltman": "een Bland-Altman-analyse (gemiddeld verschil met 95%-overeenstemmingsgrenzen)"
+    },
+    "alpha": "Alle toetsen waren tweezijdig; een p-waarde onder 0,05 gold als significant.",
+    "correction": "Bij meerdere toetsen zijn de p-waarden gecorrigeerd met de methode van {method}.",
+    "fits": "Met de kleinstekwadratenmethode is {list} door de meetpunten gelegd.",
+    "moving": "Daarnaast is {list} weergegeven.",
+    "trends": {
+      "linear": "een rechte lijn",
+      "exponential": "een exponentiële curve",
+      "expOffset": "een exponentiële curve met verschuiving",
+      "logarithmic": "een logaritmische curve",
+      "power": "een machtsfunctie",
+      "polynomial": "een polynoom van graad {degree}",
+      "movingAverage": "een voortschrijdend gemiddelde over {period} punten",
+      "logistic4": "een vierparameter-logistische curve (4PL)",
+      "michaelisMenten": "een Michaelis-Menten-curve"
+    },
+    "band": "Het gebied rond de trendlijn is het 95%-betrouwbaarheidsinterval van de gemiddelde voorspelling.",
+    "modelsUsed": "Verder is gebruikgemaakt van {list}.",
+    "models": {
+      "multiple": "meervoudige lineaire regressie (kleinste kwadraten)",
+      "nonlinear": "niet-lineaire regressie (Levenberg-Marquardt)",
+      "logistic": "logistische regressie (maximale aannemelijkheid)",
+      "survival": "overlevingscurven volgens Kaplan-Meier, vergeleken met de log-ranktoets",
+      "bootstrap": "de bootstrap met 2000 trekkingen (BCa-interval)"
+    },
+    "outliers": "Uitschieters zijn opgespoord met {method}.",
+    "outlierMethods": {
+      "auto": "de toets van Dixon (tot 10 waarden) of Grubbs",
+      "iqr": "de IQR-regel (1,5 × IQR)",
+      "mad": "de mediane absolute afwijking (MAD)",
+      "esd": "de gegeneraliseerde ESD-toets van Rosner"
+    },
+    "excludedOne": "Eén meetwaarde is uitgesloten van de analyse.",
+    "excludedMany": "{n} meetwaarden zijn uitgesloten van de analyse.",
+    "software": "De berekeningen en grafieken zijn gemaakt met StatiViewer {version} (StatiViewer, {year}).",
+    "citation": "StatiViewer (Versie {version}) [Computersoftware]. ({year}). {url}",
+    "versionWord": "versie",
+    "softwareWord": "computersoftware",
+    "and": "en",
+    "or": "of"
   }
 }

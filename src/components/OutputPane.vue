@@ -18,7 +18,6 @@ const charts = computed(() => (props.project.charts ?? []).filter((c) => c.datas
 const current = computed(() => charts.value.find((c) => c.id === props.dataset.currentOutput))
 const tables = computed(() => (props.project.tables ?? []).filter((x) => x.datasetId === props.dataset.id))
 const currentTable = computed(() => tables.value.find((x) => x.id === props.dataset.currentOutput))
-const tableNumber = computed(() => (props.project.tables ?? []).findIndex((x) => x.id === currentTable.value?.id) + 1)
 
 function addTable() {
   const table = newTable(props.dataset, props.dataset.groups.length ? 'means' : 'data', t('table.defaultName', { n: (props.project.tables?.length ?? 0) + 1 }))
@@ -74,7 +73,7 @@ function remove(id: string) {
     </div>
     <div class="body">
       <TestEditor v-if="currentTest" :key="currentTest.id" :dataset="dataset" :test="currentTest" @remove="removeTest(currentTest.id)" />
-      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="dataset" :table="currentTable" :number="tableNumber" :tests="tests" @remove="removeTable(currentTable.id)" />
+      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="dataset" :table="currentTable" :tests="tests" @remove="removeTable(currentTable.id)" />
       <ChartEditor v-else-if="current" :key="current.id" :dataset="dataset" :chart="current" @remove="remove(current.id)" />
       <StatsPanel v-else :dataset="dataset" />
     </div>

@@ -21,6 +21,9 @@ const words = (): ReportWords => ({
   notes: 'Notities',
   data: 'Gegevens',
   made: (d) => `Gemaakt met StatiViewer op ${d}`,
+  methods: 'Methode',
+  appendix: 'Bijlage: gegevens',
+  references: 'Literatuur',
 })
 
 describe('Word-export', () => {
@@ -51,7 +54,8 @@ describe('Word-export', () => {
     const text = [...xml.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((m) => m[1]).join('|')
     expect(images).toBe(1)
     expect(Object.keys(files).some((f) => f.startsWith('word/media/'))).toBe(true)
-    const order = ['Proef', 'Gemaakt met StatiViewer op 9 december 2026', 'Resultaten: Groei', 'Notities', 'Gemeten op dag 7 &amp; 14 &lt;test&gt;', 'Tabel 1.', 'Gegevens: Groei', 'Tabel 2.', 'Samenvatting', 'Figuur 1.', 'Lengte per plant', 'Tabel 3.', 'Licht tegen donker', 'Welch t-toets']
+    // De gegevens staan in de bijlage, zodat de nummers erboven niet verschuiven (v0.35.0).
+    const order = ['Proef', 'Gemaakt met StatiViewer op 9 december 2026', 'Resultaten: Groei', 'Notities', 'Gemeten op dag 7 &amp; 14 &lt;test&gt;', 'Tabel 1.', 'Samenvatting', 'Figuur 1.', 'Lengte per plant', 'Tabel 2.', 'Licht tegen donker', 'Welch t-toets', 'Bijlage: gegevens', 'Tabel 3.', 'Gegevens: Groei']
     let at = -1
     for (const o of order) {
       const i = text.indexOf(o, at + 1)

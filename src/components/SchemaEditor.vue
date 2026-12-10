@@ -4,12 +4,14 @@ import { useI18n } from 'vue-i18n'
 import { type Schema, SCHEMA_PRESETS, STEP_FILLS, STEP_SHAPES, newStep, presetSteps, schemaSvg, svgToPng } from '../charts/schema'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
+import { outputNumber } from '../numbering'
 
 const props = defineProps<{ schema: Schema }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
 const confirming = ref(false)
+const figPrefix = computed(() => t('share.figurePrefix', { n: outputNumber(props.schema.id)?.n ?? 1 }))
 const svg = computed(() => schemaSvg(props.schema))
 const url = ref('')
 // De voorbeeldweergave is een <img>: een SVG daarin kan nooit een script uitvoeren.
@@ -176,7 +178,7 @@ const fillName = (f: string) => t(`schema.fills.${STEP_FILLS.indexOf(f as never)
     <div class="stage">
       <img v-if="schema.steps.length" :src="url" :alt="alt" class="preview" />
       <p v-else class="hint">{{ $t('schema.empty') }}</p>
-      <p v-if="schema.caption" class="caption">{{ schema.caption }}</p>
+      <p v-if="schema.steps.length" class="caption"><b>{{ figPrefix }}</b> {{ schema.caption }}</p>
     </div>
   </section>
 </template>

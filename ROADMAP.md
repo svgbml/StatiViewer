@@ -367,6 +367,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: een project in één keer als PDF, Word en PowerPoint te exporteren is.
 
+**Klaar**: één verslagmodel voor Word, PDF, PowerPoint (één dia per grafiek), LaTeX (zip met booktabs-tabellen en figuren), een poster op één pagina (A0 tot A2) en afdrukken. ‘Alles’ maakt ze in één zip. Tabellen en figuren zijn overal gelijk genummerd, ook in de editors; de gegevens staan in een bijlage. Er is een voorstel voor de methodensectie en een APA- en BibTeX-verwijzing naar StatiViewer. De PDF bevat Liberation Serif voor Griekse letters. Zie ADR 0027.
+
 ### v0.36.0: Delen en bewaren
 - Versiegeschiedenis (88), prullenbak (89), mappen of labels voor projecten (91)
 - Een project delen via een link (85)

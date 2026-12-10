@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { seriesOptions } from '../charts/builder'
 import type { Dataset } from '../data/dataset'
 import { outputLocales } from '../output'
+import { outputNumber } from '../numbering'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
 import { fixed } from '../format'
@@ -23,6 +24,7 @@ const confirming = ref(false)
 const copied = ref(false)
 
 const loc = computed(() => outputLocales(locale.value, props.test))
+const tabPrefix = computed(() => t('table.prefix', { n: outputNumber(props.test.id)?.n ?? 1 }, { locale: loc.value.words }))
 // De zinnen rechtstreeks uit de vertaalbestanden: vue-i18n zou {a}, {p} enzovoort al leeg invullen.
 const words = computed<TestWords>(() => (loc.value.words === 'en' ? en : nl).test.words)
 /** Chi-kwadraat werkt op losse kolommen met tellingen; de andere toetsen ook op groepen herhalingen. */
@@ -123,7 +125,7 @@ async function copy() {
   if (!r) return
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;')
   const sentence = [r.sentence, r.effectSentence].filter(Boolean).join(' ')
-  let html = toHtml(r.table, props.test.caption, '', PRACTICUM) + `<p>${esc(sentence)}</p>`
+  let html = toHtml(r.table, tabPrefix.value, props.test.caption, PRACTICUM) + `<p>${esc(sentence)}</p>`
   let text = `${toPlainText(r.table)}\n\n${sentence}`
   if (r.posthoc) {
     html += toHtml(r.posthoc.table, '', '', PRACTICUM) + `<p>${esc(r.posthoc.sentence)}</p>`
@@ -194,7 +196,7 @@ async function copy() {
     </div>
 
     <div v-if="report" class="paper">
-      <p v-if="test.caption" class="cap">{{ test.caption }}</p>
+      <p class="cap"><b>{{ tabPrefix }}</b> {{ test.caption }}</p>
       <template v-for="(part, k) in [{ table: report.table, sentence: [report.sentence, report.effectSentence].filter(Boolean).join(' ') }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
