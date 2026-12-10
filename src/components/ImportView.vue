@@ -6,8 +6,9 @@ import { TEMPLATE_CHART, type TemplateId, templateDataset } from '../data/templa
 import { TESTDATA_CHART, TESTDATA_DEFAULTS, TESTDATA_KINDS, type TestdataKind, testdataDataset } from '../data/testdata'
 import type { ChartType } from '../charts/builder'
 import type { Project } from '../projects'
-import { type Plate, findDataBlock, findPlates, ocrToRows, parseLabText, sheetsCsvUrl } from '../data/lab'
+import { type Plate, type PlateLayout, findDataBlock, findPlates, ocrToRows, parseLabText, sheetsCsvUrl } from '../data/lab'
 import PlateImport from './PlateImport.vue'
+import { detectInstrument } from '../data/instruments'
 
 const props = defineProps<{ project: Project; canCancel: boolean }>()
 const emit = defineEmits<{ create: [Dataset, ChartType?]; cancel: [] }>()
@@ -31,6 +32,14 @@ const input = ref<HTMLInputElement>()
 const imageInput = ref<HTMLInputElement>()
 /** Na een bestand met een wellsplaat: de indeling kiezen (v0.26.0). */
 const plateMode = ref(false)
+/** Een plaatindeling ontwerpen vóór het experiment (v0.41.0). */
+const designMode = ref(false)
+function saveLayout(l: PlateLayout) {
+  const list = (props.project.plateLayouts ??= [])
+  const i = list.findIndex((x) => x.id === l.id)
+  if (i >= 0) list[i] = l
+  else list.push(l)
+}
 const wantPlate = ref(false)
 /** Regels met apparaatinformatie toch inlezen. */
 const keepAll = ref(false)
@@ -45,8 +54,20 @@ const rawRows = computed(() => {
 })
 // Apparaatinformatie boven en onder de meting (naam, datum, instellingen) gaat naar de notities.
 const block = computed(() => findDataBlock(rawRows.value))
-const rows = computed(() => (keepAll.value || !block.value.skipped.length ? rawRows.value : block.value.rows))
-const plates = computed<Plate[]>(() => findPlates(rawRows.value))
+/** Een qPCR-, HPLC/GC- of ImageJ-export (v0.41.0, ADR 0033): die tabel gaat voor het grootste getallenblok. */
+const instrument = computed(() =>
+  detectInstrument(rawRows.value, {
+    well: 'Well',
+    sample: t('instrument.sample'),
+    target: 'Target',
+    task: t('instrument.task'),
+    retention: t('instrument.retention'),
+    undetermined: (wells) => t('instrument.undeterminedNote', { wells }),
+    otherTables: (n) => t('instrument.otherTables', { n }, n),
+  }),
+)
+const rows = computed(() => (keepAll.value ? rawRows.value : (instrument.value?.rows ?? (block.value.skipped.length ? block.value.rows : rawRows.value))))
+const plates = computed<Plate[]>(() => (instrument.value ? [] : findPlates(rawRows.value)))
 const preview = computed(() => datasetFromRows(name.value, rows.value, headerRow.value, t('dataset.column')))
 const counts = computed(() => {
   const numeric = preview.value.columns.map((c) => c.kind === 'number')
@@ -206,6 +227,11 @@ function sheetMeta(s: Sheet) {
 function create() {
   if (!rows.value.length || !name.value.trim()) return
   const ds = datasetFromRows(name.value.trim(), rows.value, headerRow.value, t('dataset.column'))
+  if (instrument.value && !keepAll.value) {
+    if (instrument.value.notes.length) ds.notes = instrument.value.notes.join('\n')
+    emit('create', ds)
+    return
+  }
   const skipped = keepAll.value ? [] : block.value.skipped
   if (skipped.length) ds.notes = skipped.map((r) => r.map((c) => c.trim()).filter(Boolean).join(' ')).join('\n')
   emit('create', ds)
@@ -219,7 +245,8 @@ const PREVIEW_ROWS = 30
     <input ref="input" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.ods" hidden @change="onFile" />
     <input ref="imageInput" type="file" accept="image/*" hidden @change="onImage" />
 
-    <PlateImport v-if="plateMode" :plates="plates" :name="name" @create="emit('create', $event)" @back="plateMode = false" />
+    <PlateImport v-if="plateMode" :plates="plates" :name="name" :layouts="project.plateLayouts" @create="emit('create', $event)" @back="plateMode = false" @save="saveLayout" />
+    <PlateImport v-else-if="designMode" :plates="[]" :name="''" design :layouts="project.plateLayouts" @back="designMode = false" @save="saveLayout" />
 
     <section v-else-if="!source" class="choose" aria-labelledby="imp-titel">
       <h1 id="imp-titel">{{ $t('import.choose') }}</h1>
@@ -258,6 +285,10 @@ const PREVIEW_ROWS = 30
         <button v-for="id in TEMPLATES" :key="id" class="tile tpl" @click="fromTemplate(id)">
           <span class="tpl-name">{{ $t(`import.template.${id}`) }}</span>
           <span class="tpl-hint">{{ $t(`import.template.${id}Hint`) }}</span>
+        </button>
+        <button class="tile tpl" @click="designMode = true">
+          <span class="tpl-name">{{ $t('plate.designTitle') }}</span>
+          <span class="tpl-hint">{{ $t('plate.designTile') }}</span>
         </button>
         <button class="tile tpl" :aria-expanded="!!testdata" @click="testdata ? (testdata = null) : openTestdata()">
           <span class="tpl-name">{{ $t('import.testdata.title') }}</span>
@@ -326,6 +357,10 @@ const PREVIEW_ROWS = 30
         <div v-if="plates.length" class="found">
           <span>{{ $t('import.plateFound', { n: plates[0]!.values.length * (plates[0]!.values[0]?.length ?? 0) }) }}</span>
           <button class="btn" @click="plateMode = true">{{ $t('import.plateOpen') }}</button>
+        </div>
+        <div v-else-if="instrument" class="found">
+          <span>{{ $t(`instrument.found.${instrument.kind}`, { n: instrument.rows.length - 1 }) }}{{ instrument.undetermined ? ' ' + $t('instrument.undetermined', { n: instrument.undetermined }, instrument.undetermined) : '' }}</span>
+          <label class="check"><input v-model="keepAll" type="checkbox" />{{ $t('import.keepAll') }}</label>
         </div>
         <div v-else-if="block.skipped.length" class="found">
           <span>{{ $t('import.skipped', { n: block.skipped.length }, block.skipped.length) }}</span>

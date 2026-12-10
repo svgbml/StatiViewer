@@ -55,6 +55,8 @@ export interface Dataset {
   censored?: import('./checks').CensoredMode
   /** Controles die je hebt weggeklikt, als sleutel (zie checks.ts). */
   ignoredChecks?: string[]
+  /** Referentiegenen, controlemonster en efficiënties voor de qPCR-kaart (ADR 0033). */
+  qpcr?: import('../stats/qpcr').QpcrSettings
 }
 
 /**

@@ -197,6 +197,18 @@ const regression = obj(
   { x: null, y: null, origin: false },
 )
 /** De instellingen van een dataset naast kolommen en cellen. */
-export const datasetSettings: Record<string, Check> = { showStats: bool, regression, outlierMethod: oneOf(['auto', 'iqr', 'mad', 'esd']), model, censored: oneOf(CENSORED_MODES), ignoredChecks: arr(str(ID), 2_000) }
+export const datasetSettings: Record<string, Check> = { showStats: bool, regression, outlierMethod: oneOf(['auto', 'iqr', 'mad', 'esd']), model, censored: oneOf(CENSORED_MODES), ignoredChecks: arr(str(ID), 2_000), qpcr: obj({ reference: arr(str(ID), 100), control: str(ID), efficiency: record(num(0, 200)) }, {}, ['reference', 'control']) }
+/** Een bewaarde plaatindeling (v0.41.0). */
+export const plateLayout = obj(
+  {
+    id: str(ID),
+    name: str(200),
+    rows: num(1, 16, true),
+    cols: num(1, 24, true),
+    layout: record(obj({ role: oneOf(['standard', 'blank', 'sample', 'empty']), conc: num(), name: str(200) }, {}, ['role']), 384),
+  },
+  {},
+  ['id', 'name', 'rows', 'cols', 'layout'],
+)
 /** Grenzen en detectiegrenzen van een kolom (v0.40.0). */
 export const columnLimits = obj({ min: nullable(num()), max: nullable(num()) }, {})

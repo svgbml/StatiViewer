@@ -11,6 +11,8 @@ import ModelCard from './ModelCard.vue'
 import OutliersCard from './OutliersCard.vue'
 import { defaultTrendType } from '../stats/series'
 import SeriesCard from './SeriesCard.vue'
+import QpcrCard from './QpcrCard.vue'
+import { qpcrColumns } from '../stats/qpcr'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 import { geometricMean } from '../data/formula'
 import { coefficientCi } from '../stats/ci'
@@ -307,6 +309,7 @@ async function copyText(key: string, text: string) {
       </template>
       <p v-else class="hint">{{ $t('stats.noFit') }}</p>
     </div>
+    <QpcrCard v-if="qpcrColumns(dataset)" :dataset="dataset" />
     <CalibrationCard v-if="settings && settings.x && settings.y && trend.type === 'linear' && fit" :dataset="dataset" :x="settings.x" :y="settings.y" :origin="trend.origin" :range="settings.range" />
     <GrowthCard v-if="settings && settings.x && settings.y && trend.type === 'exponential' && fit" :dataset="dataset" :settings="settings" :fit="fit" />
     <SeriesCard v-if="settings && settings.x && settings.y" :dataset="dataset" :settings="settings" />

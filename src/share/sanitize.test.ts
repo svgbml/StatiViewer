@@ -30,6 +30,8 @@ function full(): Project {
   a.columns[1]!.loq = 0.06
   a.censored = 'half'
   a.ignoredChecks = ['limit:0:x']
+  a.qpcr = { reference: ['GAPDH'], control: 'Controle', efficiency: { IL6: 95 } }
+  p.plateLayouts = [{ id: 'pl1', name: 'Bradford', rows: 8, cols: 12, layout: { A1: { role: 'standard', conc: 0 }, A2: { role: 'blank' }, B1: { role: 'sample', name: 'M1' } } }]
   a.columns.push({ id: 'f1', name: 'log', unit: '', kind: 'number', group: null, formula: { op: 'log10', of: a.columns[1]!.id } })
   a.columns.push({ id: 'f2', name: 'expr', unit: '', kind: 'number', group: null, formula: { op: 'expr', expr: '{c:f1} * 2' } })
   for (const r of a.rows) r.push('', '')
@@ -105,6 +107,7 @@ describe('projectbestand: controle per veld', () => {
     expect(plain(back.tables)).toEqual(plain(p.tables))
     expect(plain(back.tests)).toEqual(plain(p.tests))
     expect(plain(back.figures)).toEqual(plain(p.figures))
+    expect(plain(back.plateLayouts)).toEqual(plain(p.plateLayouts))
   })
 
   it('oude grafieken zonder vakjes houden trendlijn en foutbalken', () => {
@@ -133,7 +136,7 @@ describe('projectbestand: controle per veld', () => {
   it('een veld van het verkeerde type laat niets vastlopen (fuzz over alle velden)', () => {
     const json = JSON.parse(serializeProject(full()))
     const all: Path[] = []
-    for (const top of ['datasets', 'charts', 'tables', 'tests', 'figures', 'schemas']) paths(json.project[top], [top], all, new Set())
+    for (const top of ['datasets', 'charts', 'tables', 'tests', 'figures', 'schemas', 'plateLayouts']) paths(json.project[top], [top], all, new Set())
     const fails: string[] = []
     for (const path of all)
       for (const bad of [null, 7, 'x', {}, ['x']]) {

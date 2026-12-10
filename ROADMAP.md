@@ -444,6 +444,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een echte qPCR-export in één keer een fold change per monster geeft, getest tegen een handberekening.
 
+**Klaar**: exports van Bio-Rad CFX en QuantStudio (ook met `Cт`, Omit en Undetermined), piektabellen van Shimadzu en Agilent en Results-tabellen van ImageJ worden herkend en netjes ingelezen. Een qPCR-kaart geeft per monster en gen ΔCt, ΔΔCt en de fold change met bereik, volgens Livak of, met efficiënties, Pfaffl, ook met meer referentiegenen; met één klik een dataset met staafgrafiek. Een plaatindeling ontwerp je vóór het experiment, drukt je af als werkblad en pak je na de meting terug. In de browser getest: een geplakte QuantStudio-export gaf 7,46 (handberekening 7,464) en met 90 % efficiëntie 6,53. Zie ADR 0033.
+
 ### v0.42.0: Rekenhulpen voor het practicum
 - Celtelling met een telkamer (Bürker, Neubauer) (121)
 - Een verdunningsreeks plannen: stock en verdunner per buisje (122)

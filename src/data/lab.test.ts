@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { evaluate } from './formula'
-import { type Layout, findDataBlock, findPlates, heat, ocrToRows, parseLabText, plateToDataset, seriesFor, sheetsCsvUrl, wellName } from './lab'
+import { type Layout, findDataBlock, findPlates, heat, ocrToRows, parseLabText, plateToDataset, plateWorksheetHtml, seriesFor, sheetsCsvUrl, wellName } from './lab'
 
 // Zoals een export van een BioTek-platereader (Gen5): apparaatinformatie, dan de plaat met de golflengte erachter.
 const CONC = [0, 25, 125, 250, 500, 750, 1000, 1500]
@@ -84,5 +84,18 @@ describe('spectrofotometer en andere bronnen', () => {
   })
   it('maakt van herkende tekst een tabel, en verbetert O en l in getallen', () => {
     expect(ocrToRows('Tijd (h)   0D600\n0    0,O5\n1    0,l2\n')).toEqual([['Tijd (h)', 'OD600'], ['0', '0,05'], ['1', '0,12']])
+  })
+})
+
+describe('werkblad voor een plaatindeling (v0.41.0)', () => {
+  it('toont de plaat en een lijst per waarde, met ge-escapete namen', () => {
+    const html = plateWorksheetHtml(
+      { id: 'x', name: 'Proef <1>', rows: 8, cols: 12, layout: { A1: { role: 'standard', conc: 0.5 }, A2: { role: 'standard', conc: 0.5 }, B1: { role: 'blank' }, C1: { role: 'sample', name: '<img src=x>' } } },
+      { title: 'Plaatindeling', date: 'Datum:', who: 'Naam:', standard: 'Standaard', blank: 'Blanco', sample: 'Monster', empty: '', unit: 'µg/mL' },
+    )
+    expect(html).toContain('Proef &#60;1&#62;')
+    expect(html).not.toContain('<img')
+    expect(html).toContain('<b>Standaard 0,5 µg/mL</b>: A1, A2')
+    expect(html.match(/<td class="w/g)).toHaveLength(96)
   })
 })

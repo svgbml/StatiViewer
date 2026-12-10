@@ -1,16 +1,45 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, parseNumber } from '../data/dataset'
-import { type Layout, type Plate, type WellRole, heat, plateToDataset, seriesFor, wellName } from '../data/lab'
+import { type Dataset, newId, parseNumber } from '../data/dataset'
+import { type Layout, type Plate, type PlateLayout, type WellRole, PLATE_SIZES, emptyPlate, heat, plateToDataset, plateWorksheetHtml, seriesFor, wellName } from '../data/lab'
+import { printHtml } from '../print'
 
-const props = defineProps<{ plates: Plate[]; name: string }>()
-const emit = defineEmits<{ create: [Dataset]; back: [] }>()
+/** Met `design` ontwerp je een indeling vóór het experiment, zonder meetwaarden (v0.41.0, ADR 0033). */
+const props = defineProps<{ plates: Plate[]; name: string; design?: boolean; layouts?: PlateLayout[] }>()
+const emit = defineEmits<{ create: [Dataset]; back: []; save: [PlateLayout] }>()
 const { t, locale } = useI18n()
 
 const index = ref(0)
-const plate = computed(() => props.plates[index.value]!)
+const size = ref(4) // 96 wells
+const plate = computed(() => (props.design ? emptyPlate(...PLATE_SIZES[size.value]!) : props.plates[index.value]!))
 const layout = reactive<Layout>({})
+
+// Een bewaarde indeling van hetzelfde formaat terugpakken.
+const rowsN = computed(() => plate.value.values.length)
+const fitting = computed(() => (props.layouts ?? []).filter((l) => l.rows === rowsN.value && l.cols === (plate.value.values[0]?.length ?? 0)))
+const savedId = ref('')
+function useSaved(id: string) {
+  savedId.value = id
+  const l = props.layouts?.find((x) => x.id === id)
+  if (!l) return
+  for (const k of Object.keys(layout)) delete layout[k]
+  Object.assign(layout, JSON.parse(JSON.stringify(l.layout)))
+  if (props.design) s.name = l.name
+}
+function current(): PlateLayout {
+  return { id: savedId.value || newId(), name: s.name.trim() || t('plate.designDefault'), rows: rowsN.value, cols: colsN.value, layout: JSON.parse(JSON.stringify(layout)) }
+}
+const saved = ref(false)
+function save() {
+  const l = current()
+  savedId.value = l.id
+  emit('save', l)
+  saved.value = true
+}
+function print() {
+  printHtml(plateWorksheetHtml(current(), { title: t('plate.sheetTitle'), date: t('plate.sheetDate'), who: t('plate.sheetWho'), standard: t('plate.standard'), blank: t('plate.blank'), sample: t('plate.sample'), empty: '', unit: s.unit, locale: locale.value }))
+}
 const s = reactive({ name: props.name, value: t('plate.valueDefault'), conc: t('plate.concDefault'), unit: 'µg/mL' })
 
 const nums = computed(() => plate.value.values.flat().map((v) => parseNumber(v)).filter((v): v is number => v !== null))
@@ -85,6 +114,7 @@ const counts = computed(() => {
   return { standard: all.filter((w) => w.role === 'standard').length, blank: all.filter((w) => w.role === 'blank').length, sample: all.filter((w) => w.role === 'sample').length }
 })
 const ready = computed(() => counts.value.standard >= 2 && !!s.name.trim())
+const designReady = computed(() => counts.value.standard + counts.value.blank + counts.value.sample > 0)
 
 function create() {
   emit(
@@ -107,9 +137,20 @@ function create() {
 <template>
   <div class="plate-import">
     <section class="side" aria-labelledby="plate-title">
-      <h1 id="plate-title">{{ $t('plate.title') }}</h1>
-      <p class="hint">{{ $t('plate.hint') }}</p>
-      <div v-if="plates.length > 1" class="fl">
+      <h1 id="plate-title">{{ design ? $t('plate.designTitle') : $t('plate.title') }}</h1>
+      <p class="hint">{{ design ? $t('plate.designHint') : $t('plate.hint') }}</p>
+      <label v-if="design" class="fl">{{ $t('plate.size') }}
+        <select v-model="size" class="in">
+          <option v-for="([h, w], i) in PLATE_SIZES" :key="i" :value="i">{{ $t('plate.wells', { n: h * w }) }}</option>
+        </select>
+      </label>
+      <label v-if="fitting.length" class="fl">{{ $t('plate.useSaved') }}
+        <select class="in" :value="savedId" @change="useSaved(($event.target as HTMLSelectElement).value)">
+          <option value="">—</option>
+          <option v-for="l in fitting" :key="l.id" :value="l.id">{{ l.name }}</option>
+        </select>
+      </label>
+      <div v-if="plates.length > 1 && !design" class="fl">
         <span>{{ $t('plate.which') }}</span>
         <select v-model="index" class="in">
           <option v-for="(p, i) in plates" :key="i" :value="i">{{ p.label || $t('plate.plateN', { n: i + 1 }) }}</option>
@@ -133,7 +174,19 @@ function create() {
       </fieldset>
 
       <p class="hint">{{ $t('plate.counts', counts) }}</p>
-      <label class="fl">{{ $t('plate.datasetName') }}<input v-model="s.name" class="in" type="text" /></label>
+      <label class="fl">{{ design ? $t('plate.designName') : $t('plate.datasetName') }}<input v-model="s.name" class="in" type="text" /></label>
+      <template v-if="design">
+        <label class="fl small">{{ $t('plate.unit') }}<input v-model="s.unit" class="in" type="text" /></label>
+        <div class="actions">
+          <button class="btn" @click="emit('back')">{{ $t('import.back') }}</button>
+          <span class="right">
+            <button class="btn" :disabled="!designReady" @click="print">{{ $t('plate.print') }}</button>
+            <button class="btn-primary" :disabled="!designReady" @click="save">{{ $t('plate.save') }}</button>
+          </span>
+        </div>
+        <p class="hint" :class="{ ok: saved }" aria-live="polite">{{ saved ? $t('plate.saved') : $t('plate.designAfter') }}</p>
+      </template>
+      <template v-else>
       <div class="two">
         <label class="fl">{{ $t('plate.valueName') }}<input v-model="s.value" class="in" type="text" /></label>
         <label class="fl">{{ $t('plate.concName') }}<input v-model="s.conc" class="in" type="text" /></label>
@@ -144,6 +197,8 @@ function create() {
         <button class="btn-primary" :disabled="!ready" @click="create">{{ $t('import.create') }}</button>
       </div>
       <p v-if="!ready" class="hint">{{ $t('plate.needStandards') }}</p>
+      <button v-if="designReady" class="link" @click="save">{{ $t('plate.saveForLater') }}</button>
+      </template>
     </section>
 
     <section class="grid-wrap" :aria-label="$t('plate.grid')">
@@ -161,8 +216,8 @@ function create() {
               v-for="(v, c) in row"
               :key="c"
               :class="[layout[wellName(r, c)]?.role, { sel: inSel(r, c) }]"
-              :style="{ background: heat(parseNumber(v), min, max) }"
-              :title="`${wellName(r, c)}: ${v}`"
+              :style="design ? undefined : { background: heat(parseNumber(v), min, max) }"
+              :title="design ? wellName(r, c) : `${wellName(r, c)}: ${v}`"
               @pointerdown.prevent="down(r, c, $event)"
               @pointerenter="over(r, c)"
             >
@@ -173,8 +228,10 @@ function create() {
         </tbody>
       </table>
       <div class="legend">
-        <span class="scale" />
-        <span>{{ $t('plate.heat', { min: fmt(min), max: fmt(max) }) }}</span>
+        <template v-if="!design">
+          <span class="scale" />
+          <span>{{ $t('plate.heat', { min: fmt(min), max: fmt(max) }) }}</span>
+        </template>
         <span class="key standard">{{ $t('plate.roles.standard') }}</span>
         <span class="key blank">{{ $t('plate.roles.blank') }}</span>
         <span class="key sample">{{ $t('plate.roles.sample') }}</span>
@@ -207,7 +264,10 @@ legend { font-size: 0.8125rem; font-weight: 600; padding: 0 4px; }
 .ck { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .btn { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.8125rem; align-self: flex-start; }
 .btn:disabled, .btn-primary:disabled { opacity: .5; }
-.actions { display: flex; justify-content: space-between; }
+.actions { display: flex; justify-content: space-between; gap: 8px; }
+.right { display: flex; gap: 8px; }
+.hint.ok { color: var(--text); font-weight: 600; }
+.link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent); font-size: 0.8125rem; text-decoration: underline; cursor: pointer; }
 .grid-wrap { flex: 999 1 560px; min-width: 0; padding: 24px; overflow: auto; background: var(--surface-2); display: flex; flex-direction: column; gap: 10px; }
 .plate { border-collapse: separate; border-spacing: 3px; font-size: 0.6875rem; font-variant-numeric: tabular-nums; user-select: none; touch-action: none; }
 .plate th { font-weight: 600; color: var(--muted); }

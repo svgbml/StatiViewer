@@ -1299,7 +1299,23 @@
     "sample": "Monster",
     "standard": "Standaard",
     "blank": "Blanco",
-    "computed": "{name} berekend"
+    "computed": "{name} berekend",
+    "designTitle": "Plaatindeling ontwerpen",
+    "designTile": "Vóór het experiment: wells indelen en als werkblad afdrukken",
+    "designHint": "Kies wells door te slepen en geef ze een rol. Druk het werkblad af om mee te pipetteren, en bewaar de indeling om haar na de meting terug te pakken.",
+    "size": "Formaat",
+    "wells": "{n} wells",
+    "useSaved": "Bewaarde indeling gebruiken",
+    "designName": "Naam van de indeling",
+    "designDefault": "Indeling",
+    "print": "Werkblad afdrukken",
+    "save": "Indeling bewaren",
+    "saveForLater": "Deze indeling bewaren voor een volgende keer",
+    "designAfter": "Na de meting: kies ‘Platereader of wellsplaat’ en daar ‘Bewaarde indeling gebruiken’.",
+    "saved": "Bewaard in dit project. Na de meting kies je hem bij ‘Platereader of wellsplaat’.",
+    "sheetTitle": "Plaatindeling",
+    "sheetDate": "Datum:",
+    "sheetWho": "Naam:"
   },
   "calc": {
     "open": "Rekenhulpen",
@@ -1854,5 +1870,41 @@
     "go": "Naar de cel",
     "ignore": "Negeren",
     "restore": "Eén genegeerde melding terugzetten | {n} genegeerde meldingen terugzetten"
+  },
+  "instrument": {
+    "sample": "Monster",
+    "task": "Taak",
+    "retention": "Retentietijd",
+    "undeterminedNote": "Geen Cq (Undetermined): {wells}",
+    "otherTables": "Er staat nog één piektabel in het bestand; die is niet ingelezen. | Er staan nog {n} piektabellen in het bestand; die zijn niet ingelezen.",
+    "found": {
+      "qpcr": "qPCR-export herkend: {n} wells met monster, gen en Cq.",
+      "peaks": "Piektabel herkend: {n} pieken met retentietijd en oppervlak.",
+      "imagej": "Results-tabel van ImageJ herkend: {n} metingen."
+    },
+    "undetermined": "Eén well heeft geen Cq en blijft leeg. | {n} wells hebben geen Cq en blijven leeg."
+  },
+  "qpcr": {
+    "title": "Relatieve expressie (qPCR)",
+    "methodL": "ΔΔCt-methode (Livak): 2^−ΔΔCt, ervan uitgaande dat elk gen per cyclus verdubbelt.",
+    "methodP": "Methode van Pfaffl: met de efficiëntie per gen in plaats van een verdubbeling per cyclus.",
+    "control": "Controlemonster",
+    "genes": "Genen",
+    "reference": "referentie",
+    "gene": "Gen",
+    "efficiency": "Efficiëntie",
+    "efficiencyHint": "Leeg is 100 % (verdubbeling per cyclus). Uit een standaardreeks: E = 10^(−1/helling) − 1. Een helling van −3,32 geeft 100 %.",
+    "refCq": "Cq ref.",
+    "fold": "Fold change",
+    "range": "Bereik (± SD)",
+    "none": "Kies een referentiegen en een controlemonster die allebei Cq-waarden hebben.",
+    "spread": "De technische herhalingen liggen meer dan 0,5 cyclus uit elkaar.",
+    "spreadNote": "Oranje: de technische herhalingen liggen meer dan 0,5 cyclus uit elkaar. Kijk of er een pipetteerfout of een uitschieter tussen zit.",
+    "explain": "ΔCt = Cq van het gen − Cq van de referentie(s); ΔΔCt = ΔCt van het monster − ΔCt van de controle. Het bereik is 2^−(ΔΔCt ± SD), met de SD van ΔCt uit de technische herhalingen. NTC- en standaardwells tellen niet mee.",
+    "toDataset": "Als dataset met grafiek",
+    "datasetName": "{name}: fold change",
+    "foldAxis": "Relatieve expressie (fold change)",
+    "noteL": "Fold change volgens de ΔΔCt-methode, met {ref} als referentie en {control} als controle.",
+    "noteP": "Fold change volgens Pfaffl, met {ref} als referentie en {control} als controle."
   }
 }

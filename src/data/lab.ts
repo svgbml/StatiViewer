@@ -1,4 +1,5 @@
 import { type Column, type Dataset, newColumn, newId, parseNumber, parseTable } from './dataset'
+import { escapeHtml } from '../print'
 
 /**
  * Importeren uit het lab (v0.26.0, ADR 0018): wellsplaten uit platereaderexports en meetblokken uit
@@ -125,6 +126,21 @@ export interface Well {
 }
 export type Layout = Record<string, Well>
 
+/** Een bewaarde indeling: naam, formaat en wat er in elke well komt (v0.41.0, ADR 0033). */
+export interface PlateLayout {
+  id: string
+  name: string
+  rows: number
+  cols: number
+  layout: Layout
+}
+
+/** De formaten die je kunt ontwerpen, als [rijen, kolommen]. */
+export const PLATE_SIZES = SIZES
+
+/** Een lege plaat van een formaat, om een indeling op te ontwerpen. */
+export const emptyPlate = (rows: number, cols: number): Plate => ({ values: Array.from({ length: rows }, () => Array<string>(cols).fill('')), label: '' })
+
 /**
  * Een plaat met een indeling als dataset: één rij per standaard (op concentratie), de blanco en elk
  * monster, met de wells van dezelfde rij als herhalingen. Er komt een kolom bij die de monsters
@@ -230,4 +246,48 @@ export function ocrToRows(text: string): string[][] {
   // Veelvoorkomende verwarringen in getallen: O voor 0, l en I voor 1, als de rest van de cel een getal is.
   // En andersom: een 0 vóór een letter is in een woord een O (0D600 wordt OD600).
   return rows.map((r) => r.map((c) => (/^[\d.,\-−OolI]+$/.test(c) && /\d/.test(c) ? c.replace(/[Oo]/g, '0').replace(/[lI]/g, '1') : c.replace(/^0(?=[A-Za-z]{1,3}\d*\b)/, 'O'))))
+}
+
+/**
+ * Een werkblad om af te drukken vóór het experiment (v0.41.0): de plaat met wat er in elke well komt,
+ * en daaronder de standaarden en monsters als lijst. Alle tekst wordt ge-escapet.
+ */
+export function plateWorksheetHtml(
+  p: PlateLayout,
+  w: { title: string; date: string; who: string; standard: string; blank: string; sample: string; empty: string; unit: string; locale?: string },
+): string {
+  const esc = escapeHtml
+  const fmt = (n: number) => String(n).replace('.', w.locale === 'en' ? '.' : ',')
+  const cell = (r: number, c: number) => {
+    const x = p.layout[wellName(r, c)]
+    if (!x || x.role === 'empty') return '<td class="w"></td>'
+    const text = x.role === 'standard' ? fmt(x.conc ?? 0) : x.role === 'blank' ? w.blank : (x.name || wellName(r, c))
+    return `<td class="w ${x.role}">${esc(text)}</td>`
+  }
+  const head = `<tr><th></th>${Array.from({ length: p.cols }, (_, c) => `<th>${c + 1}</th>`).join('')}</tr>`
+  const body = Array.from({ length: p.rows }, (_, r) => `<tr><th>${ROW_LETTERS[r]}</th>${Array.from({ length: p.cols }, (_, c) => cell(r, c)).join('')}</tr>`).join('')
+  const wells = (role: WellRole) => Object.entries(p.layout).filter(([, x]) => x.role === role)
+  const byValue = new Map<string, string[]>()
+  for (const [k, x] of [...wells('standard'), ...wells('blank'), ...wells('sample')]) {
+    const label = x.role === 'standard' ? `${w.standard} ${fmt(x.conc ?? 0)}${w.unit ? ` ${w.unit}` : ''}` : x.role === 'blank' ? w.blank : `${w.sample}: ${x.name || k}`
+    byValue.set(label, [...(byValue.get(label) ?? []), k])
+  }
+  const list = [...byValue].map(([label, ks]) => `<li><b>${esc(label)}</b>: ${ks.map(esc).join(', ')}</li>`).join('')
+  const size = p.cols > 12 ? '7.5mm' : '14mm'
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(p.name)}</title><style>
+@page { size: A4 landscape; margin: 12mm }
+body { font: 10pt Arial, sans-serif; color: #000 }
+h1 { font-size: 15pt; margin: 0 0 4mm }
+.meta { display: flex; gap: 20mm; margin-bottom: 5mm }
+.meta span { border-bottom: 1px solid #000; min-width: 55mm; display: inline-block }
+table { border-collapse: separate; border-spacing: 1.2mm }
+th { font-size: 8pt; color: #444 }
+td.w { width: ${size}; height: ${size}; border: 0.4mm solid #999; border-radius: 50%; text-align: center; font-size: ${p.cols > 12 ? '5pt' : '7pt'}; overflow: hidden }
+td.standard { border-color: #0D9488; background: #CCFBF1 }
+td.blank { border-style: dashed; background: #F3F4F6 }
+td.sample { border-color: #D97706; background: #FEF3C7 }
+ul { columns: 2; font-size: 9pt; padding-left: 5mm; margin-top: 5mm }
+</style></head><body><h1>${esc(w.title)}: ${esc(p.name)}</h1>
+<div class="meta"><div>${esc(w.date)} <span></span></div><div>${esc(w.who)} <span></span></div></div>
+<table>${head}${body}</table><ul>${list}</ul></body></html>`
 }

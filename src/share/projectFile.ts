@@ -1,7 +1,8 @@
 import { STEP_FILLS, STEP_SHAPES, type Schema } from '../charts/schema'
 import { CELL_COLORS } from '../data/grid'
 import { type Project, cleanLabels } from '../projects'
-import { checkChart, checkFigure, checkTable, checkTest, columnLimits, datasetSettings, formula, num, quantity } from './sanitize'
+import { arr, checkChart, checkFigure, checkTable, checkTest, columnLimits, datasetSettings, formula, num, plateLayout, quantity } from './sanitize'
+import type { PlateLayout } from '../data/lab'
 
 /**
  * Een project als bestand of link (ADR 0006 en 0013). Wat binnenkomt is onbetrouwbaar: het wordt eerst
@@ -160,6 +161,7 @@ export function parseProject(text: string): Project {
     figures,
     labels: cleanLabels(p.labels),
     schemas: (Array.isArray(p.schemas) ? p.schemas : []).map(checkSchema).filter((x): x is Schema => x !== null),
+    plateLayouts: (arr(plateLayout, 200)(p.plateLayouts) ?? []) as PlateLayout[],
   }
 }
 

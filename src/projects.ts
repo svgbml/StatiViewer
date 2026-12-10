@@ -25,6 +25,8 @@ export interface Project {
   currentSchemaId?: string | null
   /** Eigen labels om projecten te ordenen (v0.36.0). */
   labels?: string[]
+  /** Plaatindelingen die je vóór het experiment ontwerpt en bij het importeren terugpakt (v0.41.0). */
+  plateLayouts?: import('./data/lab').PlateLayout[]
 }
 
 /** Een verwijderd project in de prullenbak; na TRASH_DAYS dagen weg. */

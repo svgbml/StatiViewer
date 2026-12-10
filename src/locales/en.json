@@ -1299,7 +1299,23 @@
     "sample": "Sample",
     "standard": "Standard",
     "blank": "Blank",
-    "computed": "{name} calculated"
+    "computed": "{name} calculated",
+    "designTitle": "Design a plate layout",
+    "designTile": "Before the experiment: lay out the wells and print a worksheet",
+    "designHint": "Select wells by dragging and give them a role. Print the worksheet to pipette from, and save the layout to reuse it after the measurement.",
+    "size": "Format",
+    "wells": "{n} wells",
+    "useSaved": "Use a saved layout",
+    "designName": "Name of the layout",
+    "designDefault": "Layout",
+    "print": "Print worksheet",
+    "save": "Save layout",
+    "saveForLater": "Save this layout for next time",
+    "designAfter": "After the measurement: choose ‘Plate reader or well plate’ and then ‘Use a saved layout’.",
+    "saved": "Saved in this project. After the measurement, pick it under ‘Plate reader or well plate’.",
+    "sheetTitle": "Plate layout",
+    "sheetDate": "Date:",
+    "sheetWho": "Name:"
   },
   "calc": {
     "open": "Calculators",
@@ -1854,5 +1870,41 @@
     "go": "Go to cell",
     "ignore": "Ignore",
     "restore": "Restore one ignored message | Restore {n} ignored messages"
+  },
+  "instrument": {
+    "sample": "Sample",
+    "task": "Task",
+    "retention": "Retention time",
+    "undeterminedNote": "No Cq (Undetermined): {wells}",
+    "otherTables": "There is one more peak table in the file; it was not read. | There are {n} more peak tables in the file; they were not read.",
+    "found": {
+      "qpcr": "qPCR export recognised: {n} wells with sample, gene and Cq.",
+      "peaks": "Peak table recognised: {n} peaks with retention time and area.",
+      "imagej": "ImageJ Results table recognised: {n} measurements."
+    },
+    "undetermined": "One well has no Cq and stays empty. | {n} wells have no Cq and stay empty."
+  },
+  "qpcr": {
+    "title": "Relative expression (qPCR)",
+    "methodL": "ΔΔCt method (Livak): 2^−ΔΔCt, assuming every gene doubles per cycle.",
+    "methodP": "Pfaffl method: with the efficiency of each gene instead of a doubling per cycle.",
+    "control": "Control sample",
+    "genes": "Genes",
+    "reference": "reference",
+    "gene": "Gene",
+    "efficiency": "Efficiency",
+    "efficiencyHint": "Empty is 100% (doubling per cycle). From a standard curve: E = 10^(−1/slope) − 1. A slope of −3.32 gives 100%.",
+    "refCq": "Ref. Cq",
+    "fold": "Fold change",
+    "range": "Range (± SD)",
+    "none": "Choose a reference gene and a control sample that both have Cq values.",
+    "spread": "The technical replicates are more than 0.5 cycles apart.",
+    "spreadNote": "Orange: the technical replicates are more than 0.5 cycles apart. Check for a pipetting error or an outlier.",
+    "explain": "ΔCt = Cq of the gene − Cq of the reference(s); ΔΔCt = ΔCt of the sample − ΔCt of the control. The range is 2^−(ΔΔCt ± SD), with the SD of ΔCt from the technical replicates. NTC and standard wells are left out.",
+    "toDataset": "As dataset with chart",
+    "datasetName": "{name}: fold change",
+    "foldAxis": "Relative expression (fold change)",
+    "noteL": "Fold change by the ΔΔCt method, with {ref} as reference and {control} as control.",
+    "noteP": "Fold change by the Pfaffl method, with {ref} as reference and {control} as control."
   }
 }

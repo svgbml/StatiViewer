@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { printHtml } from '../print'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { download, fileName } from '../data/download'
@@ -105,20 +106,6 @@ function toBase64(bytes: Uint8Array) {
   let s = ''
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return btoa(s)
-}
-
-/** Drukt af via een verborgen iframe; de HTML is door de site zelf gemaakt en volledig ge-escaped. */
-function printHtml(html: string) {
-  const frame = document.createElement('iframe')
-  frame.setAttribute('sandbox', 'allow-modals allow-same-origin')
-  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
-  frame.srcdoc = html
-  frame.onload = () => {
-    frame.contentWindow?.focus()
-    frame.contentWindow?.print()
-    setTimeout(() => frame.remove(), 60_000)
-  }
-  document.body.appendChild(frame)
 }
 
 async function copyText(kind: 'methods' | 'citation') {
