@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Plugin } from 'vite'
 
 /**
@@ -53,11 +54,37 @@ self.addEventListener('fetch', (e) => {
 `
 }
 
+/**
+ * Content-Security-Policy als extra verdedigingslaag (bugcheck na v0.38.0, ADR 0031). Alleen scripts van de site
+ * zelf en het kleine themascript in index.html (op hash); geen inline event-handlers, geen andere sites behalve
+ * Google Sheets. Vega bouwt zijn expressies met `Function` en Tesseract compileert WebAssembly, daarom
+ * 'unsafe-eval'. GitHub Pages kan geen headers zetten, dus het staat als <meta>; frame-ancestors werkt daarin niet.
+ */
+export function contentSecurityPolicy(html: string) {
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]!).digest('base64')}'`)
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-eval' ${hashes.join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' data: blob: https://docs.google.com https://*.googleusercontent.com",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'none'",
+  ].join('; ')
+}
+
 export function pwa(version: string): Plugin {
   return {
     name: 'stativiewer-pwa',
     apply: 'build',
     enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => html.replace('<head>', `<head>\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(html)}" />`),
+    },
     generateBundle(_, bundle) {
       const files = Object.keys(bundle)
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: serviceWorkerSource(version, precacheList([...files, 'manifest.webmanifest', 'favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'])) })

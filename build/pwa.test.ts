@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { precacheList, serviceWorkerSource } from './pwa'
+import { createHash } from 'node:crypto'
+import { contentSecurityPolicy, precacheList, serviceWorkerSource } from './pwa'
 
 describe('service worker', () => {
   it('laat zware, zelden gebruikte onderdelen uit de eerste cache', () => {
@@ -25,5 +26,17 @@ describe('service worker', () => {
     expect(src).toContain("const CACHE = 'stativiewer-v1.2.3'")
     expect(src).toContain('["./","a.js"]')
     expect(() => new Function(src)).not.toThrow()
+  })
+})
+
+describe('Content-Security-Policy', () => {
+  it('staat alleen het eigen inline script toe, op hash', () => {
+    const code = "document.documentElement.dataset.theme = 'dark'"
+    const csp = contentSecurityPolicy(`<head><script>${code}</script><script type="module" src="/a.js"></script></head>`)
+    const hash = createHash('sha256').update(code).digest('base64')
+    expect(csp).toContain(`script-src 'self' 'unsafe-eval' 'sha256-${hash}'`)
+    expect(csp.split('; ').find((d) => d.startsWith('script-src'))).not.toContain('unsafe-inline')
+    expect(csp).toContain("object-src 'none'")
+    expect(csp).toContain('connect-src \'self\' data: blob: https://docs.google.com')
   })
 })

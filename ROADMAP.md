@@ -402,13 +402,15 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **Klaar**: een opdrachtenmenu (Ctrl+K of ⌘K, of de knop Zoeken) om datasets, uitvoer, figuren, schema's en projecten te openen en om grafieken, tabellen, toetsen, delen, weergave, oefenmodus, taal en uitleg te starten. Een weergavemenu met licht, donker of zoals het systeem, grotere tekst en hoog contrast, bewaard in deze browser. Grafieken, tabellen en toetsen blijven als wit papier in beeld, zoals in je verslag. De site werkt zonder internet na het eerste bezoek en is als app te installeren; tekstherkenning, PDF met lettertypen, PowerPoint en de interactieve HTML-export komen pas in de cache als je ze een keer gebruikt hebt. Bij een nieuwe versie verschijnt een melding met ‘Bijwerken’. Een rondleiding van zes stappen bij het eerste project. axe-core vond in licht, donker en beide hoog-contrastmodi geen WCAG 2.2 AA-fouten. Zie ADR 0030.
 
+**v0.38.1** (beveiligingsreview): projectbestanden en deellinks worden nu per veld gecontroleerd, zodat een vervalst project de site niet meer kan laten vastlopen; kleuren en lettertypen kunnen geen CSS meer bevatten. De gebouwde site heeft een Content-Security-Policy die ingevoegde scripts blokkeert. Zie ADR 0031.
+
 ### v0.39.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)
 
 **Klaar als**: er geen bekende bugs meer zijn.
 
-**Overgeslagen**: op jouw verzoek geen testronde. In plaats daarvan volgde een beveiligingsreview en bugcheck; de herstellingen staan als v0.38.x hieronder.
+**Overgeslagen**: op jouw verzoek geen testronde. In plaats daarvan volgde een beveiligingsreview en bugcheck; de herstellingen staan bij v0.38.0 als v0.38.1 en v0.38.2.
 
 ### v1.0.0: De site is goed
 Alles hierboven werkt zonder bekende bugs, beide talen zijn er en jij hebt de site getest.

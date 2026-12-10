@@ -1,6 +1,7 @@
 import { STEP_FILLS, STEP_SHAPES, type Schema } from '../charts/schema'
 import { CELL_COLORS } from '../data/grid'
 import { type Project, cleanLabels } from '../projects'
+import { checkChart, checkFigure, checkTable, checkTest, datasetSettings, formula, quantity } from './sanitize'
 
 /**
  * Een project als bestand of link (ADR 0006 en 0013). Wat binnenkomt is onbetrouwbaar: het wordt eerst
@@ -57,14 +58,19 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
   const groups = (Array.isArray(v.groups) ? v.groups : []).filter(isObj).filter((g) => typeof g.id === 'string').map((g) => ({ id: g.id as string, name: str(g.name) }))
   const groupIds = new Set(groups.map((g) => g.id))
   const columns = v.columns.filter(isObj).filter((c) => typeof c.id === 'string')
-  const fixed = columns.map((c) => ({
-    ...c,
-    id: c.id as string,
-    name: str(c.name),
-    unit: str(c.unit),
-    kind: c.kind === 'text' ? ('text' as const) : ('number' as const),
-    group: typeof c.group === 'string' && groupIds.has(c.group) ? c.group : null,
-  }))
+  const fixed = columns.map((c) => {
+    const f = formula(c.formula)
+    const q = quantity(c.quantity)
+    return {
+      id: c.id as string,
+      name: str(c.name),
+      unit: str(c.unit),
+      kind: c.kind === 'text' ? ('text' as const) : ('number' as const),
+      group: typeof c.group === 'string' && groupIds.has(c.group) ? c.group : null,
+      ...(q ? { quantity: q } : {}),
+      ...(f ? { formula: f } : {}),
+    }
+  })
   const width = fixed.length
   // Elke cel wordt tekst; rijen krijgen precies zoveel cellen als er kolommen zijn.
   const rows = v.rows.filter(Array.isArray).map((r) => Array.from({ length: width }, (_, i) => (typeof r[i] === 'string' ? r[i] : typeof r[i] === 'number' ? String(r[i]) : '')))
@@ -81,9 +87,14 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
       if (note || color) cells[k] = { ...(note ? { note } : {}), ...(color ? { color } : {}) }
     }
   const hiddenRows = Array.isArray(v.hiddenRows) ? [...new Set(v.hiddenRows.filter((r): r is number => Number.isInteger(r) && (r as number) >= 0 && (r as number) < rows.length))].sort((a, b) => a - b) : []
-  const columnsOut = fixed.map((c) => ({ ...c, hidden: (c as Obj).hidden === true ? true : undefined }))
+  const columnsOut = fixed.map((c, i) => ({ ...c, hidden: columns[i]!.hidden === true ? true : undefined }))
+  const settings: Obj = {}
+  for (const [k, check] of Object.entries(datasetSettings)) {
+    const x = check(v[k])
+    if (x !== undefined) settings[k] = x
+  }
   return {
-    ...(v as Obj),
+    ...settings,
     id: v.id,
     name: str(v.name, 'Dataset'),
     columns: columnsOut,
@@ -127,8 +138,8 @@ export function parseProject(text: string): Project {
   const ids = new Set(datasets.map((d) => d.id))
   // Grafieken, tabellen en toetsen alleen als ze bij een dataset horen die er is.
   const owned = (list: unknown) => (Array.isArray(list) ? list.filter(isObj).filter((x) => typeof x.id === 'string' && typeof x.datasetId === 'string' && ids.has(x.datasetId)) : [])
-  const figures = (Array.isArray(p.figures) ? p.figures : []).filter(isObj).filter((f) => typeof f.id === 'string' && Array.isArray(f.panels))
-  for (const f of figures) f.panels = (f.panels as unknown[]).filter((x) => typeof x === 'string')
+  const byId = new Map(datasets.map((d) => [d.id, d]))
+  const figures = (Array.isArray(p.figures) ? p.figures : []).filter(isObj).filter((f) => typeof f.id === 'string').map(checkFigure)
   const now = Date.now()
   return {
     id: str(p.id, 'imported'),
@@ -137,10 +148,10 @@ export function parseProject(text: string): Project {
     updatedAt: now,
     datasets,
     currentDatasetId: typeof p.currentDatasetId === 'string' && ids.has(p.currentDatasetId) ? p.currentDatasetId : (datasets[0]?.id ?? null),
-    charts: owned(p.charts) as never,
-    tables: owned(p.tables) as never,
-    tests: owned(p.tests) as never,
-    figures: figures as never,
+    charts: owned(p.charts).map((x) => checkChart(x, byId.get(x.datasetId as string)!)),
+    tables: owned(p.tables).map((x) => checkTable(x, byId.get(x.datasetId as string)!)),
+    tests: owned(p.tests).map((x) => checkTest(x, byId.get(x.datasetId as string)!)),
+    figures,
     labels: cleanLabels(p.labels),
     schemas: (Array.isArray(p.schemas) ? p.schemas : []).map(checkSchema).filter((x): x is Schema => x !== null),
   }
