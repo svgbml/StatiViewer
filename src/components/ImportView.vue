@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, datasetFromRows, emptyDataset, parseNumber, parseTable, tidy } from '../data/dataset'
 import { TEMPLATE_CHART, type TemplateId, templateDataset } from '../data/templates'
+import { TESTDATA_CHART, TESTDATA_DEFAULTS, TESTDATA_KINDS, type TestdataKind, testdataDataset } from '../data/testdata'
 import type { ChartType } from '../charts/builder'
 import type { Project } from '../projects'
 import { type Plate, findDataBlock, findPlates, ocrToRows, parseLabText, sheetsCsvUrl } from '../data/lab'
@@ -131,6 +132,22 @@ function fromTemplate(id: TemplateId) {
   emit('create', templateDataset(id, t(`import.template.${id}`), locale.value), TEMPLATE_CHART[id])
 }
 
+// Testdata met ruis (v0.40.0, idee 116): een bekende kromme om mee te oefenen.
+const testdata = ref<{ kind: TestdataKind; points: number; replicates: number; noise: number; seed: number } | null>(null)
+const newSeed = () => Math.floor(Math.random() * 1e6)
+function openTestdata() {
+  testdata.value = { kind: 'linear', ...TESTDATA_DEFAULTS.linear, seed: newSeed() }
+}
+function setTestKind(kind: TestdataKind) {
+  if (testdata.value) Object.assign(testdata.value, { kind, ...TESTDATA_DEFAULTS[kind] })
+}
+function makeTestdata() {
+  const o = testdata.value
+  if (!o) return
+  const label = t(`import.testdata.kinds.${o.kind}`)
+  emit('create', testdataDataset(o, t('import.testdata.name', { kind: label }), locale.value), TESTDATA_CHART[o.kind])
+}
+
 function typeOwn() {
   emit('create', emptyDataset(defaultName(), t('dataset.column')))
 }
@@ -242,7 +259,29 @@ const PREVIEW_ROWS = 30
           <span class="tpl-name">{{ $t(`import.template.${id}`) }}</span>
           <span class="tpl-hint">{{ $t(`import.template.${id}Hint`) }}</span>
         </button>
+        <button class="tile tpl" :aria-expanded="!!testdata" @click="testdata ? (testdata = null) : openTestdata()">
+          <span class="tpl-name">{{ $t('import.testdata.title') }}</span>
+          <span class="tpl-hint">{{ $t('import.testdata.hint') }}</span>
+        </button>
       </div>
+      <form v-if="testdata" class="testdata" @submit.prevent="makeTestdata">
+        <label class="fld">{{ $t('import.testdata.kind') }}
+          <select :value="testdata.kind" @change="setTestKind(($event.target as HTMLSelectElement).value as TestdataKind)">
+            <option v-for="k in TESTDATA_KINDS" :key="k" :value="k">{{ $t(`import.testdata.kinds.${k}`) }}</option>
+          </select>
+        </label>
+        <p class="tpl-hint">{{ $t(`import.testdata.about.${testdata.kind}`) }}</p>
+        <div class="fields">
+          <label class="fld">{{ testdata.kind === 'groups' ? $t('import.testdata.perGroup') : $t('import.testdata.points') }}<input v-model.number="testdata.points" type="number" min="2" max="200" /></label>
+          <label v-if="testdata.kind !== 'groups'" class="fld">{{ $t('import.testdata.replicates') }}<input v-model.number="testdata.replicates" type="number" min="1" max="12" /></label>
+          <label class="fld">{{ $t('import.testdata.noise') }}<input v-model.number="testdata.noise" type="number" min="0" max="100" step="0.5" /></label>
+          <label class="fld" :title="$t('import.testdata.seedHint')">{{ $t('import.testdata.seed') }}<input v-model.number="testdata.seed" type="number" min="0" /></label>
+        </div>
+        <div class="fields">
+          <button type="button" class="btn" @click="testdata.seed = newSeed()">{{ $t('import.testdata.reseed') }}</button>
+          <button type="submit" class="btn-primary small">{{ $t('import.testdata.make') }}</button>
+        </div>
+      </form>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p class="local">{{ $t('import.local') }}</p>
       <button v-if="canCancel" class="btn" @click="emit('cancel')">{{ $t('import.cancel') }}</button>
@@ -353,6 +392,14 @@ h1 { margin: 0; font-size: 1.375rem; letter-spacing: -.01em; }
 .tpl-name { font-size: 0.875rem; }
 .tpl-hint { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
 .tile:hover { border-color: var(--accent); background: var(--accent-light); }
+.testdata { display: flex; flex-direction: column; gap: 10px; max-width: 450px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.testdata .tpl-hint { margin: 0; }
+.testdata .fields { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.fld { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.fld input, .fld select { height: 34px; width: 100px; box-sizing: border-box; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 0.875rem; font-weight: 400; color: var(--text); background: var(--surface); }
+.fld select { width: auto; min-width: 220px; }
+.testdata .btn { height: 36px; }
+.btn-primary.small { height: 36px; padding: 0 16px; }
 .ic { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-light); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
 .local { max-width: 440px; margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--muted); }
 .settings { flex: 1 1 380px; max-width: 480px; display: flex; flex-direction: column; gap: 18px; padding: 24px; box-sizing: border-box; border-right: 1px solid var(--border); }

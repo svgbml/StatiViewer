@@ -135,7 +135,37 @@
     "plateFound": "In dit bestand staat een wellsplaat met {n} wells.",
     "plateOpen": "Plaat indelen",
     "skipped": "1 regel met apparaatinformatie overgeslagen; die komt in de notities. | {n} regels met apparaatinformatie overgeslagen; die komen in de notities.",
-    "keepAll": "Toch alles inlezen"
+    "keepAll": "Toch alles inlezen",
+    "testdata": {
+      "title": "Testdata maken",
+      "hint": "Een bekende kromme met ruis, om mee te oefenen",
+      "kind": "Soort",
+      "kinds": {
+        "linear": "Standaardreeks (rechte lijn)",
+        "bradford": "Bradford-eiwitbepaling",
+        "growth": "Groeicurve",
+        "dose": "Dosis-respons",
+        "enzyme": "Enzymkinetiek",
+        "groups": "Drie groepen vergelijken"
+      },
+      "about": {
+        "linear": "Concentratie 0 tot 12 mg/L tegen absorbantie, met een kleine blanco. Helling 0,1 per mg/L.",
+        "bradford": "BSA van 1000 naar 0 µg/ml in stappen van 100. Buigt af bij hoge concentraties, zoals een echte Bradford.",
+        "growth": "OD600 elk half uur, met een lag-fase, een log-fase en een stationaire fase.",
+        "dose": "Een verdunningsreeks van 0,001 tot 10 µM met een sigmoïde respons. EC50 = 1 µM.",
+        "enzyme": "Substraatconcentratie tegen beginsnelheid. Vmax = 2,4 µmol/min en Km = 1,8 mM.",
+        "groups": "Controle, behandeld (20 % hoger) en hoge dosis (45 % hoger), één rij per meting."
+      },
+      "points": "Punten",
+      "perGroup": "Metingen per groep",
+      "replicates": "Herhalingen",
+      "noise": "Ruis (CV %)",
+      "seed": "Zaadgetal",
+      "seedHint": "Met hetzelfde zaadgetal krijg je precies dezelfde getallen, bijvoorbeeld om met een klasgenoot te vergelijken.",
+      "reseed": "Andere ruis",
+      "make": "Dataset maken",
+      "name": "Testdata: {kind}"
+    }
   },
   "dataset": {
     "export": "Exporteren",
@@ -202,7 +232,18 @@
     "independent": "Wat je instelt (x-as)",
     "dependent": "Wat je meet (y-as)",
     "textGroup": "Tekst",
-    "quantityHint": "Bepaalt de as in nieuwe grafieken en welke berekeningen de site voorstelt."
+    "quantityHint": "Bepaalt de as in nieuwe grafieken en welke berekeningen de site voorstelt.",
+    "limits": "Grenzen",
+    "limitsHint": "Een waarde buiten de grenzen krijgt een waarschuwing, maar blijft staan.",
+    "limitsReset": "standaard",
+    "min": "Minimum",
+    "max": "Maximum",
+    "noLimit": "geen",
+    "limitsOwn": "Je eigen grenzen. Een waarde daarbuiten krijgt alleen een waarschuwing.",
+    "limitsDefault": "De standaard voor deze grootheid. Een waarde daarbuiten krijgt alleen een waarschuwing.",
+    "lod": "Detectiegrens (LOD)",
+    "loq": "Bepalingsgrens (LOQ)",
+    "lodHint": "Voor cellen als <LOD, <LOQ of n.d. Hoe die meerekenen kies je bij Controle."
   },
   "stats": {
     "title": "Statistiek",
@@ -1779,5 +1820,39 @@
       "share": "Exporteer naar Word, PDF of een projectbestand, of maak een deellink.",
       "palette": "Met {key} open je het opdrachtenmenu: zoek elke functie, dataset of uitvoer op naam."
     }
+  },
+  "checks": {
+    "open": "Controle",
+    "intro": "De site wijst aan wat misschien niet klopt. Er verandert niets tenzij je zelf op een knop drukt.",
+    "none": "Geen opvallende invoer gevonden.",
+    "where": "Rij {row}, {column}",
+    "decimalBig": "{value} is ongeveer {factor} keer zo groot als {among} ({ref}). Bedoelde je {fix}?",
+    "decimalSmall": "{value} is ongeveer {factor} keer zo klein als {among} ({ref}). Bedoelde je {fix}?",
+    "among": {
+      "replicates": "de andere herhalingen",
+      "neighbours": "de waarden eromheen"
+    },
+    "unitInCell": "‘{cell}’ heeft de eenheid {unit} in de cel. Zo telt de waarde niet mee.",
+    "unitConvert": "‘{cell}’ heeft een andere eenheid dan de kolom. In {unit} is dat {fix}.",
+    "unitMix": "De herhalingen van {name} hebben verschillende eenheden ({units}). Reken ze eerst om naar één eenheid.",
+    "limit": "{value} ligt {limit}, de gewone grens voor {q}. Dat kan kloppen; de waarde blijft staan.",
+    "limitOwn": "{value} ligt {limit}, je eigen grens voor deze kolom. De waarde blijft staan.",
+    "below": "onder {v}",
+    "above": "boven {v}",
+    "censored": "Eén waarde onder de detectiegrens. | {n} waarden onder de detectiegrens.",
+    "censoredUnknown": "Bij één staat geen getal: vul de LOD in bij de kolom. | Bij {n} staat geen getal: vul de LOD in bij de kolom.",
+    "censoredMode": "Rekenen met",
+    "mode": {
+      "omit": "weglaten",
+      "half": "de helft van de grens",
+      "sqrt2": "de grens gedeeld door √2",
+      "lod": "de grens zelf",
+      "zero": "0"
+    },
+    "fix": "Verbeteren in {value}",
+    "convert": "Omrekenen",
+    "go": "Naar de cel",
+    "ignore": "Negeren",
+    "restore": "Eén genegeerde melding terugzetten | {n} genegeerde meldingen terugzetten"
   }
 }

@@ -16,6 +16,11 @@ export interface Column {
   formula?: Formula
   /** Verborgen in de tabel; telt gewoon mee in de berekeningen (ADR 0016). */
   hidden?: boolean
+  /** Eigen grenzen; een waarde daarbuiten geeft alleen een waarschuwing (ADR 0032). */
+  limits?: { min?: number | null; max?: number | null }
+  /** Detectie- en bepalingsgrens, voor cellen als `<LOD` en `<LOQ` (ADR 0032). */
+  lod?: number
+  loq?: number
 }
 
 export interface Group {
@@ -46,6 +51,10 @@ export interface Dataset {
   outlierMethod?: 'auto' | 'iqr' | 'mad' | 'esd'
   /** Model in het statistiekpaneel (v0.31.0). */
   model?: import('../stats/modelOut').ModelSettings
+  /** Hoe waarden onder de detectiegrens meetellen; leeg is weglaten (ADR 0032). */
+  censored?: import('./checks').CensoredMode
+  /** Controles die je hebt weggeklikt, als sleutel (zie checks.ts). */
+  ignoredChecks?: string[]
 }
 
 /**
@@ -79,6 +88,13 @@ export function parseNumber(text: string): number | null {
     s = s.replace(',', '.')
   }
   return NUMBER.test(s) ? Number(s) : null
+}
+
+/** Het decimaalteken dat de dataset gebruikt: een komma zodra één getal er een heeft. */
+export function decimalSeparator(ds: Pick<Dataset, 'rows'>): ',' | '.' {
+  for (const row of ds.rows) for (const c of row) if (/\d,\d/.test(c) && parseNumber(c) !== null && !/\d\.\d/.test(c)) return ','
+  for (const row of ds.rows) for (const c of row) if (/\d\.\d/.test(c) && parseNumber(c) !== null) return '.'
+  return ','
 }
 
 /** Splitst `Concentratie (mg/L)` in naam en eenheid. */
@@ -169,9 +185,23 @@ export function newColumn(name: string, unit = '', kind: Column['kind'] = 'numbe
   return { id: newId(), name, unit, kind, group: null }
 }
 
+/**
+ * Een waarde onder de detectiegrens: `<0,05`, `< LOD`, `<LOQ` of `n.d.`. Telt als getal bij het herkennen
+ * van de kolom en is niet ongeldig; hoe hij meerekent staat in checks.ts (ADR 0032).
+ */
+export function looksCensored(cell: string) {
+  const s = cellText(cell).trim()
+  const m = s.match(/^[<≤]\s*(.+)$/)
+  if (m) {
+    const n = parseNumber(m[1]!)
+    return n !== null ? n >= 0 : /^(lod|loq|dl|ql|ag|bg|aantoonbaarheidsgrens|bepalingsgrens|detectiegrens)$/i.test(m[1]!.trim())
+  }
+  return /^(n\.?\s?d\.?|not detected|niet aangetoond)$/i.test(s)
+}
+
 function detectKind(cells: string[]): Column['kind'] {
   const filled = cells.filter((c) => c.trim() !== '')
-  const numbers = filled.filter((c) => parseNumber(c) !== null).length
+  const numbers = filled.filter((c) => parseNumber(c) !== null || looksCensored(c)).length
   return filled.length === 0 || numbers * 2 >= filled.length ? 'number' : 'text'
 }
 
@@ -236,7 +266,7 @@ export function columnValues(ds: Dataset, index: number) {
 }
 
 export function isInvalid(col: Column, cell: string) {
-  return col.kind === 'number' && cell.trim() !== '' && !isExcluded(cell) && parseNumber(cell) === null
+  return col.kind === 'number' && cell.trim() !== '' && !isExcluded(cell) && parseNumber(cell) === null && !looksCensored(cell)
 }
 
 function csvCell(text: string) {

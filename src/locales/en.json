@@ -135,7 +135,37 @@
     "plateFound": "This file contains a well plate with {n} wells.",
     "plateOpen": "Lay out the plate",
     "skipped": "Skipped 1 line of instrument information; it goes into the notes. | Skipped {n} lines of instrument information; they go into the notes.",
-    "keepAll": "Read everything anyway"
+    "keepAll": "Read everything anyway",
+    "testdata": {
+      "title": "Make test data",
+      "hint": "A known curve with noise, to practise with",
+      "kind": "Kind",
+      "kinds": {
+        "linear": "Standard curve (straight line)",
+        "bradford": "Bradford protein assay",
+        "growth": "Growth curve",
+        "dose": "Dose-response",
+        "enzyme": "Enzyme kinetics",
+        "groups": "Compare three groups"
+      },
+      "about": {
+        "linear": "Concentration 0 to 12 mg/L against absorbance, with a small blank. Slope 0.1 per mg/L.",
+        "bradford": "BSA from 1000 to 0 µg/ml in steps of 100. Levels off at high concentrations, like a real Bradford.",
+        "growth": "OD600 every half hour, with a lag phase, a log phase and a stationary phase.",
+        "dose": "A dilution series from 0.001 to 10 µM with a sigmoid response. EC50 = 1 µM.",
+        "enzyme": "Substrate concentration against initial rate. Vmax = 2.4 µmol/min and Km = 1.8 mM.",
+        "groups": "Control, treated (20% higher) and high dose (45% higher), one row per measurement."
+      },
+      "points": "Points",
+      "perGroup": "Measurements per group",
+      "replicates": "Replicates",
+      "noise": "Noise (CV %)",
+      "seed": "Seed",
+      "seedHint": "The same seed gives exactly the same numbers, for example to compare with a classmate.",
+      "reseed": "Other noise",
+      "make": "Create dataset",
+      "name": "Test data: {kind}"
+    }
   },
   "dataset": {
     "export": "Export",
@@ -202,7 +232,18 @@
     "independent": "What you set (x-axis)",
     "dependent": "What you measure (y-axis)",
     "textGroup": "Text",
-    "quantityHint": "Decides the axis in new charts and which calculations the site suggests."
+    "quantityHint": "Decides the axis in new charts and which calculations the site suggests.",
+    "limits": "Limits",
+    "limitsHint": "A value outside the limits gets a warning, but stays.",
+    "limitsReset": "default",
+    "min": "Minimum",
+    "max": "Maximum",
+    "noLimit": "none",
+    "limitsOwn": "Your own limits. A value outside them only gets a warning.",
+    "limitsDefault": "The default for this quantity. A value outside it only gets a warning.",
+    "lod": "Detection limit (LOD)",
+    "loq": "Quantitation limit (LOQ)",
+    "lodHint": "For cells like <LOD, <LOQ or n.d. Choose how they count under Check."
   },
   "stats": {
     "title": "Statistics",
@@ -1779,5 +1820,39 @@
       "share": "Export to Word, PDF or a project file, or create a share link.",
       "palette": "Press {key} to open the command menu: find any feature, dataset or output by name."
     }
+  },
+  "checks": {
+    "open": "Check",
+    "intro": "The site points out what may be wrong. Nothing changes unless you press a button.",
+    "none": "No unusual input found.",
+    "where": "Row {row}, {column}",
+    "decimalBig": "{value} is about {factor} times as large as {among} ({ref}). Did you mean {fix}?",
+    "decimalSmall": "{value} is about {factor} times as small as {among} ({ref}). Did you mean {fix}?",
+    "among": {
+      "replicates": "the other replicates",
+      "neighbours": "the values around it"
+    },
+    "unitInCell": "‘{cell}’ has the unit {unit} in the cell. That way the value is not counted.",
+    "unitConvert": "‘{cell}’ has a different unit from the column. In {unit} that is {fix}.",
+    "unitMix": "The replicates of {name} have different units ({units}). Convert them to one unit first.",
+    "limit": "{value} is {limit}, the usual limit for {q}. That may be right; the value stays.",
+    "limitOwn": "{value} is {limit}, your own limit for this column. The value stays.",
+    "below": "below {v}",
+    "above": "above {v}",
+    "censored": "One value below the detection limit. | {n} values below the detection limit.",
+    "censoredUnknown": "One has no number: enter the LOD for the column. | {n} have no number: enter the LOD for the column.",
+    "censoredMode": "Count as",
+    "mode": {
+      "omit": "left out",
+      "half": "half the limit",
+      "sqrt2": "the limit divided by √2",
+      "lod": "the limit itself",
+      "zero": "0"
+    },
+    "fix": "Change to {value}",
+    "convert": "Convert",
+    "go": "Go to cell",
+    "ignore": "Ignore",
+    "restore": "Restore one ignored message | Restore {n} ignored messages"
   }
 }

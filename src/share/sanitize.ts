@@ -2,6 +2,7 @@ import { CHART_TYPES, FONTS, PALETTES, type Chart, type ChartType, newChart } fr
 import { type Figure, newFigure } from '../charts/figure'
 import type { Dataset } from '../data/dataset'
 import { QUANTITIES } from '../data/quantity'
+import { CENSORED_MODES } from '../data/checks'
 import { TREND_TYPES } from '../stats/fit'
 import { BOOT_STATS, MODEL_KINDS, defaultModel } from '../stats/modelOut'
 import { SERIES_KINDS } from '../stats/series'
@@ -196,4 +197,6 @@ const regression = obj(
   { x: null, y: null, origin: false },
 )
 /** De instellingen van een dataset naast kolommen en cellen. */
-export const datasetSettings: Record<string, Check> = { showStats: bool, regression, outlierMethod: oneOf(['auto', 'iqr', 'mad', 'esd']), model }
+export const datasetSettings: Record<string, Check> = { showStats: bool, regression, outlierMethod: oneOf(['auto', 'iqr', 'mad', 'esd']), model, censored: oneOf(CENSORED_MODES), ignoredChecks: arr(str(ID), 2_000) }
+/** Grenzen en detectiegrenzen van een kolom (v0.40.0). */
+export const columnLimits = obj({ min: nullable(num()), max: nullable(num()) }, {})

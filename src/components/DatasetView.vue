@@ -5,11 +5,12 @@ import { type Dataset, EXCLUDED, cellText, columnValues, insertColumn, isExclude
 import { newChart } from '../charts/builder'
 import { store } from '../store'
 import { findSuspects } from '../stats/suspects'
+import { CENSORED_MODES, type Check, checkDataset, checksByCell } from '../data/checks'
 import { cellRequest, shortcutsOpen } from '../ui'
 import { download, fileName } from '../data/download'
 import { recompute } from '../data/formula'
 import { ExprError, parseExpr, refsOf, storeExpr } from '../data/expr'
-import { nextInSeries } from '../data/quantity'
+import { nextInSeries, quantityOf } from '../data/quantity'
 import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
@@ -96,6 +97,53 @@ function setCell(r: number, c: number, e: Event) {
 }
 
 const suspects = computed(() => new Map(findSuspects(ds.value).map((s) => [`${s.row}:${s.column}`, s])))
+
+// ---- Invoercontrole (v0.40.0, ADR 0032): alleen aanwijzen, nooit weigeren ----
+const checksOpen = ref(false)
+const checks = computed(() => checkDataset(ds.value))
+const checkCells = computed(() => checksByCell(checks.value))
+/** Meldingen die om aandacht vragen; `censored` is uitleg en telt niet mee in het getal op de knop. */
+const warnings = computed(() => checks.value.filter((c) => c.kind !== 'censored'))
+const colName = (i: number) => ds.value.columns[i]?.name ?? ''
+const num = (v: number | null) => (v === null ? '' : fixed(v, Math.max(0, Math.min(6, 3 - Math.floor(Math.log10(Math.abs(v) || 1)))), locale.value).replace(/([.,]\d*?)0+$/, '$1').replace(/[.,]$/, '').replace(/^-/, '−'))
+function checkText(c: Check) {
+  switch (c.kind) {
+    case 'decimal':
+      return t(c.factor > 1 ? 'checks.decimalBig' : 'checks.decimalSmall', { value: cellText(ds.value.rows[c.row]?.[c.column] ?? ''), factor: num(c.factor > 1 ? c.factor : 1 / c.factor), ref: num(c.ref), fix: c.fix, among: t(`checks.among.${c.among}`) })
+    case 'unitInCell':
+      return c.converted ? t('checks.unitConvert', { cell: cellText(ds.value.rows[c.row]?.[c.column] ?? ''), unit: ds.value.columns[c.column]?.unit ?? '', fix: c.fix }) : t('checks.unitInCell', { cell: cellText(ds.value.rows[c.row]?.[c.column] ?? ''), unit: c.unit })
+    case 'unitMix':
+      return t('checks.unitMix', { name: groupName(c.group), units: c.units.join(', ') })
+    case 'limit': {
+      const lim = c.min !== null && c.value < c.min ? t('checks.below', { v: num(c.min) }) : t('checks.above', { v: num(c.max) })
+      return t(c.custom ? 'checks.limitOwn' : 'checks.limit', { value: num(c.value), limit: lim, q: t(`quantity.${limitsQuantity(c.column)}`) })
+    }
+    case 'censored':
+      return t('checks.censored', { n: c.n }, c.n) + (c.unknown ? ' ' + t('checks.censoredUnknown', { n: c.unknown }, c.unknown) : '')
+  }
+}
+const limitsQuantity = (i: number) => {
+  const col = ds.value.columns[i]
+  return (col && quantityOf(col)) ?? 'signal'
+}
+const checkWhere = (c: Check) => ('row' in c ? t('checks.where', { row: c.row + 1, column: colName(c.column) }) : colName(c.column))
+const checkFix = (c: Check) => (c.kind === 'decimal' || (c.kind === 'unitInCell' && c.fix !== null) ? c.fix : null)
+function applyFix(c: Check) {
+  const fix = checkFix(c)
+  if (fix === null || !('row' in c)) return
+  const row = ds.value.rows[c.row]!
+  row[c.column] = isExcluded(row[c.column] ?? '') ? EXCLUDED + fix : fix
+}
+function ignoreCheck(c: Check) {
+  ds.value.ignoredChecks = [...(ds.value.ignoredChecks ?? []), c.key]
+}
+function goToCheck(c: Check) {
+  if (!('row' in c)) return
+  const el = focusCell(c.row, c.column)
+  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  el?.select()
+}
+const cellCheckTitle = (r: number, c: number) => (checkCells.value.get(`${r}:${c}`) ?? []).map(checkText).join(' · ')
 function suspectTitle(r: number, c: number) {
   const s = suspects.value.get(`${r}:${c}`)
   if (!s) return undefined
@@ -584,6 +632,9 @@ function exportCsv() {
       </button>
       <button class="btn" :disabled="!focusedCell" :title="$t('outliers.shortcut')" @click="toggleExcluded">{{ focusedCell?.excluded ? $t('outliers.include') : $t('outliers.exclude') }}</button>
       <button class="btn" :title="$t('grid.findKey')" @click="openFind(false)">{{ $t('grid.find') }}</button>
+      <button v-if="checks.length || dataset.ignoredChecks?.length" class="btn" :class="{ warnbtn: warnings.length }" :aria-expanded="checksOpen" @click="checksOpen = !checksOpen">
+        {{ $t('checks.open') }}<span v-if="warnings.length" class="count-badge">{{ warnings.length }}</span>
+      </button>
       <span class="spacer" />
       <button v-if="dataset.hiddenRows?.length || hiddenColumns" class="btn hidden-n" @click="showAll">{{ [dataset.hiddenRows?.length ? $t('grid.hiddenRows', { n: dataset.hiddenRows.length }, dataset.hiddenRows.length) : '', hiddenColumns ? $t('grid.hiddenColumns', { n: hiddenColumns }, hiddenColumns) : ''].filter(Boolean).join(', ') }} · {{ $t('grid.showAll') }}</button>
       <button class="btn quiet" :aria-label="$t('grid.shortcuts')" :title="$t('grid.shortcuts')" @click="shortcutsOpen = true">⌨</button>
@@ -597,6 +648,28 @@ function exportCsv() {
       <span>{{ $t('dataset.notesLabel') }}</span>
       <textarea v-model="dataset.notes" rows="3" :placeholder="$t('dataset.notesPlaceholder')" />
     </label>
+    <section v-if="checksOpen" class="checks" :aria-label="$t('checks.open')">
+      <p class="checks-intro">{{ $t('checks.intro') }}</p>
+      <ul v-if="checks.length">
+        <li v-for="c in checks" :key="c.key" :class="['check', c.kind]">
+          <span class="where">{{ checkWhere(c) }}</span>
+          <span class="msg">{{ checkText(c) }}</span>
+          <span class="acts">
+            <label v-if="c.kind === 'censored'" class="censored">
+              {{ $t('checks.censoredMode') }}
+              <select :value="dataset.censored ?? 'omit'" @change="dataset.censored = ($event.target as HTMLSelectElement).value as typeof dataset.censored">
+                <option v-for="m in CENSORED_MODES" :key="m" :value="m">{{ $t(`checks.mode.${m}`) }}</option>
+              </select>
+            </label>
+            <button v-if="checkFix(c) !== null" class="btn" @click="applyFix(c)">{{ c.kind === 'unitInCell' && c.converted ? $t('checks.convert') : $t('checks.fix', { value: checkFix(c) }) }}</button>
+            <button v-if="'row' in c" class="btn quiet" @click="goToCheck(c)">{{ $t('checks.go') }}</button>
+            <button v-if="c.kind !== 'censored'" class="btn quiet" @click="ignoreCheck(c)">{{ $t('checks.ignore') }}</button>
+          </span>
+        </li>
+      </ul>
+      <p v-else class="checks-intro">{{ $t('checks.none') }}</p>
+      <button v-if="dataset.ignoredChecks?.length" class="link" @click="dataset.ignoredChecks = undefined">{{ $t('checks.restore', { n: dataset.ignoredChecks.length }, dataset.ignoredChecks.length) }}</button>
+    </section>
     <div v-if="find" class="findbar" role="search" :aria-label="$t('grid.find')">
       <input ref="findInput" v-model="find.query" class="fin" type="search" :placeholder="$t('grid.findPlaceholder')" :aria-label="$t('grid.findPlaceholder')" @input="find.at = -1; find.done = null" @keydown.enter.prevent="goHit($event.shiftKey ? -1 : 1)" @keydown.esc="find = null" />
       <span class="count" aria-live="polite">{{ !find.query ? '' : find.at >= 0 && hits.length ? $t('grid.hits', { at: find.at + 1, n: hits.length }) : $t('grid.found', { n: hits.length }, hits.length) }}</span>
@@ -706,10 +779,10 @@ function exportCsv() {
             <template v-for="{ col, c } in visible" :key="col.id">
               <td
                 :class="[
-                  { num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula, ex: isExcluded(row[c] ?? ''), suspect: suspects.has(`${r}:${c}`), insel: inRange(r, c), infill: inFill(r, c), hit: hitSet.has(`${r}:${c}`), noted: !!metaOf(r, c)?.note },
+                  { num: col.kind === 'number', bad: !col.formula && isInvalid(col, row[c] ?? ''), fx: col.formula, ex: isExcluded(row[c] ?? ''), suspect: suspects.has(`${r}:${c}`), checked: checkCells.has(`${r}:${c}`), insel: inRange(r, c), infill: inFill(r, c), hit: hitSet.has(`${r}:${c}`), noted: !!metaOf(r, c)?.note },
                   metaOf(r, c)?.color ? `mark-${metaOf(r, c)!.color}` : '',
                 ]"
-                :title="[metaOf(r, c)?.note, isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : isExcluded(row[c] ?? '') ? $t('outliers.excludedCell') : suspectTitle(r, c)].filter(Boolean).join(' · ') || undefined"
+                :title="[metaOf(r, c)?.note, isInvalid(col, row[c] ?? '') ? $t('dataset.invalid') : isExcluded(row[c] ?? '') ? $t('outliers.excludedCell') : suspectTitle(r, c), cellCheckTitle(r, c)].filter(Boolean).join(' · ') || undefined"
                 @mousedown="onCellDown($event, r, c)"
                 @mouseenter="onCellEnter($event, r, c)"
               >
@@ -854,6 +927,21 @@ td.ex { background: var(--subtle-2); }
 .selbar span { margin-right: 4px; font-weight: 600; }
 td.ex input { color: var(--faint); text-decoration: line-through; }
 td.suspect { position: relative; }
+td.checked { position: relative; }
+td.checked::before { content: ''; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 8px 8px 0; border-color: transparent var(--warn-border) transparent transparent; pointer-events: none; }
+.warnbtn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn-text); }
+.count-badge { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: var(--warn-text); color: var(--surface); font-size: 0.6875rem; font-weight: 700; line-height: 18px; text-align: center; }
+.checks { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--warn-border); border-radius: 10px; background: var(--warn-bg); font-size: 0.8125rem; }
+.checks ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+.checks-intro { margin: 0; color: var(--text-2); }
+.check { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 8px; background: var(--surface); }
+.check .where { font-weight: 600; color: var(--text); }
+.check .msg { flex: 1 1 260px; color: var(--text-2); }
+.check .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.check .btn { height: 28px; padding: 0 10px; }
+.censored { display: inline-flex; align-items: center; gap: 6px; }
+.censored select { height: 28px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.checks .link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent-text, var(--accent)); text-decoration: underline; font-size: 0.8125rem; cursor: pointer; }
 td.suspect::after { content: ''; position: absolute; top: 4px; left: 4px; width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; pointer-events: none; }
 .exn { margin-left: 6px; color: var(--muted); }
 .btn:disabled { opacity: .45; }

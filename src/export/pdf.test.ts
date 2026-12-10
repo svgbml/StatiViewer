@@ -49,9 +49,12 @@ function project(rows = 4): Project {
 async function text(bytes: Uint8Array) {
   const { execFileSync } = await import('node:child_process')
   const { writeFileSync, mkdtempSync } = await import('node:fs')
-  const dir = mkdtempSync('/tmp/pdf-')
-  writeFileSync(`${dir}/a.pdf`, bytes)
-  return execFileSync('pdftotext', ['-layout', `${dir}/a.pdf`, '-']).toString()
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  // De tijdelijke map van het systeem, zodat de test ook op Windows draait.
+  const file = join(mkdtempSync(join(tmpdir(), 'pdf-')), 'a.pdf')
+  writeFileSync(file, bytes)
+  return execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', file, '-']).toString('utf8')
 }
 
 describe('PDF (v0.35.0)', () => {

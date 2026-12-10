@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Figure, buildFigureSpec, figurePanels, panelLetter } from '../charts/figure'
+import { calcView } from '../data/checks'
 import { download, fileName } from '../data/download'
 import { COPY_DPI, copyImage } from '../export/clipboard'
 import { outputLocales } from '../output'
@@ -31,10 +32,10 @@ function openPanel(i: number | null) {
   p.ds.currentOutput = p.chart.id
 }
 const spec = computed(() =>
-  buildFigureSpec(props.figure, charts.value, props.project.datasets, {
+  buildFigureSpec(props.figure, charts.value, props.project.datasets.map(calcView), {
     locale: loc.value.numbers,
     words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
-    datasets: props.project.datasets,
+    datasets: props.project.datasets.map(calcView),
   }),
 )
 

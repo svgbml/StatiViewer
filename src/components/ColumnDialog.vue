@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, insertColumn, newId, removeColumn, removeEmptyGroups, sortRows } from '../data/dataset'
+import { type Dataset, insertColumn, newId, parseNumber, removeColumn, removeEmptyGroups, sortRows } from '../data/dataset'
+import { limitsOf } from '../data/checks'
 import FormulaEditor from './FormulaEditor.vue'
 import { QUANTITIES, type Quantity, detectQuantity, isIndependent, looksLikeSetting } from '../data/quantity'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const emit = defineEmits<{ close: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const root = ref<HTMLElement>()
 const col = computed(() => props.dataset.columns[props.index]!)
@@ -28,6 +29,25 @@ function setQuantity(e: Event) {
   else delete col.value.quantity
 }
 const vFocus = { mounted: (el: HTMLInputElement) => (el.focus(), el.select()) }
+
+// Grenzen en detectiegrens (v0.40.0, ADR 0032). Een leeg veld is geen grens; zonder eigen grenzen geldt de standaard.
+const limits = computed(() => limitsOf(col.value))
+const show = (v: number | null | undefined) => (v === null || v === undefined ? '' : locale.value === 'en' ? String(v) : String(v).replace('.', ','))
+function setLimit(which: 'min' | 'max', e: Event) {
+  const text = (e.target as HTMLInputElement).value
+  const v = text.trim() ? parseNumber(text) : null
+  if (text.trim() && v === null) return
+  const next = { min: limits.value.min, max: limits.value.max, [which]: v }
+  col.value.limits = next
+}
+function resetLimits() {
+  delete col.value.limits
+}
+function setBound(which: 'lod' | 'loq', e: Event) {
+  const v = parseNumber((e.target as HTMLInputElement).value)
+  if (v === null || v < 0) delete col.value[which]
+  else col.value[which] = v
+}
 
 function setGroup(e: Event) {
   const value = (e.target as HTMLSelectElement).value
@@ -120,6 +140,20 @@ onBeforeUnmount(() => {
       </select>
     </label>
     <label v-if="group" class="fl">{{ $t('column.groupName') }}<input v-model="group.name" class="in" type="text" /></label>
+    <template v-if="col.kind === 'number' && !col.formula">
+      <div class="fl">
+        <span :title="$t('column.limitsHint')">{{ $t('column.limits') }}<button v-if="col.limits" class="reset" @click="resetLimits">{{ $t('column.limitsReset') }}</button></span>
+        <div class="row">
+          <label class="fl sub">{{ $t('column.min') }}<input class="in" type="text" inputmode="decimal" :value="show(limits.min)" :placeholder="$t('column.noLimit')" @change="setLimit('min', $event)" /></label>
+          <label class="fl sub">{{ $t('column.max') }}<input class="in" type="text" inputmode="decimal" :value="show(limits.max)" :placeholder="$t('column.noLimit')" @change="setLimit('max', $event)" /></label>
+        </div>
+        <span class="hint">{{ limits.custom ? $t('column.limitsOwn') : $t('column.limitsDefault') }}</span>
+      </div>
+      <div class="row">
+        <label class="fl sub" :title="$t('column.lodHint')">{{ $t('column.lod') }}<input class="in" type="text" inputmode="decimal" :value="show(col.lod)" @change="setBound('lod', $event)" /></label>
+        <label class="fl sub" :title="$t('column.lodHint')">{{ $t('column.loq') }}<input class="in" type="text" inputmode="decimal" :value="show(col.loq)" @change="setBound('loq', $event)" /></label>
+      </div>
+    </template>
     <div class="sep" />
     <div class="menu">
       <button class="mi" @click="sort(1)">{{ $t('column.sortAsc') }}</button>
@@ -146,6 +180,9 @@ onBeforeUnmount(() => {
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
 .seg button:disabled { color: var(--faint); }
 .sep { height: 1px; background: var(--subtle-2); }
+.row .fl.sub { flex: 1; font-weight: 400; }
+.hint { font-weight: 400; color: var(--muted); }
+.reset { margin-left: 8px; padding: 0; border: 0; background: none; color: var(--accent-text, var(--accent)); font-size: 0.75rem; font-weight: 400; text-decoration: underline; cursor: pointer; }
 .menu { display: flex; flex-direction: column; }
 .mi { height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font-size: 0.875rem; text-align: left; }
 .mi:hover:not(:disabled) { background: var(--subtle); }

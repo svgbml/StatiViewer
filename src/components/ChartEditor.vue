@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TOGGLES, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
+import { calcView } from '../data/checks'
 import { store } from '../store'
 import { cellRequest, learnRequest } from '../ui'
 import { nextTick } from 'vue'
@@ -140,7 +141,7 @@ const loc = computed(() => outputLocales(locale.value, props.chart))
 const buildOpts = computed(() => ({
   locale: loc.value.numbers,
   words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }) },
-  datasets: store.current.value?.datasets ?? [],
+  datasets: (store.current.value?.datasets ?? []).map(calcView),
 }))
 const spec = computed(() => buildSpec(props.dataset, props.chart, buildOpts.value))
 const figPrefix = computed(() => t('share.figurePrefix', { n: outputNumber(props.chart.id)?.n ?? 1 }, { locale: loc.value.words }))

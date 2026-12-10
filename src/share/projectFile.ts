@@ -1,7 +1,7 @@
 import { STEP_FILLS, STEP_SHAPES, type Schema } from '../charts/schema'
 import { CELL_COLORS } from '../data/grid'
 import { type Project, cleanLabels } from '../projects'
-import { checkChart, checkFigure, checkTable, checkTest, datasetSettings, formula, quantity } from './sanitize'
+import { checkChart, checkFigure, checkTable, checkTest, columnLimits, datasetSettings, formula, num, quantity } from './sanitize'
 
 /**
  * Een project als bestand of link (ADR 0006 en 0013). Wat binnenkomt is onbetrouwbaar: het wordt eerst
@@ -61,6 +61,9 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
   const fixed = columns.map((c) => {
     const f = formula(c.formula)
     const q = quantity(c.quantity)
+    const limits = columnLimits(c.limits) as { min?: number | null; max?: number | null } | undefined
+    const lod = num(0)(c.lod)
+    const loq = num(0)(c.loq)
     return {
       id: c.id as string,
       name: str(c.name),
@@ -69,6 +72,9 @@ function checkDataset(v: unknown): Project['datasets'][number] | null {
       group: typeof c.group === 'string' && groupIds.has(c.group) ? c.group : null,
       ...(q ? { quantity: q } : {}),
       ...(f ? { formula: f } : {}),
+      ...(limits && (limits.min != null || limits.max != null) ? { limits } : {}),
+      ...(lod !== undefined ? { lod } : {}),
+      ...(loq !== undefined ? { loq } : {}),
     }
   })
   const width = fixed.length

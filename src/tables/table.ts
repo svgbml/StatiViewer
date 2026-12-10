@@ -1,4 +1,5 @@
-import { type Dataset, groupUnit, headerLabel, newId, parseNumber } from '../data/dataset'
+import { type Dataset, cellText, groupUnit, headerLabel, looksCensored, newId, parseNumber } from '../data/dataset'
+import { original } from '../data/checks'
 import { maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
 import { describe, groupValues, rowStats } from '../stats/stats'
@@ -139,7 +140,12 @@ export function tableColumns(ds: Dataset, kind: TableKind, words: Words = DUTCH,
         unit: c.unit,
         numeric,
         decimals: inputDecimals(ds, [i]),
-        cell: (r) => (numeric ? parseNumber(ds.rows[r]?.[i] ?? '') : (ds.rows[r]?.[i] ?? '')),
+        cell: (r) => {
+          // Zoals ingevoerd: `<0,05` blijft `<0,05`, ook als hij meerekent als 0,025 (ADR 0032).
+          const entered = original(ds).rows[r]?.[i] ?? ''
+          if (kind === 'data' && numeric && looksCensored(entered)) return cellText(entered).trim()
+          return numeric ? parseNumber(ds.rows[r]?.[i] ?? '') : (ds.rows[r]?.[i] ?? '')
+        },
         group: kind === 'data' ? (c.group ?? undefined) : undefined,
       })
     }

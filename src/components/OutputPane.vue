@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Dataset } from '../data/dataset'
+import { calcView } from '../data/checks'
 import type { Project } from '../projects'
 import { addChart, addTable as addTableTo, addTest as addTestTo } from '../outputs'
 import ChartEditor from './ChartEditor.vue'
@@ -11,6 +12,8 @@ import StatsPanel from './StatsPanel.vue'
 
 const props = defineProps<{ project: Project; dataset: Dataset }>()
 const { t } = useI18n()
+/** Wat de uitvoer ziet: cellen als `<0,05` met de gekozen rekenwaarde (ADR 0032). */
+const calc = computed(() => calcView(props.dataset))
 
 const charts = computed(() => (props.project.charts ?? []).filter((c) => c.datasetId === props.dataset.id))
 const current = computed(() => charts.value.find((c) => c.id === props.dataset.currentOutput))
@@ -60,10 +63,10 @@ function remove(id: string) {
       </button>
     </div>
     <div class="body">
-      <TestEditor v-if="currentTest" :key="currentTest.id" :dataset="dataset" :test="currentTest" @remove="removeTest(currentTest.id)" />
-      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="dataset" :table="currentTable" :tests="tests" @remove="removeTable(currentTable.id)" />
-      <ChartEditor v-else-if="current" :key="current.id" :dataset="dataset" :chart="current" @remove="remove(current.id)" />
-      <StatsPanel v-else :dataset="dataset" />
+      <TestEditor v-if="currentTest" :key="currentTest.id" :dataset="calc" :test="currentTest" @remove="removeTest(currentTest.id)" />
+      <TableEditor v-else-if="currentTable" :key="currentTable.id" :dataset="calc" :table="currentTable" :tests="tests" @remove="removeTable(currentTable.id)" />
+      <ChartEditor v-else-if="current" :key="current.id" :dataset="calc" :chart="current" @remove="remove(current.id)" />
+      <StatsPanel v-else :dataset="calc" />
     </div>
   </section>
 </template>

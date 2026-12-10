@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type Dataset, cellText, isExcluded, setExcluded } from '../data/dataset'
+import { original } from '../data/checks'
 import { fixed } from '../format'
 import { OUTLIER_METHODS, regressionDiagnostics } from '../stats/outliers'
 import { resolveRef, series } from '../stats/stats'
@@ -23,7 +24,7 @@ const suspects = computed(() =>
   findSuspects(ds.value).map((s) => ({
     ...s,
     where: where(s.row, s.column),
-    text: cellText(ds.value.rows[s.row]![s.column]!),
+    text: cellText(original(ds.value).rows[s.row]![s.column]!),
     detail: t(`outliers.title.${s.test}`, { stat: fixed(s.stat, 3, locale.value), crit: fixed(s.critical, 3, locale.value), n: s.n, lo: fixed(s.lo ?? null, 3, locale.value), hi: fixed(s.hi ?? null, 3, locale.value) }),
   })),
 )
@@ -55,7 +56,7 @@ const around = computed(() => {
 })
 
 const excluded = computed(() =>
-  ds.value.rows.flatMap((row, r) => row.flatMap((cell, c) => (isExcluded(cell) ? [{ r, c, where: where(r, c), text: cellText(cell) }] : []))),
+  original(ds.value).rows.flatMap((row, r) => row.flatMap((cell, c) => (isExcluded(cell) ? [{ r, c, where: where(r, c), text: cellText(cell) }] : []))),
 )
 </script>
 
@@ -74,7 +75,7 @@ const excluded = computed(() =>
       <li v-for="s in suspects" :key="`${s.row}:${s.column}`">
         <span class="dot" aria-hidden="true" />
         <span class="what"><b>{{ s.text }}</b> · {{ s.where }}<br /><span class="detail">{{ s.detail }} {{ $t(`outliers.among.${s.among}`) }}</span></span>
-        <button class="btn" @click="setExcluded(dataset.rows[s.row]!, s.column, true)">{{ $t('outliers.exclude') }}</button>
+        <button class="btn" @click="setExcluded(original(dataset).rows[s.row]!, s.column, true)">{{ $t('outliers.exclude') }}</button>
       </li>
     </ul>
     <p class="hint">{{ $t(`outliers.methodHint.${method}`) }} {{ $t('outliers.explain') }}</p>
@@ -85,7 +86,7 @@ const excluded = computed(() =>
         <li v-for="p in around.points" :key="p.r">
           <span class="dot" :class="{ heavy: !p.far }" aria-hidden="true" />
           <span class="what"><b>{{ p.text }}</b><br /><span class="detail">{{ p.detail }}</span></span>
-          <button v-if="p.c !== null" class="btn" @click="setExcluded(dataset.rows[p.r]!, p.c, true)">{{ $t('outliers.exclude') }}</button>
+          <button v-if="p.c !== null" class="btn" @click="setExcluded(original(dataset).rows[p.r]!, p.c, true)">{{ $t('outliers.exclude') }}</button>
         </li>
       </ul>
       <p class="hint">{{ $t('outliers.around.explain') }}</p>
@@ -95,7 +96,7 @@ const excluded = computed(() =>
       <ul class="list">
         <li v-for="e in excluded" :key="`${e.r}:${e.c}`">
           <span class="what"><s>{{ e.text }}</s> · {{ e.where }}</span>
-          <button class="btn" @click="setExcluded(dataset.rows[e.r]!, e.c, false)">{{ $t('outliers.include') }}</button>
+          <button class="btn" @click="setExcluded(original(dataset).rows[e.r]!, e.c, false)">{{ $t('outliers.include') }}</button>
         </li>
       </ul>
     </template>

@@ -4,6 +4,7 @@ import { type BuildOptions, buildSpec, normalizeChart } from '../charts/builder'
 import { buildFigureSpec, figurePanels } from '../charts/figure'
 import { schemaSvg } from '../charts/schema'
 import { cellText } from '../data/dataset'
+import { calcView } from '../data/checks'
 import { type Lang } from '../i18n'
 import { outputLocales } from '../output'
 import type { Project } from '../projects'
@@ -85,7 +86,7 @@ export function buildReport(project: Project, o: ReportOptions): Report {
   for (const s of schemas) if (s.steps.length) blocks.push(image(s.id, siteWords, s.caption || s.name, { svg: o.light ? '' : schemaSvg(s) }))
   if (o.methods) for (const p of methodsParagraphs(project, lang, o.version ?? '', date.getFullYear())) blocks.push({ kind: 'text', text: p })
 
-  for (const ds of project.datasets) {
+  for (const ds of project.datasets.map(calcView)) {
     blocks.push({ kind: 'heading', text: `${siteWords.results}: ${ds.name}` })
     if (o.notes && ds.notes?.trim()) {
       blocks.push({ kind: 'text', text: siteWords.notes, bold: true })
@@ -102,7 +103,7 @@ export function buildReport(project: Project, o: ReportOptions): Report {
       const c = normalizeChart({ ...chart })
       const loc = outputLocales(site, c)
       const w = o.words(loc.words)
-      const spec = o.light ? ({} as TopLevelSpec) : buildSpec(ds, c, { locale: loc.numbers, words: w.chart, datasets: project.datasets })
+      const spec = o.light ? ({} as TopLevelSpec) : buildSpec(ds, c, { locale: loc.numbers, words: w.chart, datasets: project.datasets.map(calcView) })
       blocks.push(image(c.id, w, c.caption || c.name, { spec, locale: loc.numbers }))
     }
     for (const test of (project.tests ?? []).filter((x) => x.datasetId === ds.id)) {
@@ -121,7 +122,7 @@ export function buildReport(project: Project, o: ReportOptions): Report {
     if (!figurePanels(fig, project.charts ?? [], project.datasets).length) continue
     const loc = outputLocales(site, fig)
     const w = o.words(loc.words)
-    const spec = o.light ? ({} as TopLevelSpec) : buildFigureSpec(fig, project.charts ?? [], project.datasets, { locale: loc.numbers, words: w.chart, datasets: project.datasets })
+    const spec = o.light ? ({} as TopLevelSpec) : buildFigureSpec(fig, project.charts ?? [], project.datasets.map(calcView), { locale: loc.numbers, words: w.chart, datasets: project.datasets.map(calcView) })
     if (spec) blocks.push(image(fig.id, w, fig.caption || fig.name, { spec, locale: loc.numbers }))
   }
 

@@ -25,6 +25,11 @@ function full(): Project {
   a.model = { kind: 'nonlinear', y: ref(1), xs: [ref(0)], formula: 'a*exp(b*x)', start: { a: '1', b: '0,1' }, time: null, event: null, group: null, stat: 'median', samples: [ref(1)] }
   a.columns[0]!.quantity = 'time'
   a.columns[1]!.hidden = true
+  a.columns[1]!.limits = { min: 0, max: null }
+  a.columns[1]!.lod = 0.02
+  a.columns[1]!.loq = 0.06
+  a.censored = 'half'
+  a.ignoredChecks = ['limit:0:x']
   a.columns.push({ id: 'f1', name: 'log', unit: '', kind: 'number', group: null, formula: { op: 'log10', of: a.columns[1]!.id } })
   a.columns.push({ id: 'f2', name: 'expr', unit: '', kind: 'number', group: null, formula: { op: 'expr', expr: '{c:f1} * 2' } })
   for (const r of a.rows) r.push('', '')

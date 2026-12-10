@@ -433,6 +433,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een geplakte dataset met een vergeten komma, gemengde eenheden en een `<LOD` vanzelf de juiste waarschuwingen krijgt, zonder dat er iets geweigerd wordt.
 
+**Klaar**: een knop Controle met teller wijst een vergeten komma aan (vergeleken met de herhalingen in de rij of de buren in de kolom), een eenheid in de cel (met ‘Verbeteren’ of ‘Omrekenen’), gemengde eenheden in een groep en waarden buiten de grenzen. Grenzen zijn per kolom in te stellen en geven alleen een waarschuwing. `<0,05`, `<LOD` en `n.d.` rekenen mee volgens een keuze: weglaten, de helft, grens/√2, de grens of 0; een tabel ‘zoals ingevoerd’ houdt `<0,05`. ‘Testdata maken’ geeft zes soorten krommen met ruis en een zaadgetal. In de browser getest met de Bradford-reeks (1146 → 1,146) en `<0,05`. Zie ADR 0032.
+
 ### v0.41.0: Meer apparaten en qPCR
 - qPCR-exports importeren: Ct-waarden uit Bio-Rad CFX en QuantStudio (107)
 - ΔΔCt-methode met referentiegen, ook met efficiëntiecorrectie volgens Pfaffl (117)
