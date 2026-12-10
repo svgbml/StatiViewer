@@ -89,6 +89,18 @@
       "when": "With lists of genes, species or substances from different measurements or sources.",
       "example": "Genes that go up under three different treatments.",
       "careful": "The circles are not drawn to size; read the numbers."
+    },
+    "photo": {
+      "what": "A photo as a panel, with labels, arrows, a scale bar or the size of gel bands.",
+      "when": "For a setup, a gel, a plate or a microscope image next to your charts in one figure.",
+      "example": "Figure 1A: the gel with PCR products, 1B: the calibration line.",
+      "careful": "Do not edit a photo in a way that changes the result: only cropping and brightness of the whole image are normal. Reading gel bands only works within the ladder."
+    },
+    "map": {
+      "what": "Sampling sites as points on a small map, with a scale bar and north.",
+      "when": "In fieldwork, to show where you measured.",
+      "example": "Six spots along a ditch with their nitrate content as colour.",
+      "careful": "There is no base map (roads, water). Use decimal degrees; convert degrees-minutes-seconds first."
     }
   },
   "tests": {

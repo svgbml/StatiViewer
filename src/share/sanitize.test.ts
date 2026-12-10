@@ -160,3 +160,15 @@ describe('projectbestand: controle per veld', () => {
     expect(fails).toEqual([])
   }, 120_000)
 })
+
+describe('foto in een grafiek (v0.49.0)', () => {
+  it('houdt een PNG-foto, weigert een SVG-foto', async () => {
+    const { checkChart } = await import('./sanitize')
+    const { datasetFromRows } = await import('../data/dataset')
+    const ds = datasetFromRows('D', [['a'], ['1']], true)
+    const base = { id: 'c1', type: 'photo', name: 'F' }
+    const png = { src: 'data:image/png;base64,AAAA', width: 10, height: 5, bands: [{ x: 1, y: 2, size: 100 }] }
+    expect(checkChart({ ...base, photo: png }, ds).photo?.bands).toEqual([{ x: 1, y: 2, size: 100 }])
+    expect(checkChart({ ...base, photo: { ...png, src: 'data:image/svg+xml;base64,AAAA' } }, ds).photo ?? null).toBeNull()
+  })
+})

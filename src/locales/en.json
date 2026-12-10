@@ -316,7 +316,9 @@
       "contour": "Contour",
       "surface": "3D surface",
       "radar": "Radar",
-      "venn": "Venn"
+      "venn": "Venn",
+      "photo": "Photo",
+      "map": "Map"
     },
     "x": "x-axis",
     "y": "y-axis",
@@ -433,7 +435,9 @@
       "contour": "x and two series: y and the outcome z. A quadratic response surface is fitted through the points (z = b₀ + b₁x + b₂y + b₃x² + b₄y² + b₅xy); the colours and white lines show that surface, the crosses the measurements.",
       "surface": "The same response surface as in Contour, as a 3D wireframe. Useful to see the shape; reading values works better in the contour plot.",
       "radar": "x: a text column with the names; each name becomes a line. Choose at least three series as axes. Each axis runs from 0 to the largest value on that axis.",
-      "venn": "Choose two or three columns with names (for example genes or species). The numbers count how many names fall in each region; capitals do not matter. The circles are the same size, even if the lists are not."
+      "venn": "Choose two or three columns with names (for example genes or species). The numbers count how many names fall in each region; capitals do not matter. The circles are the same size, even if the lists are not.",
+      "photo": "A photo (setup, gel, plate, microscope) as a chart, so it can be a panel in a figure next to a chart. Place labels and arrows by clicking; change the text under ‘Notes’.",
+      "map": "x: longitude, first series: latitude (decimal degrees, like 52.0907 and 5.1214), optionally a second series as colour. Names come from the first text column. Distances are right up to a few hundred kilometres; there is no base map."
     },
     "errorColY": "± y from column",
     "errorColX": "± x from column",
@@ -490,7 +494,8 @@
     "insetXTo": "x to",
     "insetYFrom": "y from",
     "insetYTo": "y to",
-    "insetHint": "Give an x range (and optionally a y range) to show that part enlarged in a corner of the chart. The corner with the fewest points is chosen; a dashed frame shows where the part is."
+    "insetHint": "Give an x range (and optionally a y range) to show that part enlarged in a corner of the chart. The corner with the fewest points is chosen; a dashed frame shows where the part is.",
+    "moreTypes": "More types…"
   },
   "table": {
     "defaultName": "Table {n}",
@@ -2346,5 +2351,36 @@
     "toDataset": "As dataset with chart",
     "datasetName": "{name}: initial rate",
     "note": "Initial rate per well: slope over {n} points ({method})."
+  },
+  "photo": {
+    "choose": "Choose photo",
+    "replace": "Other photo",
+    "privacy": "The photo stays on this device, in the project.",
+    "readError": "This image cannot be read.",
+    "clickMode": "Clicking on the photo places",
+    "modes": {
+      "label": "Label",
+      "ladder": "Ladder band",
+      "band": "Sample band"
+    },
+    "modeHints": {
+      "label": "Click where the arrow should point. Change the text and direction under ‘Notes’.",
+      "ladder": "Click each band of the ladder and enter its size (bp). More bands give a better reading.",
+      "band": "Click a band of your sample: its size is read from the ladder."
+    },
+    "alt": "The photo; click to mark",
+    "scaleBar": "Scale bar",
+    "realWidth": "Width of the photo",
+    "unit": "Unit",
+    "bar": "Bar",
+    "scaleHint": "Enter how wide the whole photo is in reality (for a microscope: the field of view at this magnification, or measure it with a stage micrometer). The bar goes bottom right.",
+    "band": "Band",
+    "distance": "Position",
+    "size": "Size",
+    "removeBand": "Remove band",
+    "outside": "outside the ladder, unreliable",
+    "needLadder": "first two ladder bands",
+    "fit": "Ladder: log₁₀(size) against migration distance, R² = {r2}.",
+    "newLabel": "Label"
   }
 }

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { TopLevelSpec } from 'vega-lite'
 import { animationRows, canAnimate, frameInput, frameSizes, framesToGif, pinDomains } from '../charts/animate'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, BASIC_TYPES, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { calcView } from '../data/checks'
@@ -23,12 +23,14 @@ import { outputLocales } from '../output'
 import { outputNumber } from '../numbering'
 import ChartView from './ChartView.vue'
 import OutputLanguage from './OutputLanguage.vue'
+import PhotoTool from './PhotoTool.vue'
 
 const props = defineProps<{ dataset: Dataset; chart: Chart }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
-const TYPES = CHART_TYPES
+const TYPES = BASIC_TYPES
+const MORE_TYPES = CHART_TYPES.filter((t) => !BASIC_TYPES.includes(t))
 const STYLE_NAMES: StyleName[] = ['report', 'presentation', 'screen']
 normalizeChart(props.chart)
 const confirming = ref(false)
@@ -39,7 +41,7 @@ const usesX = computed(() => !NO_X.includes(props.chart.type))
 const xOptions = computed(() => (TEXT_X.includes(props.chart.type) ? options.value : numeric.value))
 /** Reeksen om te kiezen: bij een Venn-diagram ook tekstkolommen (lijsten met namen). */
 const yChoices = computed(() => (props.chart.type === 'venn' ? options.value : numeric.value))
-const SPECIAL = ['qq', 'volcano', 'forest', 'contour', 'surface', 'radar', 'venn']
+const SPECIAL = ['qq', 'volcano', 'forest', 'contour', 'surface', 'radar', 'venn', 'map', 'photo']
 const HINTED = ['violin', 'beeswarm', ...SPECIAL]
 const hasGroups = computed(() => props.chart.y.some((y) => y.startsWith('g:')))
 const numericX = computed(() => props.chart.type === 'scatter' || props.chart.type === 'line')
@@ -67,8 +69,8 @@ const toggles = computed(() =>
     const type = props.chart.type
     if (SPECIAL.includes(type)) {
       if (key === 'legend') return type === 'radar' || (type === 'qq' && props.chart.y.length > 1)
-      if (key === 'dataLabels') return type === 'volcano' || type === 'forest'
-      if (key === 'grid' || key === 'axisTitles' || key === 'units') return type !== 'venn' && type !== 'radar' && type !== 'surface'
+      if (key === 'dataLabels') return type === 'volcano' || type === 'forest' || type === 'map'
+      if (key === 'grid' || key === 'axisTitles' || key === 'units') return !['venn', 'radar', 'surface', 'map', 'photo'].includes(type)
       return false
     }
     if (key === 'legend') return type === 'pie' || (props.chart.y.length + (props.chart.y2?.length ?? 0) > 1 && type !== 'histogram' && type !== 'violin' && type !== 'beeswarm')
@@ -322,7 +324,7 @@ function cellOf(ds: Dataset, ref: string, row: number) {
 function addNote() {
   const c = props.chart
   const data = (spec.value as { data?: { values?: { x: unknown; y: number }[] } }).data?.values ?? []
-  const p = data.find((d) => typeof d.x === 'number') as { x: number; y: number } | undefined
+  const p = c.type === 'photo' && c.photo ? { x: Math.round(c.photo.width / 2), y: Math.round(c.photo.height / 2) } : (data.find((d) => typeof d.x === 'number') as { x: number; y: number } | undefined)
   ;(c.annotations ??= []).push({ id: newId(), x: p?.x ?? 0, y: p?.y ?? 0, text: t('chart.noteText'), arrow: true, dx: 40, dy: -40 })
   notesOpen.value = true
 }
@@ -437,6 +439,11 @@ function setType(type: ChartType) {
   const want = type === 'forest' ? 3 : type === 'contour' || type === 'surface' ? 2 : type === 'radar' ? 3 : type === 'venn' ? 2 : 1
   if (c.y.length < want || (type === 'venn' && c.y.length > 3)) c.y = defaultY(type, options.value, c.x, c.y[0] ?? null)
   if (type === 'volcano') c.y = c.y.slice(0, 1)
+  if (type === 'map') {
+    const m = newChart(props.dataset, 'map', c.name)
+    c.x = m.x
+    c.y = m.y
+  }
 }
 function setInset(i: 0 | 1 | 2 | 3, e: Event) {
   const v = parseNumber((e.target as HTMLInputElement).value)
@@ -473,13 +480,18 @@ function setBins(e: Event) {
       <div role="group" :aria-label="$t('chart.type')" class="seg">
         <button v-for="type in TYPES" :key="type" :aria-pressed="chart.type === type" @click="setType(type)">{{ $t(`chart.types.${type}`) }}</button>
       </div>
+      <select class="in more" :class="{ on: MORE_TYPES.includes(chart.type) }" :aria-label="$t('chart.moreTypes')" :value="MORE_TYPES.includes(chart.type) ? chart.type : ''" @change="setType(($event.target as HTMLSelectElement).value as ChartType)">
+        <option value="" disabled>{{ $t('chart.moreTypes') }}</option>
+        <option v-for="type in MORE_TYPES" :key="type" :value="type">{{ $t(`chart.types.${type}`) }}</option>
+      </select>
       <button class="help" :aria-label="$t('learn.explainChart')" :title="$t('learn.explainChart')" @click="learnRequest = { tab: 'charts', id: chart.type }">?</button>
       <div role="group" :aria-label="$t('chart.style')" class="seg">
         <button v-for="style in STYLE_NAMES" :key="style" :aria-pressed="chart.style === style" :title="$t(`chart.styleHints.${style}`)" @click="applyStyle(chart, style)">{{ $t(`chart.styles.${style}`) }}</button>
       </div>
     </div>
 
-    <div class="axes">
+    <PhotoTool v-if="chart.type === 'photo'" :chart="chart" />
+    <div v-if="chart.type !== 'photo'" class="axes">
       <label v-if="usesX" class="fl">
         {{ $t('chart.x') }}
         <select v-model="chart.x" class="in">
@@ -742,7 +754,7 @@ function setBins(e: Event) {
       <p v-if="numericX" class="hint">{{ $t('chart.insetHint') }}</p>
     </details>
 
-    <details v-if="numericX" class="texts" :open="notesOpen" @toggle="notesOpen = ($event.target as HTMLDetailsElement).open">
+    <details v-if="numericX || (chart.type === 'photo' && chart.photo)" class="texts" :open="notesOpen" @toggle="notesOpen = ($event.target as HTMLDetailsElement).open">
       <summary>{{ $t('chart.notes') }}</summary>
       <div class="notes">
         <div v-for="(n, i) in chart.annotations ?? []" :key="n.id" class="note" :data-part="`note-${n.id}`" :class="{ flash: flash === `note-${n.id}` }">
@@ -829,6 +841,8 @@ function setBins(e: Event) {
 .in.small { height: 30px; }
 .in.num { width: 110px; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.in.more { width: auto; height: 34px; }
+.in.more.on { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; font-weight: 400; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }

@@ -89,6 +89,18 @@
       "when": "Bij lijsten van genen, soorten of stoffen uit verschillende metingen of bronnen.",
       "example": "Genen die omhoog gaan bij drie verschillende behandelingen.",
       "careful": "De cirkels zijn niet naar grootte getekend; lees de getallen."
+    },
+    "photo": {
+      "what": "Een foto als paneel, met labels, pijlen, een schaalbalk of de grootte van gelbanden.",
+      "when": "Voor een opstelling, een gel, een plaat of een microscoopbeeld naast je grafieken in één figuur.",
+      "example": "Figuur 1A: de gel met PCR-producten, 1B: de ijklijn.",
+      "careful": "Bewerk een foto niet zo dat de uitkomst verandert: alleen bijsnijden en helderheid van het hele beeld zijn gewoon. Gelbanden aflezen werkt alleen binnen de ladder."
+    },
+    "map": {
+      "what": "Meetlocaties als punten op een kaartje, met een schaalbalk en het noorden.",
+      "when": "Bij veldwerk, om te laten zien waar je gemeten hebt.",
+      "example": "Zes plekken langs een sloot met hun nitraatgehalte als kleur.",
+      "careful": "Er is geen ondergrond (wegen, water). Gebruik decimale graden; graden-minuten-seconden eerst omrekenen."
     }
   },
   "tests": {

@@ -1,0 +1,11 @@
+# Foto's in figuren (v0.49.0)
+
+Een foto is een grafiek van de soort ‘Foto’, net als een kaart (‘Kaart’). De code staat in `src/charts/photo.ts`, de bediening in `PhotoTool.vue`. Omdat een foto een gewone grafiek is, werkt alles wat al voor grafieken werkte vanzelf: paneel in een figuur (A: gel, B: grafiek), export als PNG of SVG, kopiëren, Word, LaTeX en de verslagexport. Een aparte soort ‘afbeelding’ naast grafieken had al die paden opnieuw nodig gehad.
+
+- **De foto** wordt bij het inlezen verkleind tot hoogstens 1600 pixels aan de lange kant en als data-URL in het project bewaard. Hij gaat nergens heen. Bij het openen van een projectbestand komt alleen een data-URL van PNG, JPEG of WebP door, en geen SVG, want een SVG kan scripts bevatten. Het maximum is 12 MB.
+- **Coördinaten** zijn pixels van die verkleinde foto, met y omlaag (de y-schaal is omgedraaid). Een klik op de foto in de editor rekent de schermpositie om naar die pixels, los van hoe groot de foto op het scherm staat.
+- **Labels en pijlen** (161) zijn de bestaande notities. Ze werken al met getallen op x en y, en de editor voor tekst en richting bestond al.
+- **Schaalbalk** (162): je vult de echte breedte van de hele foto in. Op een foto staat geen maat, en een objectmicrometer of het bekende beeldveld geeft die breedte. De balk heeft een rond getal (1, 2 of 5 maal een macht van 10) rond een vijfde van de breedte, tenzij je zelf een lengte kiest.
+- **Gelbanden** (163): klik op de ladderbanden en vul hun grootte in, klik daarna op de banden van het monster. log₁₀(grootte) wordt lineair in de looplengte gepast (kleinste kwadraten): dat is het gangbare semi-logverband, en meer dan dat is met een handvol banden niet te schatten. Een band buiten de ladder krijgt een vraagteken in de figuur en een waarschuwing in de tabel.
+- **Kaart** (164): lengte- en breedtegraad worden omgerekend naar kilometers rond het midden (vlakke benadering), met gelijke schaal op beide assen. Dan klopt de schaalbalk in km. Er is geen ondergrond: die moet van een kaartdienst komen, en dan zou de app gegevens naar buiten sturen en offline niet werken. Lengte- en breedtegraad worden herkend aan de kolomnaam.
+- De zeldzamere soorten (sinds v0.48.0 elf stuks) staan in een keuzelijst ‘Meer soorten…’ naast de acht gewone knoppen, zodat de knoppenrij niet over twee regels loopt.

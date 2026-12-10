@@ -92,6 +92,13 @@ const font: Check<string> = (v) => (typeof v === 'string' && (FONTS.includes(v) 
 const out = { lang: nullable(oneOf(['nl', 'en'] as const)), decimal: nullable(oneOf([',', '.'] as const)) }
 const ids = (max = 200) => arr(str(ID), max)
 
+/** Een foto: alleen een data-URL van een gewone afbeelding (geen SVG, die scripts kan bevatten), hoogstens 12 MB. */
+const photoSrc: Check<string> = (v) => (typeof v === 'string' && v.length <= 12_000_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined)
+const photo = obj(
+  { src: photoSrc, width: num(1, 20_000), height: num(1, 20_000), realWidth: nullable(num(0)), unit: str(20), bar: nullable(num(0)), bands: arr(obj({ x: num(), y: num(), size: nullable(num(0)) }, { size: null }, ['x', 'y']), 500) },
+  { realWidth: null, unit: 'µm', bar: null, bands: [] },
+  ['src', 'width', 'height'],
+)
 const axis = obj({ min: nullable(num()), max: nullable(num()), log: bool }, { min: null, max: null, log: false })
 const TOGGLES = ['grid', 'legend', 'axisTitles', 'units', 'errorBars', 'dataLabels', 'trendline', 'equation', 'significance', 'excluded', 'points', 'band']
 
@@ -137,6 +144,7 @@ export function checkChart(v: Obj, ds: Dataset): Chart {
     journal: nullable(str(100)),
     exportWidthCm: nullable(num(1, 200)),
     inset: nullable(obj({ x: pair, y: nullable(pair) }, { y: null }, ['x'])),
+    photo: nullable(photo),
   })
 }
 

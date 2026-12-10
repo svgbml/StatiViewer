@@ -1,3 +1,4 @@
+import { type Photo, mapSpec, photoSpec } from './photo'
 import { SPECIAL_TYPES, type SpecialType, insetLayers, specialSpec } from './special'
 import type { TopLevelSpec } from 'vega-lite'
 import { type Dataset, cellText, cellValue, groupUnit, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
@@ -14,11 +15,13 @@ import { stars, tCritical, tTestIndependent } from '../stats/tests'
 import { beeswarm, violins } from './shapes'
 import { trendBand } from '../stats/ci'
 
-export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm' | SpecialType
+export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm' | SpecialType | 'photo' | 'map'
 /** Alle grafieksoorten, in de volgorde van de keuzelijst. */
-export const CHART_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm', ...SPECIAL_TYPES]
+export const CHART_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm', ...SPECIAL_TYPES, 'map', 'photo']
+/** De gewone soorten staan als knoppen; de rest in een keuzelijst. */
+export const BASIC_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm']
 /** Grafieksoorten zonder x-kolom: elke reeks is een categorie. */
-export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm', 'qq', 'venn']
+export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm', 'qq', 'venn', 'photo']
 /** Grafieken met categorieën (een tekstkolom) op x. */
 export const TEXT_X: ChartType[] = ['bar', 'pie', 'forest', 'radar']
 export type StyleName = 'report' | 'presentation' | 'screen'
@@ -133,6 +136,8 @@ export interface Chart extends OutputSettings {
   exportWidthCm?: number | null
   /** Ingezoomd stukje in de hoek (v0.48.0): x-bereik en eventueel y-bereik. */
   inset?: { x: [number, number]; y?: [number, number] | null } | null
+  /** Foto met schaalbalk en gelbanden (v0.49.0). */
+  photo?: Photo | null
 }
 
 export interface BuildOptions {
@@ -316,6 +321,14 @@ export function newChart(ds: Dataset, type: ChartType, name: string, style: Styl
   const texts = options.filter((o) => o.kind === 'text').map((o) => o.value)
   const text = texts.find((v) => refRole(ds, v) === 'label') ?? texts[0]
   const x = TEXT_X.includes(type) && text ? text : (x0 ?? numeric.find((v) => v !== y) ?? null)
+  if (type === 'map') {
+    // Kaart: lengtegraad op x, breedtegraad als eerste reeks, herkend aan de kolomnaam.
+    const named = (re: RegExp) => numeric.find((v) => re.test(refLabel(ds, v, false)))
+    const lon = named(/lon|lengte|long|lng|oost|east/i) ?? numeric[0] ?? null
+    const lat = named(/lat|breedte|noord|north/i) ?? numeric.find((v) => v !== lon) ?? null
+    const rest = numeric.find((v) => v !== lon && v !== lat)
+    return { ...newChart(ds, 'scatter', name, style), type, x: lon, y: [lat, rest].filter((v): v is string => !!v), show: styleDefaults(style, type) }
+  }
   return {
     id: newId(),
     datasetId: ds.id,
@@ -519,6 +532,15 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
 
   if (chart.type === 'pie') return pieSpec(ds, chart, base, st, opts)
   if (chart.type === 'violin' || chart.type === 'beeswarm') return distributionSpec(ds, chart, base, st, opts, title, multi)
+  if (chart.type === 'photo') {
+    if (!chart.photo) return { ...base, data: { values: [] }, mark: 'point' } as TopLevelSpec
+    const p = photoSpec(chart.photo, base.width, st.fontSize, opts.locale)
+    return { ...base, ...p, config: { ...base.config, ...p.config }, layer: [...p.layer, ...annotationLayers(chart.annotations ?? [], st, true)] } as TopLevelSpec
+  }
+  if (chart.type === 'map') {
+    const m = mapSpec(ds, chart.x, chart.y, { label: (r) => refLabel(ds, r, show.units), width: base.width, height: base.height, point: st.point, fontSize: st.fontSize, dataLabels: show.dataLabels, locale: opts.locale })
+    return { ...base, ...(m ?? { data: { values: [] }, mark: 'point' }) } as TopLevelSpec
+  }
   if ((SPECIAL_TYPES as string[]).includes(chart.type)) {
     const sp = specialSpec(chart.type as SpecialType, {
       ds, x: chart.x, y: chart.y, label: (r) => refLabel(ds, r, show.units), title, xTitle: chart.xTitle, yTitle: chart.yTitle, palette: pal, color: chart.colors?.[chart.y[0] ?? ''] ?? (chart.palette && chart.palette !== 'okabe' ? pal[0]! : st.color),

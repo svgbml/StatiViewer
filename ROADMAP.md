@@ -539,6 +539,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een figuur met een gelfoto (A) en een grafiek (B) netjes naar Word gaat.
 
+**Klaar**: een foto is een grafiek van de soort ‘Foto’. Zo kan hij als paneel in een figuur en gaat hij mee naar PNG, SVG en Word. Klikken op de foto zet labels met pijlen, ladderbanden en monsterbanden; de grootte van een band komt uit een log-lineaire pasvorm door de ladder. Een schaalbalk volgt uit de echte breedte van de foto. De soort ‘Kaart’ toont meetlocaties met een schaalbalk in km en het noorden. Zie ADR 0041.
+
 ### v0.50.0: Grafiekadvies en toegankelijkheid
 - Grafiekadvies met een reden (165)
 - Alt-tekst bij elke grafiek, voorgesteld uit de data (166)

@@ -316,7 +316,9 @@
       "contour": "Contour",
       "surface": "3D-oppervlak",
       "radar": "Radar",
-      "venn": "Venn"
+      "venn": "Venn",
+      "photo": "Foto",
+      "map": "Kaart"
     },
     "x": "x-as",
     "y": "y-as",
@@ -433,7 +435,9 @@
       "contour": "x en twee reeksen: y en de uitkomst z. Er wordt een kwadratisch responsoppervlak door de punten gepast (z = b₀ + b₁x + b₂y + b₃x² + b₄y² + b₅xy); de kleuren en witte lijnen tonen dat oppervlak, de kruisjes de metingen.",
       "surface": "Hetzelfde responsoppervlak als bij Contour, als draadmodel in 3D. Handig om de vorm te zien; aflezen gaat beter in de contourplot.",
       "radar": "x: een tekstkolom met de namen; elke naam wordt een lijn. Kies minstens drie reeksen als assen. Elke as loopt van 0 tot de grootste waarde op die as.",
-      "venn": "Kies twee of drie kolommen met namen (bijvoorbeeld genen of soorten). De getallen tellen hoeveel namen in elk gebied vallen; hoofdletters tellen niet. De cirkels zijn even groot, ook als de lijsten dat niet zijn."
+      "venn": "Kies twee of drie kolommen met namen (bijvoorbeeld genen of soorten). De getallen tellen hoeveel namen in elk gebied vallen; hoofdletters tellen niet. De cirkels zijn even groot, ook als de lijsten dat niet zijn.",
+      "photo": "Een foto (opstelling, gel, plaat, microscoop) als grafiek. Zo kan hij als paneel in een figuur, naast een grafiek. Labels en pijlen zet je met klikken; de tekst pas je aan onder ‘Notities’.",
+      "map": "x: lengtegraad, eerste reeks: breedtegraad (decimale graden, zoals 52,0907 en 5,1214), eventueel een tweede reeks als kleur. De namen komen uit de eerste tekstkolom. Afstanden kloppen tot enkele honderden kilometers; er is geen ondergrond."
     },
     "errorColY": "± y uit kolom",
     "errorColX": "± x uit kolom",
@@ -490,7 +494,8 @@
     "insetXTo": "x tot",
     "insetYFrom": "y van",
     "insetYTo": "y tot",
-    "insetHint": "Geef een x-bereik (en eventueel een y-bereik) om dat stukje vergroot in een hoek van de grafiek te tonen. De hoek met de minste punten wordt gekozen; een stippelkader toont waar het stukje ligt."
+    "insetHint": "Geef een x-bereik (en eventueel een y-bereik) om dat stukje vergroot in een hoek van de grafiek te tonen. De hoek met de minste punten wordt gekozen; een stippelkader toont waar het stukje ligt.",
+    "moreTypes": "Meer soorten…"
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -2346,5 +2351,36 @@
     "toDataset": "Als dataset met grafiek",
     "datasetName": "{name}: beginsnelheid",
     "note": "Beginsnelheid per put: helling over {n} punten ({method})."
+  },
+  "photo": {
+    "choose": "Foto kiezen",
+    "replace": "Andere foto",
+    "privacy": "De foto blijft op dit apparaat, in het project.",
+    "readError": "Deze afbeelding kan niet worden gelezen.",
+    "clickMode": "Klikken op de foto zet",
+    "modes": {
+      "label": "Label",
+      "ladder": "Ladderband",
+      "band": "Monsterband"
+    },
+    "modeHints": {
+      "label": "Klik op de plek waar de pijl naar wijst. Pas de tekst en de richting aan onder ‘Notities’.",
+      "ladder": "Klik op elke band van de ladder en vul de grootte in (bp). Hoe meer banden, hoe beter het aflezen.",
+      "band": "Klik op een band van je monster: de grootte wordt afgelezen uit de ladder."
+    },
+    "alt": "De foto; klik om te markeren",
+    "scaleBar": "Schaalbalk",
+    "realWidth": "Breedte van de foto",
+    "unit": "Eenheid",
+    "bar": "Balk",
+    "scaleHint": "Vul in hoe breed de hele foto in het echt is (bij een microscoop: het beeldveld bij deze vergroting, of meet het met een objectmicrometer). De balk komt rechtsonder.",
+    "band": "Band",
+    "distance": "Plaats",
+    "size": "Grootte",
+    "removeBand": "Band weghalen",
+    "outside": "buiten de ladder, onbetrouwbaar",
+    "needLadder": "eerst twee ladderbanden",
+    "fit": "Ladder: log₁₀(grootte) tegen de looplengte, R² = {r2}.",
+    "newLabel": "Label"
   }
 }
