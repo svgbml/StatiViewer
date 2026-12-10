@@ -1,0 +1,290 @@
+{
+  "charts": {
+    "scatter": {
+      "what": "Each measurement is a dot at its x and y value.",
+      "when": "With two numbers per measurement whose relationship you want to see, such as a calibration curve. Often with a trendline.",
+      "example": "A Bradford calibration curve: BSA concentration (µg/mL) on the x-axis, absorbance at 595 nm on the y-axis, with a straight line, its equation and R².",
+      "careful": "Put the quantity you set yourself (the independent variable) on the x-axis and what you measure on the y-axis."
+    },
+    "line": {
+      "what": "Points connected by lines in order of x.",
+      "when": "When x is a progression, such as time, and the points belong together: a growth curve or a kinetics measurement.",
+      "example": "The OD600 of an E. coli culture every half hour, the mean of three replicates with the SD as error bar.",
+      "careful": "A line suggests the values between the points follow it too. For separate groups without an order, use a bar chart."
+    },
+    "bar": {
+      "what": "One bar per group; the height is usually the mean, with an error bar.",
+      "when": "With one number per group or treatment: control against treatments, or counts per category.",
+      "example": "The mean inhibition zone (mm) of three antibiotics, with the SD of five plates as error bar.",
+      "careful": "A bar hides where the individual measurements lie. With few measurements a beeswarm or box plot says more. Start the y-axis of a bar chart at zero."
+    },
+    "histogram": {
+      "what": "The values divided into bins; the height is the number of values per bin.",
+      "when": "To see the distribution of one series: symmetric, skewed, or with two peaks.",
+      "example": "The diameter of 120 measured hairs, to see whether the values are roughly normally distributed.",
+      "careful": "The shape depends on the number of bins. With fewer than about twenty values a histogram says little."
+    },
+    "boxplot": {
+      "what": "Per group a box from the first to the third quartile with the median as a line. The whiskers reach the furthest value within 1.5 times the interquartile range; separate points beyond them are possible outliers.",
+      "when": "To compare groups without assuming the values are normally distributed, and to spot outliers.",
+      "example": "The Ct values of a qPCR in four tissues.",
+      "careful": "With fewer than five values per group the quartiles are unreliable; show the points themselves instead."
+    },
+    "pie": {
+      "what": "A circle divided into parts that add up to 100%.",
+      "when": "Only for parts of one whole, with few categories.",
+      "example": "The distribution of blood groups in a class of thirty students.",
+      "careful": "Angles are hard to compare; a bar chart is usually clearer. Do not use it for means or individual measurements."
+    },
+    "violin": {
+      "what": "Per group the shape of the distribution as a mirrored, estimated density curve.",
+      "when": "With many measurements per group, when the shape of the distribution matters, for example with two peaks.",
+      "example": "The cell size of hundreds of cells per treatment from a flow cytometry run.",
+      "careful": "The curve is an estimate and sometimes extends beyond the real values. With few measurements a beeswarm is better."
+    },
+    "beeswarm": {
+      "what": "Each measurement as a dot per group, moved aside so the dots don't overlap.",
+      "when": "With few to moderately many measurements per group (up to about a hundred): you see every value.",
+      "example": "The blood concentration of a drug in eight animals per dose.",
+      "careful": "With very many measurements it becomes a blob; choose a box plot or violin plot instead."
+    }
+  },
+  "tests": {
+    "ttest": {
+      "what": "Compares the means of two independent groups.",
+      "when": "Two groups of different samples, with values that are roughly normally distributed.",
+      "needs": "Independent measurements, roughly normal per group (important for small groups). Welch does not assume equal variances and is therefore the default; Student does.",
+      "h0": "The two means are equal.",
+      "example": "The growth rate of a bacterium at 30 °C and at 37 °C, six cultures per temperature."
+    },
+    "paired": {
+      "what": "Compares two measurements on the same samples, using the difference per pair.",
+      "when": "Before and after a treatment, or two methods on the same sample.",
+      "needs": "Pairs from the same row; the differences roughly normally distributed.",
+      "h0": "The mean difference is zero.",
+      "example": "The heart rate of ten volunteers at rest and after exercise."
+    },
+    "anova": {
+      "what": "Compares the means of three or more independent groups in one test.",
+      "when": "With more than two groups. Separate t-tests would too often give a significant result by chance.",
+      "needs": "Independent measurements, roughly normal per group, with roughly equal variances (Levene). A significant ANOVA only says that there is a difference; the Tukey test says between which groups.",
+      "h0": "All means are equal.",
+      "example": "The enzyme activity at pH 5, 7 and 9, four measurements per pH."
+    },
+    "anova2": {
+      "what": "Looks at the effect of two factors at once, and whether they influence each other (interaction).",
+      "when": "In an experiment where you vary two things, such as treatment and time point.",
+      "needs": "Every combination of the two factors occurs; roughly normal per combination with equal variances. With one measurement per combination the interaction cannot be estimated.",
+      "h0": "Per factor: no effect. For the interaction: the effect of one factor does not depend on the other.",
+      "example": "The yield of seedlings with two kinds of fertiliser and three amounts of water."
+    },
+    "rmanova": {
+      "what": "Compares three or more measurements on the same samples or subjects.",
+      "when": "When every sample was measured under all conditions, as in a time series.",
+      "needs": "Only complete rows count; roughly normal; equal variances of the differences (sphericity). If that does not hold, Greenhouse-Geisser corrects the degrees of freedom.",
+      "h0": "All conditions have the same mean.",
+      "example": "The blood glucose of eight volunteers 0, 30, 60 and 120 minutes after a sugar drink."
+    },
+    "mannwhitney": {
+      "what": "Compares two independent groups using the ranks of the values instead of the values themselves.",
+      "when": "When the values are not normally distributed, there are outliers or the groups are small.",
+      "needs": "Independent measurements that can be put in order. The test asks whether values from one group tend to be larger than those from the other.",
+      "h0": "The two groups come from the same distribution.",
+      "example": "The number of colonies on plates with and without disinfectant, with a few outliers."
+    },
+    "wilcoxon": {
+      "what": "Compares two paired measurements using the ranks of the differences.",
+      "when": "Before and after, or two methods on the same sample, when the differences are not normally distributed.",
+      "needs": "Pairs from the same row; pairs without a difference are dropped; the differences roughly symmetric around their median.",
+      "h0": "The median of the differences is zero.",
+      "example": "The pain score of twelve patients before and after a treatment."
+    },
+    "kruskal": {
+      "what": "The rank test for three or more independent groups: the alternative to one-way ANOVA.",
+      "when": "With more than two groups whose values are not normally distributed.",
+      "needs": "Independent measurements that can be put in order.",
+      "h0": "All groups come from the same distribution.",
+      "example": "The concentration of a metabolite in urine in three age groups, with skewed values."
+    },
+    "pearson": {
+      "what": "Measures how strongly two numbers rise or fall together along a straight line, with r from −1 to 1.",
+      "when": "With two measurements on the same samples and a linear relationship.",
+      "needs": "Pairs from the same row, roughly normally distributed, with a linear relationship (look at a scatter plot first). A correlation does not prove a cause.",
+      "h0": "There is no linear relationship (r = 0).",
+      "example": "The length and weight of twenty mice."
+    },
+    "spearman": {
+      "what": "Correlation on the ranks: measures whether two numbers rise or fall together, even when not along a straight line.",
+      "when": "With a relationship that keeps rising or falling but is not a straight line, or with outliers.",
+      "needs": "Pairs from the same row that can be put in order, with a monotonic relationship.",
+      "h0": "There is no monotonic relationship (ρ = 0).",
+      "example": "The concentration of a toxin and the survival time of water fleas."
+    },
+    "ancova": {
+      "what": "Compares the slopes of two or more straight lines and, if the slopes are equal, whether the lines lie at the same height.",
+      "when": "For example to compare two calibration lines or growth lines.",
+      "needs": "A linear relationship per group with at least three points; the deviations from the line (residuals) roughly normal with equal spread.",
+      "h0": "All slopes are equal; then: the lines lie at the same height.",
+      "example": "Two calibration lines of the same compound, made on two days: has the sensitivity stayed the same?"
+    },
+    "chisq": {
+      "what": "Compares counts with what you would expect by chance.",
+      "when": "With counts per category: one column against an even distribution, or a contingency table to see whether two classifications are related.",
+      "needs": "Real counts, not percentages or means; each observation counts in exactly one cell; expected counts preferably 5 or more, otherwise Fisher's exact test.",
+      "h0": "The counts follow the expected distribution; for a contingency table: the two classifications are independent.",
+      "example": "The number of resistant and susceptible isolates from the hospital and from general practice."
+    },
+    "fisher": {
+      "what": "An exact test on a 2×2 table of counts.",
+      "when": "When the chi-square test is unreliable because expected counts are below 5.",
+      "needs": "A table of two rows and two columns with whole counts.",
+      "h0": "The distribution over the columns is the same in both rows (odds ratio = 1).",
+      "example": "Of eight treated mice two fell ill, of eight untreated mice seven."
+    },
+    "blandaltman": {
+      "what": "Shows how well two measurement methods agree: the mean difference (bias) and the limits within which about 95% of the differences fall.",
+      "when": "When comparing a new method with an existing one on the same samples.",
+      "needs": "Pairs from the same row in the same unit; the differences roughly normally distributed. A high correlation does not mean methods agree; this plot shows whether they do.",
+      "h0": "For the p-value: the bias is zero.",
+      "example": "The alcohol content of fifteen blood samples, measured by gas chromatography and by an enzymatic assay."
+    }
+  },
+  "glossary": [
+    {
+      "term": "Alternative hypothesis",
+      "text": "What you accept when the null hypothesis is rejected, for example that two means differ."
+    },
+    {
+      "term": "Bias",
+      "text": "A systematic deviation: a method always measures too high or too low. In Bland-Altman the mean difference between two methods."
+    },
+    {
+      "term": "Calibration curve",
+      "text": "A line through measurements of standards with a known concentration, used to calculate the concentration of unknown samples."
+    },
+    {
+      "term": "Coefficient of variation (CV)",
+      "text": "The standard deviation as a percentage of the mean; useful to compare the spread of measurements of different sizes."
+    },
+    {
+      "term": "Confidence interval (95% CI)",
+      "text": "A range around an estimate. If the experiment were repeated, such an interval would contain the true value in 95% of cases."
+    },
+    {
+      "term": "Correlation",
+      "text": "How strongly two numbers rise or fall together, from −1 (perfectly opposite) via 0 (no relationship) to 1 (perfectly together). A correlation does not prove a cause."
+    },
+    {
+      "term": "Degrees of freedom (df)",
+      "text": "The number of values that can vary freely after something has been estimated, for example n − 1 for one mean. Determines which t, F or χ² distribution belongs to the test."
+    },
+    {
+      "term": "Dependent and independent variable",
+      "text": "You set the independent variable yourself (for example the concentration or time) and put it on the x-axis; you measure the dependent variable (for example the absorbance) and put it on the y-axis."
+    },
+    {
+      "term": "Effect size",
+      "text": "How large a difference or relationship is, regardless of the number of measurements, such as Cohen's d or η². A small p does not mean the effect is large."
+    },
+    {
+      "term": "Error bar",
+      "text": "A line at a mean that shows the spread (SD), the precision of the mean (SEM) or a confidence interval. Always state which."
+    },
+    {
+      "term": "Interaction",
+      "text": "The effect of one factor depends on the other, for example a compound that only works at high temperature."
+    },
+    {
+      "term": "LOD and LOQ",
+      "text": "Limit of detection (LOD): the smallest amount you can detect. Limit of quantification (LOQ): the smallest amount you can measure reliably. Often 3.3 and 10 times the standard deviation divided by the slope of the calibration line."
+    },
+    {
+      "term": "Mean",
+      "text": "The sum of the values divided by the number of values (x̄)."
+    },
+    {
+      "term": "Median",
+      "text": "The middle value of the sorted series; with an even number, the mean of the two middle ones. Less sensitive to outliers than the mean."
+    },
+    {
+      "term": "Multiple testing",
+      "text": "The more tests you do, the larger the chance that one is significant by chance. Corrections such as Holm or Bonferroni adjust the p-values for this."
+    },
+    {
+      "term": "Non-parametric test",
+      "text": "A test that does not assume the values are normally distributed, usually by working with ranks, such as Mann-Whitney or Kruskal-Wallis."
+    },
+    {
+      "term": "Normal distribution",
+      "text": "The symmetric bell shape. Many tests (t-test, ANOVA) assume the values are roughly distributed like this; the Shapiro-Wilk test checks it."
+    },
+    {
+      "term": "Null hypothesis (H₀)",
+      "text": "The assumption that there is no difference or relationship. A test calculates how well the measurements fit it."
+    },
+    {
+      "term": "Outlier",
+      "text": "A value far from the others. Remove it only for a reason (for example a measurement error) and report that you did."
+    },
+    {
+      "term": "p-value",
+      "text": "The probability of a result at least as extreme as the one measured, if the null hypothesis is true. Not the probability that the null hypothesis is true."
+    },
+    {
+      "term": "Paired",
+      "text": "Two measurements belong to the same sample or subject, as in before and after. Paired tests look at the difference per pair."
+    },
+    {
+      "term": "Post hoc test",
+      "text": "A test after a significant ANOVA that says which groups differ from each other, such as the Tukey test."
+    },
+    {
+      "term": "Quartile",
+      "text": "The values at 25% (first quartile), 50% (median) and 75% (third quartile) of the sorted series. The interquartile range (IQR) is the third minus the first quartile."
+    },
+    {
+      "term": "R² (coefficient of determination)",
+      "text": "The share of the spread in y that the line explains, from 0 to 1. A high R² does not mean the model is right; look at the residuals too."
+    },
+    {
+      "term": "Rank",
+      "text": "The position of a value in the sorted series (1 for the smallest). Tied values get the mean of their ranks."
+    },
+    {
+      "term": "Regression",
+      "text": "Finding a line or curve through the points with the smallest sum of squared deviations, for example y = ax + b."
+    },
+    {
+      "term": "Replicate (technical and biological)",
+      "text": "A technical replicate measures the same sample again (the spread of the method); a biological replicate is a new sample, animal or culture (the spread in the biology). Tests belong on biological replicates."
+    },
+    {
+      "term": "Residual",
+      "text": "The difference between a measured value and the value on the line. Residuals without a pattern suggest a fitting model."
+    },
+    {
+      "term": "SEM (standard error)",
+      "text": "The standard deviation divided by the square root of the number of measurements: how precise the mean is. It shrinks with more measurements; the SD does not."
+    },
+    {
+      "term": "Significance level (α)",
+      "text": "The threshold for the p-value, chosen in advance, usually 0.05. It is also the chance of wrongly rejecting the null hypothesis."
+    },
+    {
+      "term": "Significant",
+      "text": "The p-value is below the chosen significance level (usually 0.05): the result fits the null hypothesis poorly."
+    },
+    {
+      "term": "Standard deviation (SD)",
+      "text": "The spread of the measurements around the mean: the square root of the variance."
+    },
+    {
+      "term": "Two-sided",
+      "text": "The test looks for a deviation in both directions (larger or smaller). StatiViewer always tests two-sided."
+    },
+    {
+      "term": "Variance",
+      "text": "The mean of the squared deviations from the mean, divided by n − 1 for a sample."
+    }
+  ]
+}

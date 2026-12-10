@@ -5,6 +5,7 @@ import ProjectMenu from './ProjectMenu.vue'
 import ShareMenu from './ShareMenu.vue'
 import { setSiteLanguage } from '../i18n'
 import { history, store } from '../store'
+import { learnRequest } from '../ui'
 
 const calc = ref(false)
 </script>
@@ -31,6 +32,10 @@ const calc = ref(false)
       <button class="tool" @click="calc = true">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8" /></svg>
         {{ $t('calc.open') }}
+      </button>
+      <button class="tool" @click="learnRequest = { tab: 'charts' }">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a3 3 0 013 3v13a2 2 0 00-2-2H2z" /><path d="M22 4h-7a3 3 0 00-3 3v13a2 2 0 012-2h8z" /></svg>
+        {{ $t('learn.open') }}
       </button>
       <ShareMenu v-if="store.current.value?.datasets.length" />
       <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">

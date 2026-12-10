@@ -2,7 +2,8 @@
 import AppHeader from './components/AppHeader.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import WorkspaceView from './components/WorkspaceView.vue'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
+import { learnRequest } from './ui'
 import type { Project } from './projects'
 import { HASH_KEY, ProjectFileError, projectFromHash } from './share/projectFile'
 import { history, store } from './store'
@@ -38,6 +39,9 @@ onMounted(() => {
 })
 onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
 
+// Uitleg en voorbeelden (v0.37.0): pas laden als iemand ze opent.
+const LearnDialog = defineAsyncComponent(() => import('./components/learn/LearnDialog.vue'))
+
 const version = __APP_VERSION__
 
 // Ctrl+Z en Ctrl+Y werken voor het hele project, ook als de cursor in een cel staat.
@@ -58,6 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
     <AppHeader />
     <WorkspaceView v-if="store.current.value" :key="store.current.value.id" />
     <WelcomeView v-else />
+    <LearnDialog v-if="learnRequest" />
     <div v-if="shared || sharedError" class="overlay">
       <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="shared-title">
         <template v-if="shared">

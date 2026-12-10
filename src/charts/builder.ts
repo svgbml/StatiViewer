@@ -14,6 +14,8 @@ import { beeswarm, violins } from './shapes'
 import { trendBand } from '../stats/ci'
 
 export type ChartType = 'scatter' | 'line' | 'bar' | 'histogram' | 'boxplot' | 'pie' | 'violin' | 'beeswarm'
+/** Alle grafieksoorten, in de volgorde van de keuzelijst. */
+export const CHART_TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm']
 /** Grafieksoorten zonder x-kolom: elke reeks is een categorie. */
 export const NO_X: ChartType[] = ['histogram', 'boxplot', 'violin', 'beeswarm']
 export type StyleName = 'report' | 'presentation' | 'screen'

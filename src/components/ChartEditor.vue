@@ -7,10 +7,10 @@ import { type AxisSettings, type Chart, type ChartType, type PaletteName, type S
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { store } from '../store'
-import { cellRequest } from '../ui'
+import { cellRequest, learnRequest } from '../ui'
 import { nextTick } from 'vue'
 import { parseNumber } from '../data/dataset'
-import { newChart } from '../charts/builder'
+import { CHART_TYPES, newChart } from '../charts/builder'
 import type { Dataset } from '../data/dataset'
 import { groupValues, resolveRef } from '../stats/stats'
 import { TREND_TYPES } from '../stats/fit'
@@ -27,7 +27,7 @@ const props = defineProps<{ dataset: Dataset; chart: Chart }>()
 const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
-const TYPES: ChartType[] = ['scatter', 'line', 'bar', 'pie', 'histogram', 'boxplot', 'violin', 'beeswarm']
+const TYPES = CHART_TYPES
 const STYLE_NAMES: StyleName[] = ['report', 'presentation', 'screen']
 normalizeChart(props.chart)
 const confirming = ref(false)
@@ -448,6 +448,7 @@ function setBins(e: Event) {
       <div role="group" :aria-label="$t('chart.type')" class="seg">
         <button v-for="type in TYPES" :key="type" :aria-pressed="chart.type === type" @click="setType(type)">{{ $t(`chart.types.${type}`) }}</button>
       </div>
+      <button class="help" :aria-label="$t('learn.explainChart')" :title="$t('learn.explainChart')" @click="learnRequest = { tab: 'charts', id: chart.type }">?</button>
       <div role="group" :aria-label="$t('chart.style')" class="seg">
         <button v-for="style in STYLE_NAMES" :key="style" :aria-pressed="chart.style === style" :title="$t(`chart.styleHints.${style}`)" @click="applyStyle(chart, style)">{{ $t(`chart.styles.${style}`) }}</button>
       </div>

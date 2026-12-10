@@ -1,0 +1,290 @@
+{
+  "charts": {
+    "scatter": {
+      "what": "Elke meting is een stip op de plek van zijn x- en y-waarde.",
+      "when": "Bij twee getallen per meting waarvan je het verband wilt zien, zoals een ijklijn. Hier hoort vaak een trendlijn bij.",
+      "example": "Een Bradford-ijklijn: BSA-concentratie (µg/mL) op de x-as, absorbantie bij 595 nm op de y-as, met een rechte lijn, de vergelijking en R².",
+      "careful": "Zet de grootheid die je zelf instelt (de onafhankelijke variabele) op de x-as en wat je meet op de y-as."
+    },
+    "line": {
+      "what": "Punten die in volgorde van x met lijnen verbonden zijn.",
+      "when": "Als x een verloop is, zoals tijd, en de punten bij elkaar horen: een groeicurve of een kinetiekmeting.",
+      "example": "De OD600 van een E. coli-cultuur elk half uur, het gemiddelde van drie herhalingen met de SD als foutbalk.",
+      "careful": "Een lijn suggereert dat de waarden tussen de punten ook zo verlopen. Gebruik bij losse groepen zonder volgorde een staafdiagram."
+    },
+    "bar": {
+      "what": "Eén staaf per groep; de hoogte is meestal het gemiddelde, met een foutbalk.",
+      "when": "Bij één getal per groep of behandeling: controle tegen behandelingen, of aantallen per categorie.",
+      "example": "De gemiddelde remzone (mm) van drie antibiotica, met de SD van vijf platen als foutbalk.",
+      "careful": "Een staaf verbergt hoe de losse metingen liggen. Bij weinig metingen zegt een beeswarm of boxplot meer. Laat de y-as bij een staaf bij nul beginnen."
+    },
+    "histogram": {
+      "what": "De waarden verdeeld over vakken (klassen); de hoogte is het aantal waarden per vak.",
+      "when": "Om de verdeling van één reeks te zien: symmetrisch, scheef, of met twee toppen.",
+      "example": "De diameter van 120 gemeten haren, om te zien of de waarden ongeveer normaal verdeeld zijn.",
+      "careful": "De vorm hangt af van het aantal vakken. Met minder dan zo'n twintig waarden zegt een histogram weinig."
+    },
+    "boxplot": {
+      "what": "Per groep een doos van het eerste tot het derde kwartiel met de mediaan als streep. De snorharen lopen tot de verste waarde binnen 1,5 keer de kwartielafstand; losse punten daarbuiten zijn mogelijke uitschieters.",
+      "when": "Om groepen te vergelijken zonder aan te nemen dat de waarden normaal verdeeld zijn, en om uitschieters te zien.",
+      "example": "De Ct-waarden van een qPCR in vier weefsels.",
+      "careful": "Bij minder dan vijf waarden per groep zijn kwartielen onbetrouwbaar; toon dan de punten zelf."
+    },
+    "pie": {
+      "what": "Een cirkel verdeeld in delen die samen 100% zijn.",
+      "when": "Alleen voor delen van één geheel, met weinig categorieën.",
+      "example": "De verdeling van bloedgroepen in een klas van dertig studenten.",
+      "careful": "Hoeken zijn moeilijk te vergelijken; een staafdiagram is meestal duidelijker. Niet gebruiken voor gemiddelden of losse metingen."
+    },
+    "violin": {
+      "what": "Per groep de vorm van de verdeling als gespiegelde, geschatte dichtheidscurve.",
+      "when": "Bij veel metingen per groep, als de vorm van de verdeling ertoe doet, bijvoorbeeld bij twee toppen.",
+      "example": "De celgrootte van honderden cellen per behandeling uit een flowcytometriemeting.",
+      "careful": "De curve is een schatting en loopt soms verder dan de echte waarden. Met weinig metingen is een beeswarm beter."
+    },
+    "beeswarm": {
+      "what": "Elke meting als stip per groep, opzij geschoven zodat de stippen niet overlappen.",
+      "when": "Bij weinig tot middelmatig veel metingen per groep (tot zo'n honderd): je ziet elke waarde.",
+      "example": "De concentratie van een geneesmiddel in het bloed van acht proefdieren per dosis.",
+      "careful": "Bij heel veel metingen wordt het een vlek; kies dan een boxplot of vioolplot."
+    }
+  },
+  "tests": {
+    "ttest": {
+      "what": "Vergelijkt de gemiddelden van twee onafhankelijke groepen.",
+      "when": "Twee groepen met verschillende monsters, met getallen die ongeveer normaal verdeeld zijn.",
+      "needs": "Onafhankelijke metingen, per groep ongeveer normaal verdeeld (belangrijk bij kleine groepen). Welch neemt geen gelijke varianties aan en is daarom de standaard; Student wel.",
+      "h0": "De twee gemiddelden zijn gelijk.",
+      "example": "De groeisnelheid van een bacterie bij 30 °C en bij 37 °C, zes kweken per temperatuur."
+    },
+    "paired": {
+      "what": "Vergelijkt twee metingen aan dezelfde monsters, via het verschil per paar.",
+      "when": "Voor en na een behandeling, of twee methoden op hetzelfde monster.",
+      "needs": "Paren uit dezelfde rij; de verschillen ongeveer normaal verdeeld.",
+      "h0": "Het gemiddelde verschil is nul.",
+      "example": "De hartslag van tien proefpersonen in rust en na inspanning."
+    },
+    "anova": {
+      "what": "Vergelijkt de gemiddelden van drie of meer onafhankelijke groepen in één toets.",
+      "when": "Bij meer dan twee groepen. Losse t-toetsen geven dan te vaak toevallig een significante uitkomst.",
+      "needs": "Onafhankelijke metingen, per groep ongeveer normaal verdeeld, met ongeveer gelijke varianties (Levene). Een significante ANOVA zegt alleen dát er een verschil is; de Tukey-toets zegt tussen welke groepen.",
+      "h0": "Alle gemiddelden zijn gelijk.",
+      "example": "De enzymactiviteit bij pH 5, 7 en 9, vier metingen per pH."
+    },
+    "anova2": {
+      "what": "Bekijkt het effect van twee factoren tegelijk, en of ze elkaar beïnvloeden (interactie).",
+      "when": "Bij een proef waarin je twee dingen varieert, zoals behandeling en tijdstip.",
+      "needs": "Elke combinatie van de twee factoren komt voor; per combinatie ongeveer normaal verdeeld met gelijke varianties. Met één meting per combinatie is de interactie niet te schatten.",
+      "h0": "Per factor: geen effect. Voor de interactie: het effect van de ene factor hangt niet af van de andere.",
+      "example": "De opbrengst van plantjes bij twee soorten mest en drie hoeveelheden water."
+    },
+    "rmanova": {
+      "what": "Vergelijkt drie of meer metingen aan dezelfde monsters of proefpersonen.",
+      "when": "Als elk monster onder alle condities is gemeten, zoals in een tijdreeks.",
+      "needs": "Alleen volledige rijen tellen mee; ongeveer normaal verdeeld; gelijke varianties van de verschillen (sfericiteit). Is daar niet aan voldaan, dan corrigeert Greenhouse-Geisser de vrijheidsgraden.",
+      "h0": "Alle condities hebben hetzelfde gemiddelde.",
+      "example": "De bloedglucose van acht proefpersonen 0, 30, 60 en 120 minuten na een suikerdrank."
+    },
+    "mannwhitney": {
+      "what": "Vergelijkt twee onafhankelijke groepen via de rangorde van de waarden in plaats van de waarden zelf.",
+      "when": "Als de waarden niet normaal verdeeld zijn, er uitschieters zijn of de groepen klein zijn.",
+      "needs": "Onafhankelijke metingen die je op volgorde kunt zetten. De toets kijkt of waarden uit de ene groep vaak groter zijn dan die uit de andere.",
+      "h0": "De twee groepen komen uit dezelfde verdeling.",
+      "example": "Het aantal kolonies op platen met en zonder desinfectiemiddel, met een paar uitschieters."
+    },
+    "wilcoxon": {
+      "what": "Vergelijkt twee gepaarde metingen via de rangen van de verschillen.",
+      "when": "Voor en na, of twee methoden op hetzelfde monster, als de verschillen niet normaal verdeeld zijn.",
+      "needs": "Paren uit dezelfde rij; paren zonder verschil tellen niet mee; de verschillen ongeveer symmetrisch rond hun mediaan.",
+      "h0": "De mediaan van de verschillen is nul.",
+      "example": "De pijnscore van twaalf patiënten voor en na een behandeling."
+    },
+    "kruskal": {
+      "what": "De rangtoets voor drie of meer onafhankelijke groepen: het alternatief voor de one-way ANOVA.",
+      "when": "Bij meer dan twee groepen waarvan de waarden niet normaal verdeeld zijn.",
+      "needs": "Onafhankelijke metingen die je op volgorde kunt zetten.",
+      "h0": "Alle groepen komen uit dezelfde verdeling.",
+      "example": "De concentratie van een metaboliet in urine bij drie leeftijdsgroepen, met scheef verdeelde waarden."
+    },
+    "pearson": {
+      "what": "Meet hoe sterk twee getallen samen in een rechte lijn stijgen of dalen, met r van −1 tot 1.",
+      "when": "Bij twee metingen aan dezelfde monsters met een rechtlijnig verband.",
+      "needs": "Paren uit dezelfde rij, ongeveer normaal verdeeld, met een rechtlijnig verband (kijk eerst naar een spreidingsdiagram). Een correlatie bewijst geen oorzaak.",
+      "h0": "Er is geen lineair verband (r = 0).",
+      "example": "De lengte en het gewicht van twintig muizen."
+    },
+    "spearman": {
+      "what": "Correlatie op de rangen: meet of twee getallen samen stijgen of dalen, ook als dat niet in een rechte lijn gaat.",
+      "when": "Bij een verband dat steeds stijgt of daalt maar geen rechte lijn is, of bij uitschieters.",
+      "needs": "Paren uit dezelfde rij die je op volgorde kunt zetten, met een monotoon verband.",
+      "h0": "Er is geen monotoon verband (ρ = 0).",
+      "example": "De concentratie van een gif en de overlevingstijd van watervlooien."
+    },
+    "ancova": {
+      "what": "Vergelijkt de hellingen van twee of meer rechte lijnen, en bij gelijke hellingen of de lijnen even hoog liggen.",
+      "when": "Bijvoorbeeld om twee ijklijnen of groeilijnen te vergelijken.",
+      "needs": "Per groep een rechtlijnig verband met minstens drie punten; de afwijkingen van de lijn (residuen) ongeveer normaal verdeeld met gelijke spreiding.",
+      "h0": "Alle hellingen zijn gelijk; daarna: de lijnen liggen even hoog.",
+      "example": "Twee ijklijnen van dezelfde stof, op twee dagen gemaakt: is de gevoeligheid gelijk gebleven?"
+    },
+    "chisq": {
+      "what": "Vergelijkt tellingen met wat je bij toeval zou verwachten.",
+      "when": "Bij aantallen per categorie: één kolom tegen een gelijke verdeling, of een kruistabel om te zien of twee indelingen samenhangen.",
+      "needs": "Echte aantallen, geen percentages of gemiddelden; elke waarneming telt in precies één cel; verwachte aantallen liefst 5 of meer, anders Fisher's exact test.",
+      "h0": "De tellingen volgen de verwachte verdeling; bij een kruistabel: de twee indelingen zijn onafhankelijk.",
+      "example": "Het aantal resistente en gevoelige isolaten uit het ziekenhuis en uit de huisartsenpraktijk."
+    },
+    "fisher": {
+      "what": "Een exacte toets op een 2×2-tabel met aantallen.",
+      "when": "Als de chi-kwadraattoets niet betrouwbaar is omdat verwachte aantallen kleiner zijn dan 5.",
+      "needs": "Een tabel van twee rijen en twee kolommen met gehele aantallen.",
+      "h0": "De verdeling over de kolommen is in beide rijen gelijk (odds ratio = 1).",
+      "example": "Van acht behandelde muizen werden er twee ziek, van acht onbehandelde zeven."
+    },
+    "blandaltman": {
+      "what": "Laat zien hoe goed twee meetmethoden overeenkomen: het gemiddelde verschil (bias) en de grenzen waarbinnen ongeveer 95% van de verschillen valt.",
+      "when": "Bij het vergelijken van een nieuwe methode met een bestaande, op dezelfde monsters.",
+      "needs": "Paren uit dezelfde rij in dezelfde eenheid; de verschillen ongeveer normaal verdeeld. Een hoge correlatie betekent niet dat methoden overeenkomen; dit plot laat dat wel zien.",
+      "h0": "Voor de p-waarde: de bias is nul.",
+      "example": "Het alcoholgehalte in vijftien bloedmonsters, gemeten met gaschromatografie en met een enzymatische test."
+    }
+  },
+  "glossary": [
+    {
+      "term": "Afhankelijke en onafhankelijke variabele",
+      "text": "De onafhankelijke variabele stel je zelf in (bijvoorbeeld de concentratie of de tijd) en staat op de x-as; de afhankelijke variabele meet je (bijvoorbeeld de absorbantie) en staat op de y-as."
+    },
+    {
+      "term": "Alternatieve hypothese",
+      "text": "Wat je aanneemt als de nulhypothese wordt verworpen, bijvoorbeeld dat twee gemiddelden verschillen."
+    },
+    {
+      "term": "Betrouwbaarheidsinterval (95%-BI)",
+      "text": "Een bereik rond een schatting. Bij herhaling van de proef bevat zo'n interval in 95% van de gevallen de echte waarde."
+    },
+    {
+      "term": "Bias",
+      "text": "Een systematische afwijking: een methode meet steeds te hoog of te laag. Bij Bland-Altman het gemiddelde verschil tussen twee methoden."
+    },
+    {
+      "term": "Correlatie",
+      "text": "Hoe sterk twee getallen samen stijgen of dalen, van −1 (perfect tegengesteld) via 0 (geen verband) tot 1 (perfect samen). Een correlatie bewijst geen oorzaak."
+    },
+    {
+      "term": "Effectgrootte",
+      "text": "Hoe groot een verschil of verband is, los van het aantal metingen, zoals Cohen's d of η². Een kleine p zegt niet dat het effect groot is."
+    },
+    {
+      "term": "Foutbalk",
+      "text": "Een streep bij een gemiddelde die de spreiding (SD), de nauwkeurigheid van het gemiddelde (SEM) of een betrouwbaarheidsinterval toont. Zeg altijd welke."
+    },
+    {
+      "term": "Gemiddelde",
+      "text": "De som van de waarden gedeeld door het aantal waarden (x̄)."
+    },
+    {
+      "term": "Gepaard",
+      "text": "Twee metingen horen bij hetzelfde monster of dezelfde proefpersoon, zoals voor en na. Gepaarde toetsen kijken naar het verschil per paar."
+    },
+    {
+      "term": "Herhaling (technisch en biologisch)",
+      "text": "Een technische herhaling meet hetzelfde monster opnieuw (de spreiding van de methode); een biologische herhaling is een nieuw monster, dier of kweek (de spreiding in de biologie). Toetsen horen op biologische herhalingen."
+    },
+    {
+      "term": "IJklijn",
+      "text": "Een lijn door metingen aan standaarden met een bekende concentratie, om de concentratie van onbekende monsters terug te rekenen."
+    },
+    {
+      "term": "Interactie",
+      "text": "Het effect van de ene factor hangt af van de andere, bijvoorbeeld een middel dat alleen bij hoge temperatuur werkt."
+    },
+    {
+      "term": "Kwartiel",
+      "text": "De waarden op 25% (eerste kwartiel), 50% (mediaan) en 75% (derde kwartiel) van de gesorteerde reeks. De kwartielafstand (IQR) is het derde min het eerste kwartiel."
+    },
+    {
+      "term": "LOD en LOQ",
+      "text": "Detectiegrens (LOD): de kleinste hoeveelheid die je kunt aantonen. Kwantificeringsgrens (LOQ): de kleinste hoeveelheid die je betrouwbaar kunt meten. Vaak 3,3 en 10 keer de standaarddeviatie gedeeld door de helling van de ijklijn."
+    },
+    {
+      "term": "Mediaan",
+      "text": "De middelste waarde van de gesorteerde reeks; bij een even aantal het gemiddelde van de twee middelste. Minder gevoelig voor uitschieters dan het gemiddelde."
+    },
+    {
+      "term": "Meervoudig toetsen",
+      "text": "Hoe meer toetsen je doet, hoe groter de kans dat er toevallig één significant is. Correcties als Holm of Bonferroni passen daarom de p-waarden aan."
+    },
+    {
+      "term": "Non-parametrische toets",
+      "text": "Een toets die niet aanneemt dat de waarden normaal verdeeld zijn, meestal door met rangen te rekenen, zoals Mann-Whitney of Kruskal-Wallis."
+    },
+    {
+      "term": "Normaalverdeling",
+      "text": "De symmetrische klokvorm. Veel toetsen (t-toets, ANOVA) nemen aan dat de waarden ongeveer zo verdeeld zijn; de Shapiro-Wilk-toets controleert dat."
+    },
+    {
+      "term": "Nulhypothese (H₀)",
+      "text": "De aanname dat er geen verschil of verband is. Een toets berekent hoe goed de metingen daarbij passen."
+    },
+    {
+      "term": "p-waarde",
+      "text": "De kans op een uitkomst die minstens zo extreem is als gemeten, als de nulhypothese klopt. Niet de kans dat de nulhypothese waar is."
+    },
+    {
+      "term": "Post-hoctoets",
+      "text": "Een toets na een significante ANOVA die zegt welke groepen van elkaar verschillen, zoals de Tukey-toets."
+    },
+    {
+      "term": "R² (determinatiecoëfficiënt)",
+      "text": "Het deel van de spreiding in y dat de lijn verklaart, van 0 tot 1. Een hoge R² betekent niet dat het model juist is; kijk ook naar de residuen."
+    },
+    {
+      "term": "Rang",
+      "text": "De plaats van een waarde in de gesorteerde reeks (1 voor de kleinste). Gelijke waarden krijgen het gemiddelde van hun rangen."
+    },
+    {
+      "term": "Regressie",
+      "text": "Een lijn of kromme door de punten zoeken met de kleinste kwadratensom van de afwijkingen, bijvoorbeeld y = ax + b."
+    },
+    {
+      "term": "Residu",
+      "text": "Het verschil tussen een gemeten waarde en de waarde op de lijn. Residuen zonder patroon wijzen op een passend model."
+    },
+    {
+      "term": "SEM (standaardfout)",
+      "text": "De standaarddeviatie gedeeld door de wortel uit het aantal metingen: hoe nauwkeurig het gemiddelde is. Wordt kleiner met meer metingen, de SD niet."
+    },
+    {
+      "term": "Significant",
+      "text": "De p-waarde is kleiner dan het gekozen significantieniveau (meestal 0,05): de uitkomst past slecht bij de nulhypothese."
+    },
+    {
+      "term": "Significantieniveau (α)",
+      "text": "De grens voor de p-waarde, vooraf gekozen, meestal 0,05. Het is ook de kans om de nulhypothese ten onrechte te verwerpen."
+    },
+    {
+      "term": "Standaarddeviatie (SD)",
+      "text": "De spreiding van de metingen rond het gemiddelde: de wortel uit de variantie."
+    },
+    {
+      "term": "Tweezijdig",
+      "text": "De toets kijkt naar een afwijking in beide richtingen (groter of kleiner). StatiViewer toetst altijd tweezijdig."
+    },
+    {
+      "term": "Uitschieter",
+      "text": "Een waarde die ver van de andere ligt. Haal hem alleen weg met een reden (bijvoorbeeld een meetfout) en vermeld dat."
+    },
+    {
+      "term": "Variantie",
+      "text": "Het gemiddelde van de gekwadrateerde afwijkingen van het gemiddelde, gedeeld door n − 1 bij een steekproef."
+    },
+    {
+      "term": "Variatiecoëfficiënt (CV)",
+      "text": "De standaarddeviatie als percentage van het gemiddelde; handig om de spreiding van metingen met verschillende groottes te vergelijken."
+    },
+    {
+      "term": "Vrijheidsgraden (df)",
+      "text": "Het aantal waarden dat vrij kan variëren nadat iets geschat is, bijvoorbeeld n − 1 bij één gemiddelde. Bepaalt welke t-, F- of χ²-verdeling hoort bij de toets."
+    }
+  ]
+}

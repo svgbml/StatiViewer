@@ -389,6 +389,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **Klaar als**: elke grafieksoort en toets uitleg heeft in beide talen.
 
+**Klaar**: een uitlegvenster met per grafieksoort en per toets wat het is, wanneer je het gebruikt, voorwaarden en een voorbeeld, in beide talen (getest). Formules met tussenstappen bij elke toets en bij gemiddelde, SD, SEM en mediaan, nagerekend met NumPy, SciPy en statsmodels. Een oefenmodus die de uitkomsten verbergt tot je zelf gerekend en gecontroleerd hebt. Zes voorbeeldprojecten met verzonnen gegevens en een doorzoekbare woordenlijst van 34 begrippen. Zie ADR 0029.
+
 ### v0.38.0: Gebruiksgemak
 - Opdrachtenmenu met Ctrl+K (99)
 - Donkere modus (100)

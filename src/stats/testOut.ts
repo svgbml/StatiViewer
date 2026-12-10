@@ -217,6 +217,85 @@ function decimalsFor(ds: Dataset, value: string) {
 
 const minus = (text: string) => text.replace(/^-/, '−')
 
+/** De getallen waarmee een toets rekent; runTest en de tussenstappen (v0.37.0) gebruiken dezelfde. */
+export type TestInput =
+  | { type: 'two'; a: number[]; b: number[] }
+  | { type: 'pairs'; a: number[]; b: number[] }
+  | { type: 'groups'; groups: number[][] }
+  | { type: 'rm'; data: number[][] }
+  | { type: 'factorial'; y: number[]; A: string[]; B: string[]; factorNames: [string, string] }
+  | { type: 'slopes'; groups: { x: number[]; y: number[] }[] }
+  | { type: 'counts'; counts: number[][] }
+
+/** Namen van de gekozen reeksen (zonder eenheid), in dezelfde volgorde als de invoer. */
+export function testSeriesNames(ds: Dataset, test: TestOut) {
+  return test.series.filter((v) => resolveRef(ds, v)).map((v) => seriesName(ds, v))
+}
+
+export function testInput(ds: Dataset, test: TestOut): TestInput | null {
+  const s = test.series.filter((v) => resolveRef(ds, v))
+  switch (test.kind) {
+    case 'ttest':
+    case 'mannwhitney':
+      return s.length === 2 ? { type: 'two', a: values(ds, s[0]!), b: values(ds, s[1]!) } : null
+    case 'paired':
+    case 'wilcoxon':
+    case 'pearson':
+    case 'spearman':
+    case 'blandaltman': {
+      if (s.length !== 2) return null
+      const [a, b] = pairs(ds, s)
+      return { type: 'pairs', a, b }
+    }
+    case 'anova':
+    case 'kruskal':
+      return s.length >= 2 ? { type: 'groups', groups: s.map((v) => values(ds, v)) } : null
+    case 'rmanova': {
+      if (s.length < 2) return null
+      const cols = s.map((v) => seriesValues(ds, resolveRef(ds, v)!))
+      return { type: 'rm', data: ds.rows.map((_, i) => cols.map((c) => c[i])).filter((r): r is number[] => r.every((v) => v !== null && v !== undefined)) }
+    }
+    case 'anova2': {
+      const value = s[0]
+      const ref = value ? resolveRef(ds, value) : null
+      const fi = (test.factors ?? []).map((id) => ds.columns.findIndex((c) => c.id === id))
+      if (!ref || fi.length !== 2 || fi.some((i) => i < 0) || fi[0] === fi[1]) return null
+      const y: number[] = []
+      const A: string[] = []
+      const B: string[] = []
+      ds.rows.forEach((row) => {
+        const a = (row[fi[0]!] ?? '').trim()
+        const b = (row[fi[1]!] ?? '').trim()
+        if (!a || !b) return
+        const vals = 'group' in ref ? rowValues(ds, row, ref.group) : [parseNumber(row[ref.column] ?? '')].filter((v): v is number => v !== null)
+        vals.forEach((v) => (y.push(v), A.push(a), B.push(b)))
+      })
+      return { type: 'factorial', y, A, B, factorNames: [ds.columns[fi[0]!]!.name, ds.columns[fi[1]!]!.name] }
+    }
+    case 'ancova': {
+      if (s.length < 3) return null
+      const x = seriesValues(ds, resolveRef(ds, s[0]!)!)
+      const groups = s.slice(1).map((v) => {
+        const ys = seriesValues(ds, resolveRef(ds, v)!)
+        const g = { x: [] as number[], y: [] as number[] }
+        x.forEach((xv, i) => {
+          const yv = ys[i]
+          if (xv !== null && yv !== null && yv !== undefined) (g.x.push(xv), g.y.push(yv))
+        })
+        return g
+      })
+      return { type: 'slopes', groups }
+    }
+    case 'chisq':
+    case 'fisher': {
+      if (s.length < 1 || s.some((v) => v.startsWith('g:'))) return null
+      if (test.kind === 'fisher' && s.length !== 2) return null
+      const cols = s.map((v) => resolveRef(ds, v) as { column: number })
+      return { type: 'counts', counts: ds.rows.map((row) => cols.map((c) => parseNumber(row[c.column] ?? ''))).filter((r): r is number[] => r.every((v) => v !== null)) }
+    }
+  }
+}
+
 export interface TestReport {
   table: BuiltTable
   sentence: string
@@ -507,22 +586,12 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
 
   if (test.kind === 'anova2') {
     const value = s[0]
-    const ref = value ? resolveRef(ds, value) : null
-    const fi = (test.factors ?? []).map((id) => ds.columns.findIndex((c) => c.id === id))
-    if (!ref || fi.length !== 2 || fi.some((i) => i < 0) || fi[0] === fi[1]) return null
-    const y: number[] = []
-    const A: string[] = []
-    const B: string[] = []
-    ds.rows.forEach((row) => {
-      const a = (row[fi[0]!] ?? '').trim()
-      const b = (row[fi[1]!] ?? '').trim()
-      if (!a || !b) return
-      const vals = 'group' in ref ? rowValues(ds, row, ref.group) : [parseNumber(row[ref.column] ?? '')].filter((v): v is number => v !== null)
-      vals.forEach((v) => (y.push(v), A.push(a), B.push(b)))
-    })
+    const inp = testInput(ds, test)
+    if (inp?.type !== 'factorial') return null
+    const { y, A, B } = inp
     const r = twoWayAnova(y, A, B)
     if (!r) return null
-    const [na, nb] = fi.map((i) => ds.columns[i]!.name)
+    const [na, nb] = inp.factorNames
     const names: Record<string, string> = { A: na!, B: nb!, AB: fill(w.interaction, { a: na!, b: nb! }), error: w.residual }
     const err = r.rows.find((x) => x.source === 'error')!
     const tests = r.rows.filter((x) => x.source !== 'error')
@@ -547,10 +616,9 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
   }
 
   if (test.kind === 'rmanova') {
-    if (s.length < 2) return null
-    const cols = s.map((v) => seriesValues(ds, resolveRef(ds, v)!))
-    const data = ds.rows.map((_, i) => cols.map((c) => c[i])).filter((r): r is number[] => r.every((v) => v !== null && v !== undefined))
-    const r = rmAnova(data)
+    const inp = testInput(ds, test)
+    if (inp?.type !== 'rm') return null
+    const r = rmAnova(inp.data)
     if (!r) return null
     const corrected = r.epsilon < 0.9995
     const dfText = (v: number) => (corrected ? fixed(v * r.epsilon, 2, locale) : String(v))
@@ -567,17 +635,9 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
   }
 
   if (test.kind === 'ancova') {
-    if (s.length < 3) return null
-    const x = seriesValues(ds, resolveRef(ds, s[0]!)!)
-    const groups = s.slice(1).map((v) => {
-      const ys = seriesValues(ds, resolveRef(ds, v)!)
-      const g = { x: [] as number[], y: [] as number[] }
-      x.forEach((xv, i) => {
-        const yv = ys[i]
-        if (xv !== null && yv !== null && yv !== undefined) (g.x.push(xv), g.y.push(yv))
-      })
-      return g
-    })
+    const inp = testInput(ds, test)
+    if (inp?.type !== 'slopes') return null
+    const groups = inp.groups
     const r = compareSlopes(groups)
     if (!r) return null
     const xName = seriesName(ds, s[0]!)
@@ -610,9 +670,9 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
   }
 
   if (test.kind === 'fisher') {
-    if (s.length !== 2 || s.some((v) => v.startsWith('g:'))) return null
-    const cols = s.map((v) => resolveRef(ds, v) as { column: number })
-    const counts = ds.rows.map((row) => cols.map((c) => parseNumber(row[c.column] ?? ''))).filter((r): r is number[] => r.every((v) => v !== null))
+    const inp = testInput(ds, test)
+    if (inp?.type !== 'counts') return null
+    const counts = inp.counts
     if (counts.length !== 2) return null
     const r = fisherExact(counts as [[number, number], [number, number]])
     if (!r) return null
@@ -662,11 +722,10 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
   }
 
   // Chi-kwadraat: elke kolom een categorie, elke volledige rij een groep tellingen.
-  if (s.length < 1 || s.some((v) => v.startsWith('g:'))) return null
-  const cols = s.map((v) => resolveRef(ds, v) as { column: number })
-  const counts = ds.rows
-    .map((row) => cols.map((c) => parseNumber(row[c.column] ?? '')))
-    .filter((r): r is number[] => r.every((v) => v !== null))
+  const inp = testInput(ds, test)
+  if (inp?.type !== 'counts') return null
+  const counts = inp.counts
+  const cols = counts[0] ?? []
   const r = chiSquare(counts)
   if (!r) return null
   const effect = chiEffect(r.chi2, r.n, counts.length, cols.length)

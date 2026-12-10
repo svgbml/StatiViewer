@@ -15,6 +15,10 @@ import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 import { geometricMean } from '../data/formula'
 import { coefficientCi } from '../stats/ci'
 import { meanCi } from '../stats/effect'
+import { describeSteps } from '../learn/steps'
+import { practice } from '../ui'
+import PracticeCard from './learn/PracticeCard.vue'
+import StepsList from './learn/StepsList.vue'
 
 const props = defineProps<{ dataset: Dataset }>()
 const { t, locale } = useI18n()
@@ -42,9 +46,15 @@ const summary = computed(() => {
     const cv = d.sd !== null && d.mean ? (100 * d.sd) / Math.abs(d.mean) : null
     const geo = geometricMean(r.values)
     const ci = meanCi(r.values)
-    return { key: r.key, label: r.label, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo), ci: ci ? `${f(ci[0])} ${t('stats.to')} ${f(ci[1])}` : '–' }
+    return { key: r.key, label: r.label, values: r.values, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo), ci: ci ? `${f(ci[0])} ${t('stats.to')} ${f(ci[1])}` : '–' }
   })
 })
+
+// Zelf rekenen met tussenstappen (v0.37.0): een reeks kiezen, dan de stappen of de oefening.
+const stepKey = ref('')
+const stepRow = computed(() => summary.value.find((r) => r.key === stepKey.value) ?? summary.value.find((r) => r.n >= 2) ?? null)
+const stepsOpen = ref(false)
+const worked = computed(() => (stepRow.value && (practice.value || stepsOpen.value) ? describeSteps(stepRow.value.values, locale.value) : null))
 
 // Gewogen gemiddelde (v0.28.0): Σ wᵢxᵢ / Σ wᵢ over de rijen met allebei een getal.
 const weighted = ref({ of: '', by: '' })
@@ -149,8 +159,20 @@ async function copyText(key: string, text: string) {
 
 <template>
   <section class="panel" :aria-label="$t('stats.title')">
-    <h2>{{ $t('stats.summary') }}</h2>
-    <div v-if="summary.length" class="scroll">
+    <div class="headrow">
+      <h2>{{ $t('stats.summary') }}</h2>
+      <label v-if="summary.length" class="check"><input v-model="practice" type="checkbox" />{{ $t('learn.practice') }}</label>
+    </div>
+    <div v-if="summary.length && practice" class="practice">
+      <p class="hint">{{ $t('learn.hidden') }}</p>
+      <label class="fl">{{ $t('learn.practiceSeries') }}
+        <select class="in" :value="stepRow?.key" @change="stepKey = ($event.target as HTMLSelectElement).value">
+          <option v-for="r in summary" :key="r.key" :value="r.key" :disabled="r.n < 2">{{ r.label }} (n = {{ r.n }})</option>
+        </select>
+      </label>
+      <PracticeCard v-if="worked" :key="stepRow?.key" :worked="worked" />
+    </div>
+    <div v-else-if="summary.length" class="scroll">
       <table class="s">
         <thead>
           <tr>
@@ -179,8 +201,17 @@ async function copyText(key: string, text: string) {
       </table>
     </div>
     <p v-else class="hint">{{ $t('stats.noNumbers') }}</p>
-    <p class="hint">{{ $t('stats.sdNote') }} {{ $t('stats.cvNote') }}</p>
-    <details v-if="summary.length" class="more">
+    <p v-if="!practice" class="hint">{{ $t('stats.sdNote') }} {{ $t('stats.cvNote') }}</p>
+    <details v-if="summary.length && !practice" class="more" @toggle="stepsOpen = ($event.target as HTMLDetailsElement).open">
+      <summary>{{ $t('learn.stepsTitle') }}</summary>
+      <label class="fl">{{ $t('learn.practiceSeries') }}
+        <select class="in" :value="stepRow?.key" @change="stepKey = ($event.target as HTMLSelectElement).value">
+          <option v-for="r in summary" :key="r.key" :value="r.key" :disabled="r.n < 2">{{ r.label }} (n = {{ r.n }})</option>
+        </select>
+      </label>
+      <StepsList v-if="worked" :worked="worked" />
+    </details>
+    <details v-if="summary.length && !practice" class="more">
       <summary>{{ $t('stats.more') }}</summary>
       <div class="scroll">
         <table class="s">
@@ -286,6 +317,9 @@ async function copyText(key: string, text: string) {
 .panel { display: flex; flex-direction: column; gap: 10px; }
 h2 { margin: 8px 0 0; font-size: 15px; }
 h2:first-child { margin-top: 0; }
+.headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.headrow h2 { margin: 0; }
+.practice { display: flex; flex-direction: column; gap: 10px; }
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; }
 .s { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }

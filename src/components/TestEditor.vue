@@ -14,6 +14,10 @@ import { toHtml, toPlainText } from '../tables/table'
 import OutputLanguage from './OutputLanguage.vue'
 import { adjustP } from '../stats/effect'
 import { store } from '../store'
+import { learnRequest, practice } from '../ui'
+import { testSteps } from '../learn/steps'
+import PracticeCard from './learn/PracticeCard.vue'
+import StepsList from './learn/StepsList.vue'
 
 const props = defineProps<{ dataset: Dataset; test: TestOut }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -73,6 +77,12 @@ const multiple = computed(() => {
   const mine = adj[valid.findIndex((v) => v.i === me)]!
   return { k, p: pUi(mine), sig: mine < 0.05 }
 })
+
+/** Tussenstappen (v0.37.0): alleen uitrekenen als ze open staan of in de oefenmodus. */
+const stepsOpen = ref(false)
+const worked = computed(() => (practice.value || stepsOpen.value ? testSteps(props.dataset, props.test, locale.value) : null))
+/** Bij een andere toets of andere reeksen begint de oefening opnieuw. */
+const practiceKey = computed(() => JSON.stringify([props.test.kind, props.test.series, props.test.welch, props.test.factors]))
 
 /** Kleine groepen: de controle zegt dan weinig. */
 const few = computed(() => !!checks.value && checks.value.checks.some((c) => c.kind === 'normal' && c.n < 8))
@@ -150,8 +160,10 @@ async function copy() {
           <option v-for="k in KINDS" :key="k" :value="k">{{ $t(`test.kinds.${k}`) }}</option>
         </select>
       </label>
+      <button class="help" :aria-label="$t('learn.explainTest')" :title="$t('learn.explainTest')" @click="learnRequest = { tab: 'tests', id: test.kind }">?</button>
       <label v-if="test.kind === 'ttest'" class="inline check"><input v-model="test.welch" type="checkbox" />{{ $t('test.welch') }}</label>
       <label v-if="test.kind === 'anova' && test.series.length >= 3" class="inline check"><input :checked="test.posthoc !== false" type="checkbox" @change="test.posthoc = ($event.target as HTMLInputElement).checked" />{{ $t('test.posthoc') }}</label>
+      <label class="inline check practice-toggle"><input v-model="practice" type="checkbox" />{{ $t('learn.practice') }}</label>
     </div>
     <details class="chooser">
       <summary>{{ $t('test.chooser.title') }}</summary>
@@ -195,7 +207,11 @@ async function copy() {
       <span class="hint">{{ $t('test.factorsHint') }}</span>
     </div>
 
-    <div v-if="report" class="paper">
+    <template v-if="practice && report">
+      <p class="hint">{{ $t('learn.hidden') }}</p>
+      <PracticeCard v-if="worked" :key="practiceKey" :worked="worked" />
+    </template>
+    <div v-else-if="report" class="paper">
       <p class="cap"><b>{{ tabPrefix }}</b> {{ test.caption }}</p>
       <template v-for="(part, k) in [{ table: report.table, sentence: [report.sentence, report.effectSentence].filter(Boolean).join(' ') }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
@@ -206,12 +222,17 @@ async function copy() {
       <p v-if="report.warning" class="warn">{{ report.warning }}</p>
       <ChartView v-if="plotSpec" :spec="plotSpec as never" :locale="loc.numbers" :label="$t('test.baPlot')" />
     </div>
+    <details v-if="report && !practice" class="chooser" @toggle="stepsOpen = ($event.target as HTMLDetailsElement).open">
+      <summary>{{ $t('learn.stepsTitle') }}</summary>
+      <StepsList v-if="worked" :worked="worked" class="stepsbody" />
+      <p v-else-if="stepsOpen" class="hint">{{ $t('learn.stepsNone') }}</p>
+    </details>
     <p v-if="tooFew !== null" class="warn">{{ $t('test.tooFew', { n: tooFew }) }}</p>
-    <div v-if="explain" class="explain">
+    <div v-if="explain && !practice" class="explain">
       <strong>{{ $t('test.explain.title') }}</strong>
       <p v-for="(line, i) in explain" :key="i">{{ line }}</p>
     </div>
-    <p v-if="multiple" class="warn soft">{{ $t('test.multiple', { k: multiple.k, p: multiple.p, sig: multiple.sig ? $t('test.explain.stillSig') : $t('test.explain.noLongerSig') }) }}</p>
+    <p v-if="multiple && !practice" class="warn soft">{{ $t('test.multiple', { k: multiple.k, p: multiple.p, sig: multiple.sig ? $t('test.explain.stillSig') : $t('test.explain.noLongerSig') }) }}</p>
     <div v-if="checks && (checks.checks.length || checks.tooSmall)" class="checks" :class="{ bad: checks.violated }">
       <strong>{{ $t('test.assumptions') }}</strong>
       <ul>
@@ -234,7 +255,7 @@ async function copy() {
     <OutputLanguage :target="test" />
 
     <div class="row">
-      <button class="btn-primary" :disabled="!report" @click="copy">{{ copied ? $t('table.copied') : $t('table.copy') }}</button>
+      <button class="btn-primary" :disabled="!report || practice" @click="copy">{{ copied ? $t('table.copied') : $t('table.copy') }}</button>
       <span class="hint">{{ $t('test.copyHint') }}</span>
     </div>
 
@@ -288,6 +309,8 @@ async function copy() {
 .btn.quiet { border-color: transparent; background: none; color: var(--text-2); }
 .btn.danger { border: 0; background: var(--danger); color: #FFFFFF; font-weight: 600; }
 .foot { align-items: flex-end; }
+.practice-toggle { margin-left: auto; }
+.stepsbody { margin-top: 10px; }
 .spacer { flex: 1; }
 .danger-text { font-size: 13px; color: #7F1D1D; }
 </style>

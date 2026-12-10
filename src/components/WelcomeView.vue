@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { openProjectFile } from '../share/open'
 import { store } from '../store'
+import { learnRequest } from '../ui'
 
 const { t } = useI18n()
 const name = ref('')
@@ -38,6 +39,7 @@ function create() {
         </div>
         <span class="hint">{{ $t('welcome.hint') }}</span>
         <button type="button" class="link" @click="fileInput?.click()">{{ $t('share.openFile') }}</button>
+        <button type="button" class="link" @click="learnRequest = { tab: 'examples' }">{{ $t('welcome.examples') }}</button>
         <input ref="fileInput" type="file" accept=".stativiewer,application/json" class="sr-only" tabindex="-1" aria-hidden="true" @change="onFile" />
         <span v-if="fileError" class="error" role="alert">{{ fileError }}</span>
       </form>
