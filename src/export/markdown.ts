@@ -69,3 +69,18 @@ export function markdownZip(report: Report, pngs: Map<string, Uint8Array | null>
   files[`${base}.${quarto ? 'qmd' : 'md'}`] = strToU8(reportToMarkdown(report, names, quarto))
   return zipSync(files)
 }
+
+/** Platte tekst uit HTML voor het klembord: een regel per blok, tabs tussen cellen (v0.55.1). */
+export function htmlToText(html: string): string {
+  const marked = html
+    .replace(/<\/(t[dh])>/gi, '</$1>\t')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|h[1-6]|li|tr|div|figcaption|figure|table|ul|ol|header|section)>/gi, '</$1>\n')
+  const text = new DOMParser().parseFromString(marked, 'text/html').body.textContent ?? ''
+  return text
+    .split('\n')
+    .map((l) => l.replace(/^ +/, '').replace(/[ \t]+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

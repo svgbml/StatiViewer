@@ -59,6 +59,8 @@ const shownRows = computed(() => {
   return out
 })
 const virtual = computed(() => shownRows.value.length > VIRTUAL_FROM)
+/** Alle kolommen van een rij: nummer, zichtbare kolommen, Gem. en SD per groep, en de lege kolom rechts. */
+const spanAll = computed(() => 2 + visible.value.length + 2 * visible.value.filter(({ c }) => calcAfter.value[c]).length)
 const win = computed(() => {
   const all = shownRows.value
   if (!virtual.value) return { rows: all.map((r) => ({ r, row: ds.value.rows[r]! })), before: 0, after: 0 }
@@ -466,8 +468,10 @@ async function goHit(d: number) {
   if (hiddenRowSet.value.has(h.r)) setRowsHidden(ds.value, [h.r], false)
   if (ds.value.columns[h.c]?.hidden) delete ds.value.columns[h.c]!.hidden
   await nextTick()
-  const el = table.value?.querySelector<HTMLInputElement>(`[data-r="${h.r}"][data-c="${h.c}"]`)
-  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  const cell = () => table.value?.querySelector<HTMLInputElement>(`[data-r="${h.r}"][data-c="${h.c}"]`)
+  // Bij een grote tabel staat de treffer misschien nog niet in de DOM: eerst erheen scrollen.
+  if (!cell() && virtual.value) bringIntoView(h.r), await nextTick()
+  cell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   select(h.r, h.c, false)
 }
 function replaceOne() {
@@ -821,7 +825,7 @@ function exportCsv() {
           </tr>
         </thead>
         <tbody>
-          <tr v-if="win.before" class="spacer" aria-hidden="true"><td colspan="1000" :style="{ height: `${win.before}px` }" /></tr>
+          <tr v-if="win.before" class="spacer" aria-hidden="true"><td :colspan="spanAll" :style="{ height: `${win.before}px` }" /></tr>
           <tr v-for="{ r, row } in win.rows" :key="r">
             <td class="rn">
               <span class="rn-n">{{ r + 1 }}</span>
@@ -866,7 +870,7 @@ function exportCsv() {
               <input :aria-label="$t('dataset.newColumnCell', { row: r + 1 })" spellcheck="false" tabindex="-1" @input="addColumn($event, r)" />
             </td>
           </tr>
-          <tr v-if="win.after" class="spacer" aria-hidden="true"><td colspan="1000" :style="{ height: `${win.after}px` }" /></tr>
+          <tr v-if="win.after" class="spacer" aria-hidden="true"><td :colspan="spanAll" :style="{ height: `${win.after}px` }" /></tr>
           <tr class="ghost">
             <td class="rn">+</td>
             <template v-for="{ col, c } in visible" :key="col.id">

@@ -27,6 +27,12 @@ describe('voorstel na het plakken (v0.55.0)', () => {
     expect([s.kind, s.chart.type, s.table.kind, s.test?.kind, s.test?.series.length]).toEqual(['groups', 'bar', 'summary', 'anova', 3])
     const two = datasetFromRows('T', [['Naam', 'Voor', 'Na'], ['a', '5', '6'], ['b', '4', '7']], true)
     expect(suggestSetup(two, names)!.test?.kind).toBe('ttest')
+    // Twee getalkolommen zonder x-reeks zijn twee groepen, geen lijn (browsertest v0.55.1).
+    const groups = datasetFromRows('G', [['Controle', 'Behandeld'], ['5,1', '6,2'], ['4,9', '6,0'], ['5,3', '6,4']], true)
+    expect([suggestSetup(groups, names)!.kind, suggestSetup(groups, names)!.test?.kind]).toEqual(['groups', 'ttest'])
+    // Met een oplopende eerste kolom wel een lijn, ook zonder herkende grootheid.
+    const xy = datasetFromRows('XY', [['a', 'b'], ['1', '2,1'], ['2', '3,9'], ['3', '6,2']], true)
+    expect(suggestSetup(xy, names)!.kind).toBe('line')
   })
 
   it('één meetkolom: histogram; lege dataset: geen voorstel', () => {

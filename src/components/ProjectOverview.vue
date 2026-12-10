@@ -89,11 +89,12 @@ const filled = (ds: Dataset) => ds.rows.filter((r) => r.some((c) => c.trim())).l
       <p v-if="!chartsOf(ds).length" class="hint">{{ $t('overview.noCharts') }}</p>
       <ul class="grid">
         <li v-for="c in chartsOf(ds)" :key="c.id" class="card">
-          <button class="thumb" :aria-label="$t('overview.openChart', { name: c.name })" @click="emit('open', ds.id, c.id)">
+          <!-- Het voorbeeld is een klikvlak voor de muis; met het toetsenbord opent de naam eronder de grafiek. -->
+          <div class="thumb" aria-hidden="true" @click="emit('open', ds.id, c.id)">
             <ChartView v-if="spec(c)" :spec="spec(c)!" :locale="outputLocales(locale, c).numbers" :label="c.alt || c.name" />
-          </button>
+          </div>
           <div class="card-foot">
-            <span class="name">{{ c.name }}</span>
+            <button class="name" :title="$t('overview.openChart', { name: c.name })" @click="emit('open', ds.id, c.id)">{{ c.name }}</button>
             <label class="check"><input type="checkbox" :checked="isPicked({ kind: 'chart', id: c.id })" @change="toggle({ kind: 'chart', id: c.id })" />{{ $t('overview.compare') }}</label>
           </div>
         </li>
@@ -124,7 +125,8 @@ const filled = (ds: Dataset) => ds.rows.filter((r) => r.some((c) => c.trim())).l
 .thumb:hover { background: var(--subtle); }
 .thumb :deep(svg), .thumb :deep(canvas) { max-width: 100%; max-height: 154px; width: auto; height: auto; pointer-events: none; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 0.8125rem; }
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; border: 0; background: none; padding: 2px 0; color: var(--accent-dark); text-align: left; cursor: pointer; }
+.name:hover { text-decoration: underline; }
 .check { display: flex; align-items: center; gap: 5px; font-size: 0.75rem; color: var(--text-2); white-space: nowrap; }
 .check input { accent-color: var(--accent); }
 .btn { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; }

@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
 import type { BuiltTable } from '../tables/table'
-import { markdownZip, reportToMarkdown, tableMarkdown } from './markdown'
+import { htmlToText, markdownZip, reportToMarkdown, tableMarkdown } from './markdown'
 import type { Report } from './report'
 
 const table: BuiltTable = { keys: ['a', 'b'], headers: ['Groep', 'Gewicht (g)'], rows: [['ctrl', '5,03'], ['a|b', '4,66']], values: [], align: ['left', 'right'], decimals: [], notes: ['Noot. n = 10.'] }
@@ -41,5 +41,12 @@ describe('Markdown en Quarto (v0.53.0)', () => {
     const files = unzipSync(markdownZip(report, new Map([['f', new Uint8Array([137, 80, 78, 71])]]), true, 'Verslag Proef'))
     expect(Object.keys(files).sort()).toEqual(['Verslag Proef.qmd', 'figuren/figuur-1.png'])
     expect(strFromU8(files['Verslag Proef.qmd']!)).toContain('{#fig-1')
+  })
+})
+
+describe('platte tekst voor het klembord (v0.55.1)', () => {
+  it('zet blokken op een eigen regel en cellen met een tab ertussen', () => {
+    const html = '<h1>Titel</h1><p>Ondertitel</p><table><tr><th>a</th><th>b</th></tr><tr><td>1</td><td>2</td></tr></table><p>Eind<br>regel</p>'
+    expect(htmlToText(html)).toBe('Titel\nOndertitel\na\tb\n1\t2\n\nEind\nregel')
   })
 })

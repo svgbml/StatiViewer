@@ -77,16 +77,16 @@
     "compareTitle": "Changed since this version:",
     "diff": {
       "none": "Nothing has changed since this version.",
-      "datasetAdded": "Dataset {name} added",
-      "datasetRemoved": "Dataset {name} removed",
-      "datasetRenamed": "Dataset {from} is now called {to}",
+      "datasetAdded": "New dataset: {name}",
+      "datasetRemoved": "Dataset removed: {name}",
+      "datasetRenamed": "Dataset renamed: {from} → {to}",
       "cells": "{dataset}: {n} cell changed | {dataset}: {n} cells changed",
       "rows": "{dataset}: from {from} to {to} rows",
-      "columnAdded": "{dataset}: column {name} added",
+      "columnAdded": "{dataset}: new column {name}",
       "columnRemoved": "{dataset}: column {name} removed",
-      "outputAdded": "{type} {name} added",
-      "outputRemoved": "{type} {name} removed",
-      "outputChanged": "{type} {name} changed",
+      "outputAdded": "{type} added: {name}",
+      "outputRemoved": "{type} removed: {name}",
+      "outputChanged": "{type} changed: {name}",
       "types": {
         "charts": "Chart",
         "tables": "Table",
@@ -2303,7 +2303,7 @@
           },
           "yScale": {
             "label": "Y-axis scale",
-            "why": "The axis starts at 4.5 instead of 0. In a bar chart, a difference of 18% then looks almost like a doubling."
+            "why": "The axis starts at 4.5 instead of 0. In a bar chart, the 19% difference between trt1 and trt2 then looks more than six times as large."
           },
           "bars": {
             "label": "Bars",
@@ -2605,7 +2605,7 @@
     "size": "{rows} rows · {columns} columns",
     "compare": "Side by side",
     "open": "Open",
-    "openChart": "Open chart {name}",
+    "openChart": "Open {name}",
     "noCharts": "No charts for this dataset yet."
   },
   "setup": {
@@ -2617,7 +2617,8 @@
     "dismiss": "Choose myself"
   },
   "backup": {
-    "reminder": "Your last backup of this project is {n} days old. Save it as a file via Share, so you don’t lose it if the browser clears its storage.",
-    "later": "Later"
+    "reminder": "Your last backup of this project is {n} days old. Save it as a file, so you don’t lose it if the browser clears its storage.",
+    "later": "Later",
+    "saveNow": "Save now"
   }
 }

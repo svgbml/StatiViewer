@@ -29,9 +29,24 @@ export function makeGuidesInteractive(node: Node) {
   return node
 }
 
+/** Het aantal rijen in alle `data.values` van een spec (ook in lagen en panelen). */
+export function valueCount(spec: unknown): number {
+  if (!spec || typeof spec !== 'object') return 0
+  if (Array.isArray(spec)) return spec.reduce((n: number, x) => n + valueCount(x), 0)
+  let n = 0
+  for (const [k, v] of Object.entries(spec)) {
+    if (k === 'values' && Array.isArray(v)) n += v.length
+    else if (k === 'datasets' && v && typeof v === 'object') n += Object.values(v).reduce((m: number, x) => m + (Array.isArray(x) ? x.length : 0), 0)
+    else if (typeof v === 'object') n += valueCount(v)
+  }
+  return n
+}
+/** Vanaf zoveel punten tekent het scherm op canvas: duizenden SVG-elementen maken elke wijziging op de pagina traag (v0.55.1). */
+export const CANVAS_FROM = 3000
+
 export async function render(el: HTMLElement, spec: TopLevelSpec, locale: string) {
   const view = new View(parse(makeGuidesInteractive(compile(spec).spec as never) as never), {
-    renderer: 'svg',
+    renderer: valueCount(spec) > CANVAS_FROM ? 'canvas' : 'svg',
     container: el,
     hover: false,
     // Vega leest hier de definities zelf ({ number, time }); de typedefinitie zegt iets anders.

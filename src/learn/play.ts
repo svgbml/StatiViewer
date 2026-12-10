@@ -63,7 +63,7 @@ export const BAD_BARS = [
   { name: 'trt1', mean: 4.661, color: '#16A34A' },
   { name: 'trt2', mean: 5.526, color: '#F59E0B' },
 ]
-/** De y-as begint niet bij nul: zo lijkt een verschil van 18 % een verdubbeling. */
+/** De y-as begint niet bij nul: zo lijkt het verschil van 19 % tussen trt1 en trt2 ruim zes keer zo groot. */
 export const BAD_Y_FROM = 4.5
 export const BAD_Y_TO = 5.6
 

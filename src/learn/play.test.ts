@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { P_GROUPS, START_POINTS, lineStats, pSteps, score, tCurve } from './play'
+import { BAD_BARS, BAD_Y_FROM, P_GROUPS, START_POINTS, lineStats, pSteps, score, tCurve } from './play'
 
 describe('leren door te doen (v0.54.0)', () => {
   it('punten verslepen: helling, R² en p zoals SciPy linregress', () => {
@@ -28,5 +28,15 @@ describe('leren door te doen (v0.54.0)', () => {
 
   it('fouten zoeken: vijf fouten, de x-as is goed', () => {
     expect(score(new Set(['title', 'xAxis']))).toEqual({ found: 1, total: 5 })
+  })
+})
+
+describe('de uitleg bij de slechte grafiek klopt (v0.55.1)', () => {
+  it('trt2 is 19 % hoger dan trt1, maar de staaf vanaf 4,5 is ruim zes keer zo hoog', () => {
+    const [, trt1, trt2] = BAD_BARS
+    expect(Math.round((trt2!.mean / trt1!.mean - 1) * 100)).toBe(19)
+    const ratio = (trt2!.mean - BAD_Y_FROM) / (trt1!.mean - BAD_Y_FROM)
+    expect(ratio).toBeGreaterThan(6)
+    expect(ratio).toBeLessThan(7)
   })
 })

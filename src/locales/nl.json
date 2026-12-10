@@ -77,16 +77,16 @@
     "compareTitle": "Veranderd sinds deze versie:",
     "diff": {
       "none": "Er is niets veranderd sinds deze versie.",
-      "datasetAdded": "Dataset {name} toegevoegd",
-      "datasetRemoved": "Dataset {name} verwijderd",
-      "datasetRenamed": "Dataset {from} heet nu {to}",
+      "datasetAdded": "Nieuwe dataset: {name}",
+      "datasetRemoved": "Dataset verwijderd: {name}",
+      "datasetRenamed": "Dataset hernoemd: {from} → {to}",
       "cells": "{dataset}: {n} cel veranderd | {dataset}: {n} cellen veranderd",
       "rows": "{dataset}: van {from} naar {to} rijen",
-      "columnAdded": "{dataset}: kolom {name} toegevoegd",
+      "columnAdded": "{dataset}: nieuwe kolom {name}",
       "columnRemoved": "{dataset}: kolom {name} verwijderd",
-      "outputAdded": "{type} {name} toegevoegd",
-      "outputRemoved": "{type} {name} verwijderd",
-      "outputChanged": "{type} {name} aangepast",
+      "outputAdded": "{type} toegevoegd: {name}",
+      "outputRemoved": "{type} verwijderd: {name}",
+      "outputChanged": "{type} aangepast: {name}",
       "types": {
         "charts": "Grafiek",
         "tables": "Tabel",
@@ -2303,7 +2303,7 @@
           },
           "yScale": {
             "label": "Schaal van de y-as",
-            "why": "De as begint bij 4,5 in plaats van 0. Bij een staafdiagram lijkt een verschil van 18 % dan bijna een verdubbeling."
+            "why": "De as begint bij 4,5 in plaats van 0. Bij een staafdiagram lijkt het verschil van 19 % tussen trt1 en trt2 dan ruim zes keer zo groot."
           },
           "bars": {
             "label": "Staven",
@@ -2605,7 +2605,7 @@
     "size": "{rows} rijen · {columns} kolommen",
     "compare": "Naast elkaar",
     "open": "Openen",
-    "openChart": "Grafiek {name} openen",
+    "openChart": "{name} openen",
     "noCharts": "Nog geen grafieken bij deze dataset."
   },
   "setup": {
@@ -2617,7 +2617,8 @@
     "dismiss": "Zelf kiezen"
   },
   "backup": {
-    "reminder": "Je laatste reservekopie van dit project is {n} dagen oud. Bewaar het als bestand via Delen, zodat je het niet kwijtraakt als de browser zijn opslag leegmaakt.",
-    "later": "Later"
+    "reminder": "Je laatste reservekopie van dit project is {n} dagen oud. Bewaar het als bestand, zodat je het niet kwijtraakt als de browser zijn opslag leegmaakt.",
+    "later": "Later",
+    "saveNow": "Nu bewaren"
   }
 }

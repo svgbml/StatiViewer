@@ -77,7 +77,7 @@ async function copyForDocs() {
     if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) throw new Error('clipboard')
     // De belofte meteen aan het klembord geven: Safari wil de aanroep direct bij de klik.
     const html = reportHtml()
-    const text = html.then((h) => new DOMParser().parseFromString(h, 'text/html').body.innerText)
+    const text = html.then(async (h) => (await import('../export/markdown')).htmlToText(h))
     await navigator.clipboard.write([new ClipboardItem({ 'text/html': html.then((h) => new Blob([h], { type: 'text/html' })), 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) })])
     emit('message', { kind: 'ok', text: t('share.docsCopied') })
   } catch (e) {

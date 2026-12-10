@@ -6,6 +6,7 @@ import { store } from '../store'
 import { TRASH_DAYS } from '../projects'
 import { type Version, deleteVersions, listVersions, recordVersion, versionProject } from '../versions'
 import { type Change, diffProjects } from '../workflow'
+import { parseProject, serializeProject } from '../share/projectFile'
 
 const { t, locale } = useI18n()
 const open = ref(false)
@@ -84,7 +85,8 @@ async function compareVersion(at: number) {
   if (comparing.value?.at === at) return void (comparing.value = null)
   try {
     const old = await versionProject(p.id, at)
-    if (old) comparing.value = { at, changes: diffProjects(old, p) }
+    // De huidige stand gaat door dezelfde controle als de versie, zodat alleen echte verschillen tellen.
+    if (old) comparing.value = { at, changes: diffProjects(old, parseProject(serializeProject(p))) }
   } catch {
     versionMsg.value = t('projects.versionBroken')
   }

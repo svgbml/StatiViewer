@@ -13,7 +13,9 @@ import SchemaEditor from './SchemaEditor.vue'
 import OutputPane from './OutputPane.vue'
 import ProjectOverview from './ProjectOverview.vue'
 import SetupCard from './SetupCard.vue'
-import { backupReminder, snoozeBackup } from '../workflow'
+import { backupMade, backupReminder, markBackup, snoozeBackup } from '../workflow'
+import { EXTENSION, serializeProject } from '../share/projectFile'
+import { download, fileName } from '../data/download'
 import { addDatasetRequest, maybeStartTour } from '../ui'
 
 const { t } = useI18n()
@@ -34,6 +36,7 @@ watch(
 )
 // Overzicht met voorbeelden (v0.55.0); een dataset, figuur of schema openen sluit het weer.
 const overview = ref(false)
+watch(adding, (v) => v && (overview.value = false))
 function openFromOverview(id: string, chartId?: string) {
   select(id)
   const ds = project.value.datasets.find((d) => d.id === id)
@@ -48,6 +51,11 @@ const showSetup = computed(() => {
 })
 /** Herinnering voor een reservekopie (v0.55.0), bij het openen van het project. */
 const backupDays = ref(backupReminder(project.value))
+watch(backupMade, () => (backupDays.value = backupReminder(project.value)))
+function saveNow() {
+  download(serializeProject(project.value), fileName(project.value.name, EXTENSION), 'application/json')
+  markBackup(project.value.id)
+}
 function snooze() {
   snoozeBackup(project.value.id)
   backupDays.value = null
@@ -160,7 +168,7 @@ function remove(ds: Dataset) {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
     <span class="spacer" />
-    <button v-if="project.datasets.length" class="tab fig" :class="{ active: overview }" :aria-current="overview ? 'page' : undefined" @click="overview = true">
+    <button v-if="project.datasets.length" class="tab fig" :class="{ active: overview }" :aria-current="overview ? 'page' : undefined" @click="(overview = true), (adding = false)">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M9 10v10" /></svg>
       {{ $t('overview.tab') }}
     </button>
@@ -199,6 +207,7 @@ function remove(ds: Dataset) {
   <div v-if="backupDays !== null" class="remind" role="status">
     <span>{{ $t('backup.reminder', { n: backupDays }) }}</span>
     <span class="grow" />
+    <button class="rbtn" @click="saveNow">{{ $t('backup.saveNow') }}</button>
     <button class="rbtn" @click="snooze">{{ $t('backup.later') }}</button>
   </div>
   <ProjectOverview v-if="overview" :project="project" @open="openFromOverview" />
@@ -213,7 +222,8 @@ function remove(ds: Dataset) {
 </template>
 
 <style scoped>
-.tabs { display: flex; align-items: flex-end; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--subtle); flex: none; min-height: 44px; }
+/* Veel datasets: de tabbalk scrolt zelf, niet de hele pagina. De lijn onderaan is een schaduw, zodat het open tabblad hem bedekt. */
+.tabs { display: flex; align-items: flex-end; gap: 4px; padding: 0 20px; box-shadow: inset 0 -1px 0 var(--border); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; background: var(--subtle); flex: none; min-height: 44px; }
 .tab { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); font-size: 0.875rem; white-space: nowrap; border-radius: 8px 8px 0 0; box-sizing: border-box; }
 .tab:hover:not(.active) { color: var(--text); }
 .tab.active { color: var(--text); font-weight: 600; background: var(--surface); border-color: var(--border); margin-bottom: -1px; height: 45px; }

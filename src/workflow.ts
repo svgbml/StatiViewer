@@ -1,5 +1,6 @@
+import { ref } from 'vue'
 import { type Chart, newChart, seriesOptions } from './charts/builder'
-import type { Dataset } from './data/dataset'
+import { type Dataset, parseNumber } from './data/dataset'
 import { isIndependent, quantityOf } from './data/quantity'
 import type { Project } from './projects'
 import { type TestOut, newTest } from './stats/testOut'
@@ -30,6 +31,14 @@ export interface SetupNames {
 
 const hasData = (ds: Dataset) => ds.rows.some((r) => r.some((c) => c.trim()))
 
+/** Een kolom die steeds oploopt of steeds afloopt (0, 250, 500 …) is een x-reeks, geen meting. */
+function steady(ds: Dataset, index: number) {
+  const v = ds.rows.map((r) => parseNumber(r[index] ?? '')).filter((x): x is number => x !== null)
+  if (v.length < 3) return false
+  const d = v.slice(1).map((x, i) => x - v[i]!)
+  return d.every((x) => x > 0) || d.every((x) => x < 0)
+}
+
 /**
  * Wat past bij deze gegevens: een onafhankelijke x (concentratie, tijd) met metingen wordt een
  * spreidingsdiagram met rechte lijn; groepen of losse meetkolommen worden een staafdiagram met een toets;
@@ -44,7 +53,8 @@ export function suggestSetup(ds: Dataset, names: SetupNames): Setup | null {
   const independentX = !!xCol && xCol.kind === 'number' && isIndependent(quantityOf(xCol))
   const y = scatter.y[0]
 
-  if (scatter.x && y && (independentX || (numeric.length === 2 && !ds.groups.length && ds.columns.every((c) => c.kind === 'number')))) {
+  const xSeries = !!xCol && xCol.kind === 'number' && !ds.groups.length && steady(ds, ds.columns.indexOf(xCol))
+  if (scatter.x && y && (independentX || (numeric.length === 2 && xSeries))) {
     scatter.show.trendline = true
     scatter.trend = { ...scatter.trend, type: 'linear' }
     return { kind: 'line', chart: scatter, table: newTable(ds, 'data', names.table), test: null, regression: { x: scatter.x, y } }
@@ -155,9 +165,12 @@ function write(id: string, s: BackupState) {
   }
 }
 
+/** Telt op bij elke reservekopie, zodat een open herinnering verdwijnt. */
+export const backupMade = ref(0)
 /** Een reservekopie (projectbestand of Excel) is gemaakt. */
 export function markBackup(id: string, now = Date.now()) {
   write(id, { at: now })
+  backupMade.value++
 }
 export function snoozeBackup(id: string, now = Date.now()) {
   write(id, { ...read(id), snoozeUntil: now + SNOOZE })

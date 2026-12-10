@@ -31,7 +31,7 @@ async function draw() {
         emit('pick', { ...classify(item as never), clientX: ev.clientX, clientY: ev.clientY })
       })
     // De figuur draagt role="img" en het label; de rollen die Vega per laag zet, verbergen we (axe-core).
-    next.container()?.querySelector('svg')?.setAttribute('aria-hidden', 'true')
+    next.container()?.querySelector('svg, canvas')?.setAttribute('aria-hidden', 'true')
     el.value.replaceChildren(next.container()!)
     error.value = false
   } catch (e) {
