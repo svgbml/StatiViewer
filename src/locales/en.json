@@ -1333,7 +1333,14 @@
       "yield": "Yield and recovery",
       "error": "Relative error",
       "mix": "Reaction mix",
-      "power": "Power"
+      "power": "Power",
+      "standards": "Standard series",
+      "cells": "Counting chamber",
+      "primer": "Primer",
+      "molar": "Molar mass",
+      "buffer": "Buffer",
+      "rf": "Rf (TLC)",
+      "convert": "Convert"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
@@ -1454,6 +1461,125 @@
         "large": "large"
       },
       "explain": "Enter the effect size, or the difference you expect and the SD from an earlier measurement (d = difference / SD). If you do not know, use 0.5 (medium). Two-sided, like statsmodels TTestIndPower."
+    },
+    "standards": {
+      "hint": "A standard series where you make each tube separately from the same stock (C₁V₁ = C₂V₂). For a series where each tube comes from the previous one: see Serial dilution.",
+      "stock": "Stock concentration",
+      "volume": "Final volume per tube",
+      "targets": "Concentrations, separated by ;",
+      "conc": "Concentration",
+      "stockCol": "Stock",
+      "diluentCol": "Diluent",
+      "total": "In total: {s} {u} stock and {d} {u} diluent (without extra for pipetting loss).",
+      "tooHigh": "One concentration is higher than the stock; that tube is not possible.",
+      "small": "A volume below 2 µL is hard to pipette accurately. Make an intermediate dilution first.",
+      "toTable": "As table in the project",
+      "datasetName": "Standard series: pipetting scheme",
+      "caption": "Pipetting scheme for the standard series from a stock of {stock} {u}."
+    },
+    "cells": {
+      "hint": "Count the cells in a few squares of the chamber and enter the counts. With trypan blue 1:1 the dilution is 2.",
+      "chamber": "Chamber",
+      "chambers": {
+        "neubauer": "Neubauer (improved), 0.1 mm",
+        "burker": "Bürker, 0.1 mm",
+        "fuchs": "Fuchs-Rosenthal, 0.2 mm"
+      },
+      "square": "Counted square",
+      "squares": {
+        "large": "Large square (1 × 1 mm)",
+        "medium": "Medium square (0.2 × 0.2 mm)",
+        "small": "Small square (0.05 × 0.05 mm)"
+      },
+      "dilution": "Dilution factor",
+      "needed": "Cells needed (e.g. 200000)",
+      "counts": "Live cells per square, separated by ;",
+      "dead": "Dead (blue) cells per square",
+      "result": "{c} cells per mL",
+      "how": "On average {mean} per square × {f} × dilution {d}.",
+      "viability": "Viability: {v}%.",
+      "take": "For the requested number of cells take {ml} mL ({ul} µL) of the suspension.",
+      "few": "You counted only {n} cells. Count at least 100 for an uncertainty of about 10%."
+    },
+    "primer": {
+      "hint": "Paste the primer from 5′ to 3′. Spaces, digits and 5′/3′ marks are ignored.",
+      "seq": "Sequence",
+      "sodium": "Na⁺ (mM)",
+      "conc": "Primer (nM)",
+      "bad": "Only A, C, G and T are possible; found: {x}.",
+      "nn": "Tm ≈ {t} °C (nearest neighbour)",
+      "summary": "{n} nt · GC content {gc}%",
+      "wallace": "Wallace: {t} °C",
+      "basic": "basic formula: {t} °C",
+      "mw": "Molar mass (ssDNA): {m} g/mol",
+      "reverse": "Reverse complement",
+      "gcRange": "A GC content between 40 and 60% usually works best.",
+      "clamp": "There is no G or C at the 3′ end (GC clamp); it binds slightly less firmly.",
+      "explain": "Nearest neighbour after SantaLucia (1998) with salt correction; the primer is in excess. Wallace (2·(A+T) + 4·(G+C)) is only meant for short primers up to about 14 nt, the basic formula (64.9 + 41·(G+C − 16.4)/N) for longer ones. Programs use different formulas, so only compare Tm values within one method."
+    },
+    "molar": {
+      "hint": "Type a molecular formula such as C6H12O6, Ca(OH)2 or CuSO4·5H2O. Brackets and hydrates are allowed.",
+      "formula": "Formula",
+      "element": "Element",
+      "count": "Count",
+      "share": "Mass fraction",
+      "unknown": "‘{x}’ is not an element. Mind the capitals: Co is cobalt, CO is carbon and oxygen."
+    },
+    "buffer": {
+      "hint": "Henderson-Hasselbalch: pH = pKa + log([A⁻]/[HA]). Choose a buffer or enter your own pKa.",
+      "kind": "Buffer",
+      "pka": "Own pKa",
+      "total": "Total concentration (M)",
+      "volume": "Volume (L)",
+      "acidStock": "Acid stock (M)",
+      "baseStock": "Base stock (M)",
+      "acidMass": "M acid (g/mol)",
+      "baseMass": "M base (g/mol)",
+      "ratio": "[A⁻] : [HA] = {r} : 1",
+      "conc": "Acid (HA): {a} M · base (A⁻): {b} M",
+      "volumes": "Take {a} mL acid stock and {b} mL base stock, and make up with {w} mL water.",
+      "grams": "Or weigh out: {a} g acid and {b} g base.",
+      "weak": "The pH is more than 1 unit from the pKa: the solution buffers poorly there. Choose a buffer with a pKa closer to the pH.",
+      "tooDilute": "The stocks are too dilute for this concentration in this volume.",
+      "explain": "The pKa values hold at 25 °C and low ionic strength; Tris drops about 0.03 per °C. Always check the pH with a pH meter and adjust with acid or base.",
+      "names": {
+        "citrate1": "Citrate (pKa₁)",
+        "acetate": "Acetate",
+        "citrate3": "Citrate (pKa₃)",
+        "mes": "MES",
+        "bicarbonate": "Bicarbonate (pKa₁)",
+        "pipes": "PIPES",
+        "mops": "MOPS",
+        "phosphate": "Phosphate (pKa₂)",
+        "hepes": "HEPES",
+        "tris": "Tris",
+        "borate": "Borate",
+        "ammonia": "Ammonium",
+        "glycine": "Glycine (pKa₂)",
+        "carbonate": "Carbonate (pKa₂)"
+      }
+    },
+    "rf": {
+      "hint": "Measure from the start line to the middle of each spot, and to the solvent front.",
+      "front": "Front distance (cm)",
+      "spots": "Spot distances (cm), separated by ;",
+      "refs": "References (name and Rf), separated by ;",
+      "refsExample": "caffeine 0.42; aspirin 0.74",
+      "spot": "Spot",
+      "distance": "Distance",
+      "match": "Matches (±0.05)",
+      "beyond": "beyond the front?",
+      "explain": "Rf = spot distance / front distance. Rf depends on the solvent and the plate; only compare with a reference on the same plate."
+    },
+    "convert": {
+      "temperature": "Temperature",
+      "pressure": "Pressure",
+      "energy": "Energy",
+      "molarEnergy": "Energy per mole",
+      "value": "Value",
+      "from": "Unit",
+      "impossible": "not possible (below absolute zero)",
+      "explain": "1 cal = 4.184 J (thermochemical), 1 atm = 101,325 Pa = 760 mmHg, 1 eV per particle = 96.485 kJ/mol."
     }
   },
   "model": {

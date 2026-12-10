@@ -458,6 +458,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: elke rekenhulp getest is tegen een voorbeeld uit een handleiding of naslagwerk.
 
+**Klaar**: zeven nieuwe tabbladen in het rekenvenster: een standaardreeks uit één stock (met pipetteerschema als tabel), telkamer (Neubauer, Bürker, Fuchs-Rosenthal, met levensvatbaarheid), primer (GC, Tm volgens nearest neighbour, Wallace en basisformule), molaire massa uit een brutoformule (met hydraten en haakjes), buffer met Henderson-Hasselbalch (veertien buffers, volumes uit stocks of grammen), Rf-waarden met referenties, en temperatuur, druk en energie omrekenen. De verdunningsreeks en de mastermix met +10 % bestonden al. Elke hulp getest tegen een voorbeeld; de Tm tegen Biopython. Zie ADR 0034.
+
 ### v0.43.0: Eiwitten en enzymen
 - Eiwitbepaling compleet: Bradford, BCA of Lowry, met verdunningsfactor en mg/ml in het monster (118)
 - Enzymactiviteit in U en U/mg (119)

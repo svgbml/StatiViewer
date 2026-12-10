@@ -1333,7 +1333,14 @@
       "yield": "Rendement en terugwinning",
       "error": "Relatieve fout",
       "mix": "Reactiemix",
-      "power": "Power en aantal metingen"
+      "power": "Power en aantal metingen",
+      "standards": "Standaardreeks",
+      "cells": "Telkamer",
+      "primer": "Primer",
+      "molar": "Molaire massa",
+      "buffer": "Buffer",
+      "rf": "Rf (DLC)",
+      "convert": "Omrekenen"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
@@ -1454,6 +1461,125 @@
         "large": "groot"
       },
       "explain": "Vul de effectgrootte in, of het verschil dat je verwacht en de SD uit een eerdere meting (d = verschil / SD). Weet je het niet, neem dan 0,5 (middelgroot). Tweezijdig, zoals statsmodels TTestIndPower."
+    },
+    "standards": {
+      "hint": "Een standaardreeks waarbij je elk buisje los uit dezelfde stock maakt (C₁V₁ = C₂V₂). Voor een reeks waarin elk buisje uit het vorige komt: zie Verdunningsreeks.",
+      "stock": "Stockconcentratie",
+      "volume": "Eindvolume per buisje",
+      "targets": "Concentraties, gescheiden door ;",
+      "conc": "Concentratie",
+      "stockCol": "Stock",
+      "diluentCol": "Verdunner",
+      "total": "In totaal: {s} {u} stock en {d} {u} verdunner (zonder extra voor pipetteerverlies).",
+      "tooHigh": "Een concentratie is hoger dan de stock; dat buisje kan niet.",
+      "small": "Een volume onder 2 µL is lastig nauwkeurig te pipetteren. Maak dan eerst een tussenverdunning.",
+      "toTable": "Als tabel in het project",
+      "datasetName": "Standaardreeks: pipetteerschema",
+      "caption": "Pipetteerschema voor de standaardreeks uit een stock van {stock} {u}."
+    },
+    "cells": {
+      "hint": "Tel de cellen in een paar vakken van de telkamer en vul de aantallen in. Bij trypaanblauw 1:1 is de verdunning 2.",
+      "chamber": "Telkamer",
+      "chambers": {
+        "neubauer": "Neubauer (improved), 0,1 mm",
+        "burker": "Bürker, 0,1 mm",
+        "fuchs": "Fuchs-Rosenthal, 0,2 mm"
+      },
+      "square": "Geteld vak",
+      "squares": {
+        "large": "Groot vak (1 × 1 mm)",
+        "medium": "Middelgroot vak (0,2 × 0,2 mm)",
+        "small": "Klein vak (0,05 × 0,05 mm)"
+      },
+      "dilution": "Verdunningsfactor",
+      "needed": "Cellen nodig (bijv. 200000)",
+      "counts": "Levende cellen per vak, gescheiden door ;",
+      "dead": "Dode (blauwe) cellen per vak",
+      "result": "{c} cellen per mL",
+      "how": "Gemiddeld {mean} per vak × {f} × verdunning {d}.",
+      "viability": "Levensvatbaarheid: {v} %.",
+      "take": "Voor het gevraagde aantal cellen neem je {ml} mL ({ul} µL) van de suspensie.",
+      "few": "Je hebt maar {n} cellen geteld. Tel er minstens 100 voor een onzekerheid van ongeveer 10 %."
+    },
+    "primer": {
+      "hint": "Plak de primer van 5′ naar 3′. Spaties, cijfers en 5′-/3′-tekens worden genegeerd.",
+      "seq": "Sequentie",
+      "sodium": "Na⁺ (mM)",
+      "conc": "Primer (nM)",
+      "bad": "Alleen A, C, G en T kunnen; gevonden: {x}.",
+      "nn": "Tm ≈ {t} °C (nearest neighbour)",
+      "summary": "{n} nt · GC-gehalte {gc} %",
+      "wallace": "Wallace: {t} °C",
+      "basic": "basisformule: {t} °C",
+      "mw": "Molaire massa (ssDNA): {m} g/mol",
+      "reverse": "Reverse complement",
+      "gcRange": "Een GC-gehalte tussen 40 en 60 % werkt meestal het best.",
+      "clamp": "Er staat geen G of C aan het 3′-eind (GC-clamp); dat bindt iets minder stevig.",
+      "explain": "Nearest neighbour volgens SantaLucia (1998) met zoutcorrectie; de primer is in overmaat. Wallace (2·(A+T) + 4·(G+C)) is alleen bedoeld voor korte primers tot ongeveer 14 nt, de basisformule (64,9 + 41·(G+C − 16,4)/N) voor langere. Programma’s gebruiken verschillende formules, dus vergelijk Tm’s alleen binnen één methode."
+    },
+    "molar": {
+      "hint": "Typ een brutoformule, zoals C6H12O6, Ca(OH)2 of CuSO4·5H2O. Haakjes en hydraten mogen.",
+      "formula": "Formule",
+      "element": "Element",
+      "count": "Aantal",
+      "share": "Massa-aandeel",
+      "unknown": "‘{x}’ is geen element. Let op hoofdletters: Co is kobalt, CO is koolstof en zuurstof."
+    },
+    "buffer": {
+      "hint": "Henderson-Hasselbalch: pH = pKa + log([A⁻]/[HA]). Kies een buffer of vul zelf een pKa in.",
+      "kind": "Buffer",
+      "pka": "Eigen pKa",
+      "total": "Totale concentratie (M)",
+      "volume": "Volume (L)",
+      "acidStock": "Stock zuur (M)",
+      "baseStock": "Stock base (M)",
+      "acidMass": "M zuur (g/mol)",
+      "baseMass": "M base (g/mol)",
+      "ratio": "[A⁻] : [HA] = {r} : 1",
+      "conc": "Zuur (HA): {a} M · base (A⁻): {b} M",
+      "volumes": "Neem {a} mL stock zuur en {b} mL stock base, en vul aan met {w} mL water.",
+      "grams": "Of weeg af: {a} g zuur en {b} g base.",
+      "weak": "De pH ligt meer dan 1 eenheid van de pKa: de oplossing buffert daar slecht. Kies een buffer met een pKa dichter bij de pH.",
+      "tooDilute": "De stocks zijn te verdund voor deze concentratie in dit volume.",
+      "explain": "De pKa’s gelden bij 25 °C en lage ionsterkte; Tris daalt ongeveer 0,03 per °C. Controleer de pH altijd met een pH-meter en stel bij met zuur of base.",
+      "names": {
+        "citrate1": "Citraat (pKa₁)",
+        "acetate": "Acetaat",
+        "citrate3": "Citraat (pKa₃)",
+        "mes": "MES",
+        "bicarbonate": "Bicarbonaat (pKa₁)",
+        "pipes": "PIPES",
+        "mops": "MOPS",
+        "phosphate": "Fosfaat (pKa₂)",
+        "hepes": "HEPES",
+        "tris": "Tris",
+        "borate": "Boraat",
+        "ammonia": "Ammonium",
+        "glycine": "Glycine (pKa₂)",
+        "carbonate": "Carbonaat (pKa₂)"
+      }
+    },
+    "rf": {
+      "hint": "Meet vanaf de startlijn tot het midden van elke vlek, en tot het loopmiddelfront.",
+      "front": "Afstand front (cm)",
+      "spots": "Afstand vlekken (cm), gescheiden door ;",
+      "refs": "Referenties (naam en Rf), gescheiden door ;",
+      "refsExample": "cafeïne 0,42; aspirine 0,74",
+      "spot": "Vlek",
+      "distance": "Afstand",
+      "match": "Past bij (±0,05)",
+      "beyond": "voorbij het front?",
+      "explain": "Rf = afstand vlek / afstand front. Rf hangt af van het loopmiddel en de plaat; vergelijk alleen met een referentie op dezelfde plaat."
+    },
+    "convert": {
+      "temperature": "Temperatuur",
+      "pressure": "Druk",
+      "energy": "Energie",
+      "molarEnergy": "Energie per mol",
+      "value": "Waarde",
+      "from": "Eenheid",
+      "impossible": "kan niet (onder het absolute nulpunt)",
+      "explain": "1 cal = 4,184 J (thermochemisch), 1 atm = 101 325 Pa = 760 mmHg, 1 eV per deeltje = 96,485 kJ/mol."
     }
   },
   "model": {

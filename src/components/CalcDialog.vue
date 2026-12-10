@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CONC_UNITS, MIX_PRESETS, type MixComponent, VOLUME_UNITS, masterMix, reactionYield, recovery, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from '../calc/helpers'
 import { type Dataset, newColumn, newId, parseNumber } from '../data/dataset'
+import { BENCH_TOOLS, type BenchTool } from '../calc/bench'
+import CalcBench from './CalcBench.vue'
 import { significant } from '../format'
 import { type PowerDesign, effectSize, power, sampleSize } from '../stats/effect'
 import { store } from '../store'
@@ -11,8 +13,9 @@ import { newTable } from '../tables/table'
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 
-type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix' | 'power'
-const TOOLS: Tool[] = ['dilution', 'serial', 'solution', 'beer', 'yield', 'error', 'mix', 'power']
+type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix' | 'power' | BenchTool
+const TOOLS: Tool[] = ['dilution', 'serial', 'standards', 'solution', 'molar', 'buffer', 'beer', 'cells', 'mix', 'primer', 'rf', 'convert', 'yield', 'error', 'power']
+const isBench = (x: Tool): x is BenchTool => (BENCH_TOOLS as readonly string[]).includes(x)
 const tool = ref<Tool>('dilution')
 
 const num = (s: string) => (s.trim() ? parseNumber(s) : null)
@@ -137,7 +140,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
         <button v-for="x in TOOLS" :key="x" role="tab" class="tab" :aria-selected="tool === x" @click="tool = x">{{ $t(`calc.tools.${x}`) }}</button>
       </div>
 
-      <section v-if="tool === 'dilution'" class="pane">
+      <CalcBench v-if="isBench(tool)" :tool="tool" @close="emit('close')" />
+      <section v-else-if="tool === 'dilution'" class="pane">
         <p class="hint">{{ $t('calc.dilution.hint') }}</p>
         <div class="grid4">
           <label class="fl">C₁<input v-model="dil.c1" class="in" inputmode="decimal" /></label>
