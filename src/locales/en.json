@@ -499,7 +499,9 @@
     "withAll": "All points",
     "withoutExcluded": "Without excluded points",
     "compare": "With and without excluded points side by side",
-    "compareHint": "On the left the excluded points count, on the right they do not. This shows what leaving them out does to the trend line and the result."
+    "compareHint": "On the left the excluded points count, on the right they do not. This shows what leaving them out does to the trend line and the result.",
+    "starsLetters": "Letters after Tukey",
+    "significanceLettersHint": "Each bar gets letters after the Tukey test over all bars. Bars sharing a letter do not differ significantly (α = 0.05); a belongs to the highest bar."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -533,7 +535,9 @@
       "meanSd": "Mean ± SD in one cell",
       "merge": "Merge equal cells in the first column",
       "firstLine": "Line after the first column",
-      "unitsInCells": "Unit in the cells instead of the header"
+      "unitsInCells": "Unit in the cells instead of the header",
+      "letters": "Letters after Tukey",
+      "halves": "In two halves side by side"
     },
     "italic": "Italic (gene names)",
     "spans": "Headings over columns",
@@ -556,7 +560,19 @@
     "corrections": {
       "none": "none"
     },
-    "correctionHint": "Holm and Bonferroni correct for the number of tests in this table: with more tests, one is more likely to be significant by chance. Holm is less strict than Bonferroni and still safe."
+    "correctionHint": "Holm and Bonferroni correct for the number of tests in this table: with more tests, one is more likely to be significant by chance. Holm is less strict than Bonferroni and still safe.",
+    "lettersHint": "Per group of replicates the rows are compared with Tukey HSD. Rows sharing a letter do not differ significantly (α = 0.05); a belongs to the highest mean. The explanation goes as a footnote below the table.",
+    "lettersNote": "Means sharing a letter do not differ significantly (Tukey HSD, α = 0.05).",
+    "heat": "Colour cells",
+    "heats": {
+      "none": "No",
+      "columns": "By value, per column",
+      "table": "By value, whole table"
+    },
+    "notes": "Footnotes (one per line)",
+    "notesPlaceholder": "Note. n = 3 per treatment.",
+    "asImage": "As image",
+    "imageFormat": "Image format"
   },
   "test": {
     "defaultName": "Test {n}",

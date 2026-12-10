@@ -2,7 +2,8 @@ import { type Dataset, cellText, groupUnit, headerLabel, looksCensored, newId, p
 import { original } from '../data/checks'
 import { maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
-import { describe, groupValues, rowStats } from '../stats/stats'
+import { describe, groupValues, rowStats, rowValues } from '../stats/stats'
+import { heatFills, tukeyLetters, twoHalves } from './extras'
 
 export type TableKind = 'data' | 'means' | 'summary' | 'tests'
 /** Practicum: lichtblauwe kop, grijze zebrarijen, één rand (ADR 0015). APA: drie lijnen. Plain: geen lijnen. */
@@ -48,6 +49,14 @@ export interface TableOut extends OutputSettings {
   splits?: { key: string; sep: string }[]
   /** Toetsentabel: een kolom met p na correctie voor meerdere toetsen (ADR 0021). */
   correction?: 'holm' | 'bonferroni'
+  /** Letters na Tukey achter de gemiddelden (v0.51.0). */
+  letters?: boolean
+  /** Voetnoten, één per regel. */
+  notes?: string
+  /** Cellen kleuren op hun waarde: per kolom of over de hele tabel. */
+  heat?: 'columns' | 'table' | null
+  /** Een lange tabel in twee helften naast elkaar. */
+  halves?: boolean
 }
 
 export interface Words {
@@ -64,9 +73,11 @@ export interface Words {
   comparison?: string
   statistic?: string
   effect?: string
+  /** Voetnoot bij letters na Tukey. */
+  lettersNote?: string
 }
 
-export const DUTCH: Words = { mean: 'Gemiddelde', sd: 'SD', n: 'n', median: 'Mediaan', min: 'Min.', max: 'Max.', allReplicates: '{name}, alle herhalingen', total: 'Totaal', test: 'Toets', comparison: 'Vergelijking', statistic: 'Toetsgrootheid' }
+export const DUTCH: Words = { mean: 'Gemiddelde', sd: 'SD', n: 'n', median: 'Mediaan', min: 'Min.', max: 'Max.', allReplicates: '{name}, alle herhalingen', total: 'Totaal', test: 'Toets', comparison: 'Vergelijking', statistic: 'Toetsgrootheid', lettersNote: 'Gemiddelden met een gemeenschappelijke letter verschillen niet significant (Tukey HSD, α = 0,05).' }
 
 export interface BuiltTable {
   keys: string[]
@@ -82,6 +93,12 @@ export interface BuiltTable {
   totalRow?: string[]
   /** Cursieve kolommen. */
   italic?: boolean[]
+  /** Opvulkleur per cel (hex zonder #), of null (v0.51.0). */
+  fills?: (string | null)[][]
+  /** Twee helften naast elkaar: de tweede helft begint bij deze kolom. */
+  halfAt?: number
+  /** Voetnoten onder de tabel. */
+  notes?: string[]
 }
 
 /** Een toets voor de toetsentabel: al uitgerekend door de aanroeper (zie testOut.ts). */
@@ -178,6 +195,30 @@ export function tableNumber(v: number | null | undefined, decimals: number, loca
 const isGeneColumn = (name: string) => /^(gen|gene|genen|genes|gennaam|gene name|gene symbol)$/i.test(name.trim())
 
 export function buildTable(ds: Dataset, table: TableOut, locale: string, words: Words = DUTCH, tests: TestRow[] = []): BuiltTable {
+  let t = buildCore(ds, table, locale, words, tests)
+  const notes: string[] = []
+  // Letters na Tukey achter het gemiddelde van elke groep herhalingen (v0.51.0).
+  if (table.letters && table.kind === 'means') {
+    let any = false
+    for (const g of ds.groups) {
+      const col = t.keys.findIndex((k) => k === `g:${g.id}:mean` || k === `g:${g.id}:meanSd`)
+      if (col < 0) continue
+      const idx = ds.rows.flatMap((r, i) => (rowValues(ds, r, g.id).length ? [i] : []))
+      const letters = idx.length >= 2 ? tukeyLetters(idx.map((i) => rowValues(ds, ds.rows[i]!, g.id))) : null
+      if (!letters) continue
+      any = true
+      t = { ...t, rows: t.rows.map((r, i) => (idx.includes(i) ? r.map((c, j) => (j === col && c ? `${c} ${letters[idx.indexOf(i)]}` : c)) : r)) }
+    }
+    if (any) notes.push(words.lettersNote ?? DUTCH.lettersNote!)
+  }
+  notes.push(...(table.notes ?? '').split(String.fromCharCode(10)).map((s) => s.trim()).filter(Boolean))
+  if (notes.length) t = { ...t, notes }
+  if (table.heat) t = { ...t, fills: heatFills(t.values, table.heat) }
+  if (table.halves && (table.kind === 'data' || table.kind === 'means')) t = twoHalves(t)
+  return t
+}
+
+function buildCore(ds: Dataset, table: TableOut, locale: string, words: Words, tests: TestRow[]): BuiltTable {
   const all = tableColumns(ds, table.kind, words, table)
   const cols = table.columns ? all.filter((c) => table.columns!.includes(c.key)) : all
   const decimalsFor = (c: ColumnDef) => table.decimals[c.key] ?? c.decimals
@@ -394,7 +435,8 @@ export function toHtml(t: BuiltTable, prefix: string, caption: string, o: Render
   const grey = `#${STYLE_COLORS.border}`
   const pad = style === 'practicum' ? 'padding:3pt 8pt;' : 'padding:2pt 8pt;'
   const first = (i: number) => (o.firstLine && i === 0 ? `border-right:${line(0.75, grey)};` : '')
-  const cell = (tag: 'th' | 'td', html: string, i: number, extra = '', attrs = '') => `<${tag}${attrs} style="text-align:${t.align[i]};${pad}${first(i)}${extra}">${html}</${tag}>`
+  const half = (i: number) => (t.halfAt && i === t.halfAt ? `border-left:${line(0.75, grey)};` : '')
+  const cell = (tag: 'th' | 'td', html: string, i: number, extra = '', attrs = '') => `<${tag}${attrs} style="text-align:${t.align[i]};${pad}${first(i)}${half(i)}${extra}">${html}</${tag}>`
 
   const headStyle = style === 'practicum' ? `background:#${STYLE_COLORS.head};font-weight:bold;` : style === 'apa' ? `font-weight:normal;border-bottom:${line(0.75)};` : 'font-weight:bold;'
   let spanRow = ''
@@ -422,7 +464,8 @@ export function toHtml(t: BuiltTable, prefix: string, caption: string, o: Render
       const cells = r.flatMap((c, i) => {
         if (i === 0 && spans[ri] === 0) return []
         const rs = i === 0 && spans[ri]! > 1 ? ` rowspan="${spans[ri]}"` : ''
-        return [cell('td', cellHtml(c, !!t.italic?.[i]), i, `${zebra}${last}${rs ? 'vertical-align:middle;' : ''}`, rs)]
+        const fill = t.fills?.[ri]?.[i] ? `background:#${t.fills[ri]![i]};` : zebra
+        return [cell('td', cellHtml(c, !!t.italic?.[i]), i, `${fill}${last}${rs ? 'vertical-align:middle;' : ''}`, rs)]
       })
       return `<tr>${cells.join('')}</tr>`
     })
@@ -433,11 +476,12 @@ export function toHtml(t: BuiltTable, prefix: string, caption: string, o: Render
   const title = prefix || caption ? `<p><b>${escape(prefix)}</b>${caption ? ' ' + escape(caption) : ''}</p>` : ''
   const tableStyle =
     style === 'practicum' ? `border-collapse:collapse;border:${line(0.75, grey)}` : style === 'apa' ? `border-collapse:collapse;border-top:${line(1.5)};border-bottom:${line(1.5)}` : 'border-collapse:collapse'
-  return `${title}<table style="${tableStyle}"><thead>${spanRow}${head}</thead><tbody>${body}${total}</tbody></table>`
+  const notes = t.notes?.length ? t.notes.map((n) => `<p style="margin:2pt 0 0;font-size:9pt">${escape(n)}</p>`).join('') : ''
+  return `${title}<table style="${tableStyle}"><thead>${spanRow}${head}</thead><tbody>${body}${total}</tbody></table>${notes}`
 }
 
 export function toPlainText(t: BuiltTable) {
-  return [t.headers, ...t.rows, ...(t.totalRow ? [t.totalRow] : [])].map((r) => r.join('\t')).join('\n')
+  return [t.headers, ...t.rows, ...(t.totalRow ? [t.totalRow] : []), ...(t.notes ?? []).map((n) => [n])].map((r) => r.join('\t')).join('\n')
 }
 
 function csvCell(text: string) {

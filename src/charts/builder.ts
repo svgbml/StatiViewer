@@ -1,3 +1,4 @@
+import { tukeyLetters } from '../tables/extras'
 import { type Photo, mapSpec, photoSpec } from './photo'
 import { SPECIAL_TYPES, type SpecialType, insetLayers, specialSpec } from './special'
 import type { TopLevelSpec } from 'vega-lite'
@@ -106,7 +107,7 @@ export interface Chart extends OutputSettings {
   /** Hoe e-machten in de vergelijking staan: e^(0,23x) of exp(0,23x). */
   expNotation: 'caret' | 'exp'
   /** Sterretjes: Welch tegen de eerste staaf, of Tukey (gecorrigeerd voor alle paren). */
-  starsMethod?: 'welch' | 'tukey'
+  starsMethod?: 'welch' | 'tukey' | 'letters'
   /** Aantal klassen van een histogram; null kiest met de regel van Sturges. */
   bins: number | null
   axes: { x: AxisSettings; y: AxisSettings }
@@ -669,7 +670,9 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   if (show.significance && chart.type === 'bar' && !stacked && group && data.length > 1) {
     const groups = data.map((p) => rowValues(ds, ds.rows[p.row]!, group))
     const hsd = chart.starsMethod === 'tukey' ? tukeyHsd(groups) : null
-    const marks = data.slice(1).flatMap((p, k) => {
+    // Letters na Tukey (v0.51.0): elke staaf een letter; dezelfde letter is geen significant verschil.
+    const letters = chart.starsMethod === 'letters' ? tukeyLetters(groups) : null
+    const marks = letters ? data.map((p, k) => ({ x: p.x, y: show.errorBars && p.hi !== undefined ? p.hi : p.y, stars: letters[k]! })) : data.slice(1).flatMap((p, k) => {
       const p0 = chart.starsMethod === 'tukey' ? hsd?.pairs.find((x) => x.i === 0 && x.j === k + 1)?.p : tTestIndependent(groups[k + 1]!, groups[0]!, true)?.p
       return p0 !== undefined ? [{ x: p.x, y: show.errorBars && p.hi !== undefined ? p.hi : p.y, stars: stars(p0) }] : []
     })

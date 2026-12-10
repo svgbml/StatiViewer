@@ -17,7 +17,7 @@ const emit = defineEmits<{ remove: [] }>()
 const { t, locale } = useI18n()
 
 const KINDS: TableKind[] = ['means', 'data', 'summary', 'tests']
-const OPTIONS = ['total', 'meanSd', 'merge', 'firstLine', 'unitsInCells'] as const
+const OPTIONS = ['total', 'meanSd', 'letters', 'merge', 'firstLine', 'unitsInCells', 'halves'] as const
 const confirming = ref(false)
 const copied = ref(false)
 
@@ -35,7 +35,8 @@ const html = computed(() => toHtml(built.value, prefix.value, props.table.captio
 const shown = computed(() =>
   OPTIONS.filter((o) => {
     const k = props.table.kind
-    if (o === 'meanSd') return k === 'means'
+    if (o === 'meanSd' || o === 'letters') return k === 'means' && (o === 'meanSd' || props.dataset.groups.length > 0)
+    if (o === 'halves') return k === 'data' || k === 'means'
     if (o === 'total' || o === 'unitsInCells') return k === 'data' || k === 'means'
     return k !== 'summary' || o !== 'merge'
   }),
@@ -124,6 +125,26 @@ async function copy() {
 function exportCsv() {
   download(toTableCsv(built.value), fileName(props.table.name, 'csv'), 'text/csv;charset=utf-8')
 }
+function setHeat(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  props.table.heat = v === 'columns' || v === 'table' ? v : null
+}
+/** De tabel als afbeelding (171): SVG met gemeten tekstbreedtes, PNG via een canvas op 300 dpi. */
+const imgFormat = ref<'png' | 'svg'>('png')
+async function exportImage() {
+  const { tableSvg } = await import('../tables/extras')
+  const ctx = document.createElement('canvas').getContext('2d')!
+  const measure = (s: string, bold: boolean) => {
+    ctx.font = `${bold ? '700 ' : ''}13px "Times New Roman", Times, serif`
+    return ctx.measureText(s).width
+  }
+  const svg = tableSvg(built.value, prefix.value, props.table.caption, style.value, measure)
+  if (imgFormat.value === 'svg') return download(svg, fileName(props.table.name, 'svg'), 'image/svg+xml')
+  const { svgToPng } = await import('../charts/schema')
+  const { setPngDpi } = await import('../export/image')
+  const blob = await svgToPng(svg, 300 / 96)
+  download(new Blob([setPngDpi(new Uint8Array(await blob.arrayBuffer()), 300) as BlobPart], { type: 'image/png' }), fileName(props.table.name, 'png'), 'image/png')
+}
 async function exportExcel() {
   const { writeTableWorkbook } = await import('../data/excel')
   download(writeTableWorkbook(built.value, props.table.name), fileName(props.table.name, 'xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
@@ -162,6 +183,17 @@ async function exportExcel() {
       </label>
     </div>
     <p v-if="table.kind === 'tests' && table.correction" class="hint">{{ $t('table.correctionHint') }}</p>
+    <p v-if="table.letters && table.kind === 'means'" class="hint">{{ $t('table.lettersHint') }}</p>
+    <div class="row">
+      <label class="inline">
+        {{ $t('table.heat') }}
+        <select class="in" :value="table.heat ?? ''" @change="setHeat">
+          <option value="">{{ $t('table.heats.none') }}</option>
+          <option value="columns">{{ $t('table.heats.columns') }}</option>
+          <option value="table">{{ $t('table.heats.table') }}</option>
+        </select>
+      </label>
+    </div>
     <div v-if="rowsBased && textColumns.length" class="row" role="group" :aria-label="$t('table.italic')">
       <span class="label">{{ $t('table.italic') }}</span>
       <button v-for="c in textColumns" :key="c.key" class="chip" :class="{ on: italicKeys.includes(c.key) }" :aria-pressed="italicKeys.includes(c.key)" @click="toggleItalic(c.key)"><i>{{ c.label }}</i></button>
@@ -239,12 +271,15 @@ async function exportExcel() {
     </details>
 
     <label class="fl">{{ $t('chart.caption') }}<input v-model="table.caption" class="in" type="text" /></label>
+    <label class="fl">{{ $t('table.notes') }}<textarea v-model="table.notes" class="in area" rows="2" :placeholder="$t('table.notesPlaceholder')" /></label>
     <OutputLanguage :target="table" />
 
     <div class="row">
       <button class="btn-primary" @click="copy">{{ copied ? $t('table.copied') : $t('table.copy') }}</button>
       <button class="btn" @click="exportCsv">CSV</button>
       <button class="btn" @click="exportExcel">Excel</button>
+      <select v-model="imgFormat" class="in" :aria-label="$t('table.imageFormat')"><option value="png">PNG</option><option value="svg">SVG</option></select>
+      <button class="btn" @click="exportImage">{{ $t('table.asImage') }}</button>
       <span class="hint">{{ $t('table.copyHint') }}</span>
     </div>
 
@@ -285,6 +320,7 @@ async function exportExcel() {
 .more[open] { gap: 10px; }
 .list { margin: 4px 0; padding-left: 18px; font-size: 0.8125rem; }
 .sep { width: 56px; }
+.in.area { height: auto; padding: 6px 8px; font-family: inherit; resize: vertical; }
 .dec { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--text-2); font-weight: 400; }
 .st { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 0.875rem; line-height: 1; padding: 0; }
 .st:hover { background: var(--subtle); }

@@ -18,5 +18,6 @@ export function tableWords(t: T, locale: string): Words {
     comparison: t('test.words.comparison', {}, o),
     statistic: t('test.words.statistic', {}, o),
     effect: t('test.words.effect', {}, o),
+    lettersNote: t('table.lettersNote', {}, o),
   }
 }

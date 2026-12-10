@@ -44,7 +44,7 @@ describe('Word-export', () => {
       updatedAt: 0,
       datasets: [ds],
       charts: [chart],
-      tables: [{ ...newTable(ds, 'summary', 'Tabel 1'), caption: 'Samenvatting' }],
+      tables: [{ ...newTable(ds, 'summary', 'Tabel 1'), caption: 'Samenvatting', heat: 'columns', notes: 'Noot. Vier planten per groep.' }],
       tests: [{ ...newTest(ds, 'ttest', 'Toets 1'), caption: 'Licht tegen donker' }],
       figures: [],
     }
@@ -66,6 +66,9 @@ describe('Word-export', () => {
     expect(text).toContain('verschilt significant')
     // De alt-tekst staat bij de afbeelding (v0.50.0).
     expect(xml).toContain('descr="Spreidingsdiagram van donker tegen licht"')
+    // Voetnoten en kleuren op waarde (v0.51.0).
+    expect(text).toContain('Noot. Vier planten per groep.')
+    expect(xml).toContain('w:fill="9ECAE1"')
   })
 
   it('laat notities en gegevens weg als dat niet gevraagd is', async () => {

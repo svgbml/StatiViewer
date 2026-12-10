@@ -560,6 +560,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: de letters na Tukey kloppen met R en alles in Word goed overkomt.
 
+**Klaar**: een tabel met gemiddelden kan letters na Tukey krijgen. Die komen met het algoritme van `multcompLetters` en kloppen met R voor PlantGrowth (trt2 a, ctrl ab, trt1 b). Dezelfde letters kunnen boven de staven. Verder zijn er voetnoten, cellen die op hun waarde kleuren, een export als PNG of SVG en een lange tabel in twee helften naast elkaar. Voetnoten, kleuren en de lijn tussen de helften gaan mee naar Word. Kolommen vanaf ‘… 10’ horen nu bij hun groep herhalingen. Zie ADR 0043.
+
 ### v0.52.0: Verslag schrijven
 - De resultatensectie voorstellen in lopende tekst (173)
 - Controlelijst voor je verslag (174)

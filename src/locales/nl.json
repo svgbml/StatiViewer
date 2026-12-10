@@ -499,7 +499,9 @@
     "withAll": "Alle punten",
     "withoutExcluded": "Zonder uitgesloten punten",
     "compare": "Met en zonder uitgesloten punten naast elkaar",
-    "compareHint": "Links tellen de uitgesloten punten mee, rechts niet. Zo zie je wat het weglaten met de trendlijn en de uitkomst doet."
+    "compareHint": "Links tellen de uitgesloten punten mee, rechts niet. Zo zie je wat het weglaten met de trendlijn en de uitkomst doet.",
+    "starsLetters": "Letters na Tukey",
+    "significanceLettersHint": "Elke staaf krijgt letters na de Tukey-toets over alle staven. Staven met een gemeenschappelijke letter verschillen niet significant (α = 0,05); a hoort bij de hoogste staaf."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -533,7 +535,9 @@
       "meanSd": "Gemiddelde ± SD in één cel",
       "merge": "Gelijke cellen in de eerste kolom samenvoegen",
       "firstLine": "Lijn na de eerste kolom",
-      "unitsInCells": "Eenheid in de cellen in plaats van in de kop"
+      "unitsInCells": "Eenheid in de cellen in plaats van in de kop",
+      "letters": "Letters na Tukey",
+      "halves": "In twee helften naast elkaar"
     },
     "italic": "Cursief (gennamen)",
     "spans": "Kopjes boven kolommen",
@@ -556,7 +560,19 @@
     "corrections": {
       "none": "geen"
     },
-    "correctionHint": "Holm en Bonferroni corrigeren voor het aantal toetsen in deze tabel: met meer toetsen is de kans groter dat er één toevallig significant is. Holm is minder streng dan Bonferroni en toch veilig."
+    "correctionHint": "Holm en Bonferroni corrigeren voor het aantal toetsen in deze tabel: met meer toetsen is de kans groter dat er één toevallig significant is. Holm is minder streng dan Bonferroni en toch veilig.",
+    "lettersHint": "Per groep herhalingen worden de rijen vergeleken met Tukey HSD. Rijen met een gemeenschappelijke letter verschillen niet significant (α = 0,05); a hoort bij het hoogste gemiddelde. De uitleg komt als voetnoot onder de tabel.",
+    "lettersNote": "Gemiddelden met een gemeenschappelijke letter verschillen niet significant (Tukey HSD, α = 0,05).",
+    "heat": "Cellen kleuren",
+    "heats": {
+      "none": "Niet",
+      "columns": "Op waarde, per kolom",
+      "table": "Op waarde, hele tabel"
+    },
+    "notes": "Voetnoten (één per regel)",
+    "notesPlaceholder": "Noot. n = 3 per behandeling.",
+    "asImage": "Als afbeelding",
+    "imageFormat": "Formaat van de afbeelding"
   },
   "test": {
     "defaultName": "Toets {n}",

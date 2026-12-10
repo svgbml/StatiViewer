@@ -236,3 +236,11 @@ describe('rijen en kolommen omwisselen (v0.18.0)', () => {
     expect(ds.columns[1]!.kind).toBe('number')
   })
 })
+
+describe('herhalingen vanaf 10 (v0.51.0)', () => {
+  it('Gewicht 1 tot en met Gewicht 12 is één groep', () => {
+    const ds = datasetFromRows('D', [['Groep', ...Array.from({ length: 12 }, (_, i) => `Gewicht ${i + 1}`)], ['a', ...Array.from({ length: 12 }, () => '1')]], true)
+    expect(ds.groups.map((g) => g.name)).toEqual(['Gewicht'])
+    expect(ds.columns.filter((c) => c.group).length).toBe(12)
+  })
+})

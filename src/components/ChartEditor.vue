@@ -560,9 +560,10 @@ function setBins(e: Event) {
         <select v-model="chart.starsMethod" class="in small">
           <option value="welch">{{ $t('chart.starsWelch') }}</option>
           <option value="tukey">{{ $t('chart.starsTukey') }}</option>
+          <option value="letters">{{ $t('chart.starsLetters') }}</option>
         </select>
       </label>
-      <p class="hint">{{ chart.starsMethod === 'tukey' ? $t('chart.significanceTukeyHint') : $t('chart.significanceHint') }}</p>
+      <p class="hint">{{ chart.starsMethod === 'tukey' ? $t('chart.significanceTukeyHint') : chart.starsMethod === 'letters' ? $t('chart.significanceLettersHint') : $t('chart.significanceHint') }}</p>
     </div>
     <div class="row" data-part="trend" :class="{ flash: flash === 'trend' }">
       <label v-if="toggles.includes('errorBars') && chart.show.errorBars" class="inline">

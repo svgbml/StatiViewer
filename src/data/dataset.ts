@@ -211,7 +211,8 @@ function detectKind(cells: string[]): Column['kind'] {
 /** Stelt groepen herhalingen voor: naast elkaar staande kolommen als `Meting 1`, `Meting 2`. */
 function suggestGroups(columns: Column[]): Group[] {
   const groups: Group[] = []
-  const base = (c: Column) => (c.kind === 'number' ? c.name.match(/^(.*\S)\s*\d+$/)?.[1] : undefined)
+  // Niet-gretig: bij ‘Gewicht 10’ is de naam ‘Gewicht’, niet ‘Gewicht 1’.
+  const base = (c: Column) => (c.kind === 'number' ? c.name.match(/^(.*?\S)\s*\d+$/)?.[1] : undefined)
   let i = 0
   while (i < columns.length) {
     const b = base(columns[i]!)

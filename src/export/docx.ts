@@ -40,10 +40,12 @@ function table(t: BuiltTable, o: RenderOptions = {}) {
     const top = apa && (kind === 'span' || (kind === 'head' && !t.spans?.length)) ? THICK : kind === 'total' ? LINE : NONE
     const bottom = apa ? (kind === 'head' || (kind === 'span' && extra.columnSpan) ? LINE : (kind === 'body' && ri === lastBody && !t.totalRow) || kind === 'total' ? THICK : NONE) : NONE
     const right = o.firstLine && i === 0 ? grey : NONE
-    const fill = style === 'practicum' && head ? STYLE_COLORS.head : style === 'practicum' && kind === 'body' && ri % 2 === 1 ? STYLE_COLORS.zebra : undefined
+    const left = t.halfAt && i === t.halfAt ? grey : NONE
+    const own = kind === 'body' ? t.fills?.[ri]?.[i] : null
+    const fill = own ?? (style === 'practicum' && head ? STYLE_COLORS.head : style === 'practicum' && kind === 'body' && ri % 2 === 1 ? STYLE_COLORS.zebra : undefined)
     const bold = (head && style !== 'apa') || kind === 'total'
     return new TableCell({
-      borders: { top, bottom, left: NONE, right },
+      borders: { top, bottom, left, right },
       ...(fill ? { shading: { type: ShadingType.CLEAR, color: 'auto', fill } } : {}),
       ...(extra.columnSpan ? { columnSpan: extra.columnSpan } : {}),
       ...(extra.rowSpan ? { rowSpan: extra.rowSpan, verticalAlign: VerticalAlign.CENTER } : {}),
@@ -93,7 +95,7 @@ export function reportToDocx(report: Report, images: Map<string, Uint8Array | nu
     else if (b.kind === 'heading') body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, text: b.text }))
     else if (b.kind === 'text') body.push(new Paragraph({ spacing: { before: 120 }, children: [new TextRun({ text: b.text, bold: b.bold, italics: b.italic })] }))
     // Tabeltitel boven de tabel, figuuronderschrift onder de figuur (APA).
-    else if (b.kind === 'table') body.push(caption(b.prefix, b.caption), table(b.table, b.render))
+    else if (b.kind === 'table') body.push(caption(b.prefix, b.caption), table(b.table, b.render), ...(b.table.notes ?? []).map((n) => new Paragraph({ spacing: { before: 40 }, children: [new TextRun({ text: n, size: 18 })] })))
     else body.push(...picture(images.get(b.id) ?? null, b.alt || b.caption), caption(b.prefix, b.caption))
   }
   return new Document({
