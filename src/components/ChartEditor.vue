@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import type { TopLevelSpec } from 'vega-lite'
 import { animationRows, canAnimate, frameInput, frameSizes, framesToGif, pinDomains } from '../charts/animate'
 import { useI18n } from 'vue-i18n'
-import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, BASIC_TYPES, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, describeChart, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
+import { type AxisSettings, type Chart, type ChartType, type PaletteName, type StyleName, type Toggles, BASIC_TYPES, FONTS, JOURNALS, NO_X, PALETTES, TEXT_X, TOGGLES, defaultY, applyJournal, chartForDataset, effectiveStyle, applyStyle, buildSpec, copyStyle, hasExcluded, normalizeChart, refLabel, seriesOptions, sturges } from '../charts/builder'
 import type { PickResult } from '../charts/pick'
 import { newId } from '../data/dataset'
 import { calcView } from '../data/checks'
@@ -24,6 +24,7 @@ import { outputNumber } from '../numbering'
 import ChartView from './ChartView.vue'
 import OutputLanguage from './OutputLanguage.vue'
 import PhotoTool from './PhotoTool.vue'
+import { altFacts, chartAdvice, dataTable } from '../charts/access'
 
 const props = defineProps<{ dataset: Dataset; chart: Chart }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -152,10 +153,22 @@ function setAxis(axis: AxisSettings, key: 'min' | 'max', e: Event) {
 const loc = computed(() => outputLocales(locale.value, props.chart))
 const buildOpts = computed(() => ({
   locale: loc.value.numbers,
-  words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }), quantiles: t('chart.quantiles', {}, { locale: loc.value.words }) },
+  words: { count: t('chart.count', {}, { locale: loc.value.words }), value: t('chart.value', {}, { locale: loc.value.words }), quantiles: t('chart.quantiles', {}, { locale: loc.value.words }), withAll: t('chart.withAll', {}, { locale: loc.value.words }), withoutExcluded: t('chart.withoutExcluded', {}, { locale: loc.value.words }) },
   datasets: (store.current.value?.datasets ?? []).map(calcView),
 }))
 const spec = computed(() => buildSpec(props.dataset, props.chart, buildOpts.value))
+/** Grafiekadvies (165) en alt-tekst (166, 197), in de taal van de grafiek. */
+const advice = computed(() => (props.chart.type === 'photo' ? null : chartAdvice(calcView(props.dataset), props.chart)))
+const fmtNum = (v: number) => (loc.value.numbers === 'nl' ? String(v).replace('.', ',') : String(v))
+const suggestedAlt = computed(() => {
+  if (props.chart.type === 'photo') return props.chart.title || props.chart.name
+  const f = altFacts(calcView(props.dataset), props.chart, fmtNum)
+  const typeName = t(`chart.types.${props.chart.type}`, {}, { locale: loc.value.words })
+  return t(`alt.kinds.${f.kind}`, { ...f.params, type: typeName }, { locale: loc.value.words })
+})
+const altLabel = computed(() => props.chart.alt?.trim() || suggestedAlt.value)
+const srTable = computed(() => (props.chart.type === 'photo' ? null : dataTable(calcView(props.dataset), props.chart)))
+const excludedHere = computed(() => hasExcluded(props.dataset))
 const figPrefix = computed(() => t('share.figurePrefix', { n: outputNumber(props.chart.id)?.n ?? 1 }, { locale: loc.value.words }))
 
 // ---- Animatie en interactieve HTML (v0.34.0) ----
@@ -527,6 +540,13 @@ function setBins(e: Event) {
       <label v-if="chart.y.length > 1" class="inline check"><input type="checkbox" :checked="!!chart.bar?.stacked" @change="setBar('stacked', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.stacked') }}</label>
       <label class="inline check"><input type="checkbox" :checked="!!chart.bar?.horizontal" @change="setBar('horizontal', ($event.target as HTMLInputElement).checked)" />{{ $t('chart.horizontal') }}</label>
     </div>
+    <div v-if="advice && (advice.warning || advice.better.length)" class="advice" role="note">
+      <span v-if="advice.warning" class="warn">{{ $t(`advice.warnings.${advice.warning}`, advice.params ?? {}) }}</span>
+      <span v-if="advice.better.length" class="label">{{ $t(advice.warning ? 'advice.instead' : 'advice.alsoGood') }}</span>
+      <button v-for="a in advice.better" :key="a.type" class="chip" :title="$t(`advice.reasons.${a.reason}`, a.params ?? {})" @click="setType(a.type)">
+        {{ $t(`chart.types.${a.type}`) }} <span class="why">· {{ $t(`advice.reasons.${a.reason}`, a.params ?? {}) }}</span>
+      </button>
+    </div>
     <p v-if="HINTED.includes(chart.type)" class="hint">{{ $t(`chart.typeHints.${chart.type}`) }}</p>
 
     <div class="row" role="group" :aria-label="$t('chart.parts')" data-part="parts" :class="{ flash: flash === 'parts' }">
@@ -613,8 +633,13 @@ function setBins(e: Event) {
       <button class="btn" @click="chart.axes[logHint.axis].log = true">{{ $t('chart.growthApply') }}</button>
     </div>
     <div class="stage">
-      <p v-if="!chart.y.length || (usesX && !chart.x)" class="hint">{{ $t('chart.pick') }}</p>
-      <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="describeChart(dataset, chart)" :editable="!anim" @pick="onPick" />
+      <p v-if="chart.type === 'photo' ? !chart.photo : !chart.y.length || (usesX && !chart.x)" class="hint">{{ $t(chart.type === 'photo' ? 'photo.first' : 'chart.pick') }}</p>
+      <ChartView v-else :spec="shownSpec" :locale="loc.numbers" :label="altLabel" :editable="!anim" @pick="onPick" />
+      <table v-if="srTable && srTable.rows.length" class="sr-only">
+        <caption>{{ $t('alt.tableCaption', { name: chart.title || chart.name }) }}</caption>
+        <thead><tr><th v-for="(h, i) in srTable.head" :key="i" scope="col">{{ h }}</th></tr></thead>
+        <tbody><tr v-for="(r, i) in srTable.rows" :key="i"><td v-for="(c, j) in r" :key="j">{{ c }}</td></tr></tbody>
+      </table>
       <p class="hint dbl">{{ $t('chart.clickHint') }}</p>
       <p class="caption"><b>{{ figPrefix }}</b> {{ chart.caption }}</p>
     </div>
@@ -663,6 +688,17 @@ function setBins(e: Event) {
       </template>
     </div>
     <p v-if="animatable" class="hint">{{ $t('chart.animHint') }}</p>
+
+    <details class="texts">
+      <summary>{{ $t('alt.title') }}</summary>
+      <label class="fl">{{ $t('alt.label') }}<textarea v-model="chart.alt" class="in area" rows="3" :placeholder="suggestedAlt" /></label>
+      <div class="row">
+        <button class="btn" @click="chart.alt = suggestedAlt">{{ $t('alt.useSuggestion') }}</button>
+        <span class="hint">{{ $t('alt.hint') }}</span>
+      </div>
+      <label v-if="excludedHere && chart.type !== 'photo'" class="inline check"><input v-model="chart.compare" type="checkbox" />{{ $t('chart.compare') }}</label>
+      <p v-if="excludedHere && chart.type !== 'photo'" class="hint">{{ $t('chart.compareHint') }}</p>
+    </details>
 
     <details class="texts">
       <summary>{{ $t('chart.format') }}</summary>
@@ -842,6 +878,10 @@ function setBins(e: Event) {
 .in.num { width: 110px; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .in.more { width: auto; height: 34px; }
+.in.area { height: auto; padding: 6px 8px; font-family: inherit; resize: vertical; }
+.advice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 0.8125rem; }
+.advice .warn { color: var(--danger-text); flex-basis: 100%; }
+.advice .why { color: var(--muted); font-weight: 400; }
 .in.more.on { border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; font-weight: 400; }

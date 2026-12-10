@@ -495,7 +495,11 @@
     "insetYFrom": "y van",
     "insetYTo": "y tot",
     "insetHint": "Geef een x-bereik (en eventueel een y-bereik) om dat stukje vergroot in een hoek van de grafiek te tonen. De hoek met de minste punten wordt gekozen; een stippelkader toont waar het stukje ligt.",
-    "moreTypes": "Meer soorten…"
+    "moreTypes": "Meer soorten…",
+    "withAll": "Alle punten",
+    "withoutExcluded": "Zonder uitgesloten punten",
+    "compare": "Met en zonder uitgesloten punten naast elkaar",
+    "compareHint": "Links tellen de uitgesloten punten mee, rechts niet. Zo zie je wat het weglaten met de trendlijn en de uitkomst doet."
   },
   "table": {
     "defaultName": "Tabel {n}",
@@ -2381,6 +2385,47 @@
     "outside": "buiten de ladder, onbetrouwbaar",
     "needLadder": "eerst twee ladderbanden",
     "fit": "Ladder: log₁₀(grootte) tegen de looplengte, R² = {r2}.",
-    "newLabel": "Label"
+    "newLabel": "Label",
+    "first": "Kies eerst een foto."
+  },
+  "advice": {
+    "instead": "Beter:",
+    "alsoGood": "Past ook:",
+    "reasons": {
+      "time": "x is tijd: een lijn toont het verloop",
+      "twoNumbers": "twee getallen: elk punt is een meting",
+      "fewReps": "{n} herhalingen: laat ze allemaal zien",
+      "manyReps": "{n} herhalingen: toon de verdeling",
+      "categories": "categorieën vergelijken",
+      "parts": "{k} delen van een geheel",
+      "distribution": "{n} waarden: de vorm van de verdeling",
+      "normality": "controleer of de verdeling normaal is",
+      "fewPoints": "{n} waarden: toon elke waarde"
+    },
+    "warnings": {
+      "pieSlices": "Een taart met {k} stukken is moeilijk te lezen; hoeken zijn slecht te vergelijken.",
+      "pieMeans": "Een taart toont delen van een geheel, geen gemiddelden van herhalingen.",
+      "barFewReps": "Een staaf met een foutbalk verbergt {n} losse metingen. Zet ‘Losse punten’ aan, of kies een beeswarm.",
+      "lineCategories": "Een lijn tussen categorieën suggereert een verloop dat er niet is.",
+      "surface3d": "Een 3D-oppervlak is moeilijk af te lezen; de contourplot toont hetzelfde.",
+      "histFew": "Een histogram van {n} waarden zegt weinig over de vorm: elke waarde kan een staaf verschuiven.",
+      "violinFew": "Een viool met weinig waarden laat een vorm zien die de gegevens niet dragen."
+    }
+  },
+  "alt": {
+    "title": "Toegankelijkheid",
+    "label": "Alt-tekst (voor schermlezers en in Word)",
+    "useSuggestion": "Voorstel gebruiken",
+    "hint": "Leeg laten gebruikt het voorstel, dat meeverandert met de gegevens.",
+    "tableCaption": "Gegevens van {name}",
+    "kinds": {
+      "xy_up": "{type} van {y} tegen {x} (n = {n}). {y} stijgt van {y0} bij {x0} tot {y1} bij {x1} (r = {r}).",
+      "xy_down": "{type} van {y} tegen {x} (n = {n}). {y} daalt van {y0} bij {x0} tot {y1} bij {x1} (r = {r}).",
+      "xy_flat": "{type} van {y} tegen {x} (n = {n}). Er is geen duidelijk verband (r = {r}); {y} ligt tussen {y0} en {y1}.",
+      "bar": "{type} van {y} per {x} ({k} categorieën). Het hoogst is {hi} ({hiV}), het laagst {lo} ({loV}).",
+      "pie": "{type} van {y} over {k} delen. Het grootste deel is {hi} ({hiV}), het kleinste {lo} ({loV}).",
+      "distribution": "{type}. Per reeks het aantal, de mediaan en het bereik: {list}.",
+      "generic": "{type} van {y}."
+    }
   }
 }

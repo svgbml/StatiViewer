@@ -77,12 +77,12 @@ function table(t: BuiltTable, o: RenderOptions = {}) {
   })
 }
 
-function picture(png: Uint8Array | null) {
+function picture(png: Uint8Array | null, alt?: string) {
   if (!png) return []
   const { width, height } = pngSize(png)
   // Op de echte grootte bij 300 dpi, hoogstens de tekstbreedte (een klein schema wordt niet opgeblazen).
   const w = Math.round((Math.min(WIDTH_CM, (width / 300) * 2.54) / 2.54) * 96)
-  return [new Paragraph({ children: [new ImageRun({ type: 'png', data: png, transformation: { width: w, height: Math.round((w * height) / width) } })] })]
+  return [new Paragraph({ children: [new ImageRun({ type: 'png', data: png, transformation: { width: w, height: Math.round((w * height) / width) }, ...(alt ? { altText: { name: alt.slice(0, 60), title: alt.slice(0, 60), description: alt } } : {}) })] })]
 }
 
 /** Het verslag als Word-document, met de afbeeldingen al als PNG (op id). */
@@ -94,7 +94,7 @@ export function reportToDocx(report: Report, images: Map<string, Uint8Array | nu
     else if (b.kind === 'text') body.push(new Paragraph({ spacing: { before: 120 }, children: [new TextRun({ text: b.text, bold: b.bold, italics: b.italic })] }))
     // Tabeltitel boven de tabel, figuuronderschrift onder de figuur (APA).
     else if (b.kind === 'table') body.push(caption(b.prefix, b.caption), table(b.table, b.render))
-    else body.push(...picture(images.get(b.id) ?? null), caption(b.prefix, b.caption))
+    else body.push(...picture(images.get(b.id) ?? null, b.alt || b.caption), caption(b.prefix, b.caption))
   }
   return new Document({
     creator: 'StatiViewer',

@@ -36,6 +36,7 @@ describe('Word-export', () => {
     ds.notes = 'Gemeten op dag 7 & 14 <test>'
     const chart = newChart(ds, 'scatter', 'Grafiek 1')
     chart.caption = 'Lengte per plant'
+    chart.alt = 'Spreidingsdiagram van donker tegen licht'
     const project: Project = {
       id: 'p',
       name: 'Proef',
@@ -63,6 +64,8 @@ describe('Word-export', () => {
       at = i
     }
     expect(text).toContain('verschilt significant')
+    // De alt-tekst staat bij de afbeelding (v0.50.0).
+    expect(xml).toContain('descr="Spreidingsdiagram van donker tegen licht"')
   })
 
   it('laat notities en gegevens weg als dat niet gevraagd is', async () => {

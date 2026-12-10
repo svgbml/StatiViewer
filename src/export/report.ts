@@ -57,7 +57,7 @@ export type Block =
   | { kind: 'heading'; text: string }
   | { kind: 'text'; text: string; bold?: boolean; italic?: boolean }
   | { kind: 'table'; id: string; number: number; prefix: string; caption: string; table: BuiltTable; render: RenderOptions }
-  | { kind: 'image'; id: string; number: number; prefix: string; caption: string; source: ImageSource }
+  | { kind: 'image'; id: string; number: number; prefix: string; caption: string; source: ImageSource; /** Alt-tekst (v0.50.0). */ alt?: string }
 
 export interface Report {
   title: string
@@ -104,7 +104,7 @@ export function buildReport(project: Project, o: ReportOptions): Report {
       const loc = outputLocales(site, c)
       const w = o.words(loc.words)
       const spec = o.light ? ({} as TopLevelSpec) : buildSpec(ds, c, { locale: loc.numbers, words: w.chart, datasets: project.datasets.map(calcView) })
-      blocks.push(image(c.id, w, c.caption || c.name, { spec, locale: loc.numbers }))
+      blocks.push({ ...image(c.id, w, c.caption || c.name, { spec, locale: loc.numbers }), alt: c.alt?.trim() || undefined } as Block)
     }
     for (const test of (project.tests ?? []).filter((x) => x.datasetId === ds.id)) {
       const loc = outputLocales(site, test)

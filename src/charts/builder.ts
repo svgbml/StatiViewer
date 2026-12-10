@@ -138,11 +138,15 @@ export interface Chart extends OutputSettings {
   inset?: { x: [number, number]; y?: [number, number] | null } | null
   /** Foto met schaalbalk en gelbanden (v0.49.0). */
   photo?: Photo | null
+  /** Alt-tekst, voor schermlezers en in Word (v0.50.0). Leeg: de voorgestelde tekst. */
+  alt?: string
+  /** Met en zonder uitgesloten punten naast elkaar (v0.50.0). */
+  compare?: boolean
 }
 
 export interface BuildOptions {
   locale: string
-  words: { count: string; value: string; quantiles?: string }
+  words: { count: string; value: string; quantiles?: string; withAll?: string; withoutExcluded?: string }
   /** Alle datasets van het project, voor reeksen uit een andere dataset. */
   datasets?: Dataset[]
 }
@@ -448,8 +452,27 @@ function scale(axis: AxisSettings) {
   }
 }
 
+/** Dataset waarin uitgesloten cellen weer meetellen: voor ‘met en zonder uitgesloten punten’ (167). */
+export function includeAll(ds: Dataset): Dataset {
+  return { ...ds, rows: ds.rows.map((r) => r.map((c) => (isExcluded(c) ? cellText(c) : c))) }
+}
+export const hasExcluded = (ds: Dataset) => ds.rows.some((r) => r.some(isExcluded))
+
 /** Zet een dataset en grafiekinstellingen om in een Vega-Lite-definitie. De enige plek die Vega-Lite kent. */
 export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): TopLevelSpec {
+  // Met en zonder uitgesloten punten naast elkaar (v0.50.0): twee keer dezelfde grafiek, links alles meegeteld.
+  if (original.compare && hasExcluded(ds)) {
+    const one = { ...original, compare: false, title: '' }
+    const strip = (s: TopLevelSpec, text: string) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { $schema, config, ...rest } = s as any
+      void $schema
+      return { config, spec: { ...rest, title: { text, anchor: 'start', fontWeight: 600 } } }
+    }
+    const a = strip(buildSpec(includeAll(ds), { ...one, show: { ...one.show, excluded: false } }, opts), opts.words.withAll ?? 'Alle punten')
+    const b = strip(buildSpec(ds, { ...one, show: { ...one.show, excluded: false } }, opts), opts.words.withoutExcluded ?? 'Zonder uitgesloten punten')
+    return { $schema: 'https://vega.github.io/schema/vega-lite/v6.json', ...(original.title ? { title: { text: original.title } } : {}), hconcat: [a.spec, b.spec], config: a.config } as TopLevelSpec
+  }
   // Een kopie aanvullen: een ander tabblad met een oudere versie kan een grafiek zonder nieuwe velden bewaren.
   const chart = normalizeChart({ ...original })
   // De kolom op de x-as is geen reeks op de y-as.
@@ -957,9 +980,4 @@ export function copyStyle(target: Chart, source: Chart) {
   target.exportWidthCm = s.exportWidthCm ?? null
   target.lang = s.lang ?? null
   target.decimal = s.decimal ?? null
-}
-
-/** Een korte beschrijving voor schermlezers. */
-export function describeChart(ds: Dataset, chart: Chart) {
-  return [chart.title || chart.name, refLabel(ds, chart.x), ...chart.y.map((y) => refLabel(ds, y))].filter(Boolean).join(', ')
 }

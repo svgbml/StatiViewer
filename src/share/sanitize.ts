@@ -145,6 +145,8 @@ export function checkChart(v: Obj, ds: Dataset): Chart {
     exportWidthCm: nullable(num(1, 200)),
     inset: nullable(obj({ x: pair, y: nullable(pair) }, { y: null }, ['x'])),
     photo: nullable(photo),
+    alt: str(5_000),
+    compare: bool,
   })
 }
 

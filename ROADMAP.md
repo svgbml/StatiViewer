@@ -549,6 +549,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een grafiek met een schermlezer te begrijpen is en axe-core geen fouten vindt.
 
+**Klaar**: onder de grafieksoorten staat advies met een reden, en een waarschuwing bij bekende valkuilen (taart met veel stukken, staaf die weinig herhalingen verbergt). Elke grafiek krijgt een alt-tekst die uit de gegevens wordt voorgesteld; die gaat mee naar Word en HTML. Een verborgen tabel geeft schermlezers de getallen. Een grafiek kan met en zonder uitgesloten punten naast elkaar staan. De axe-core-controle staat in de browsertest van dit blok. Zie ADR 0042.
+
 ### v0.51.0: Meer aan tabellen
 - Letters na Tukey in de tabel en de grafiek (168)
 - Voetnoten (169)

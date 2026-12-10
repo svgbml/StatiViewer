@@ -495,7 +495,11 @@
     "insetYFrom": "y from",
     "insetYTo": "y to",
     "insetHint": "Give an x range (and optionally a y range) to show that part enlarged in a corner of the chart. The corner with the fewest points is chosen; a dashed frame shows where the part is.",
-    "moreTypes": "More types…"
+    "moreTypes": "More types…",
+    "withAll": "All points",
+    "withoutExcluded": "Without excluded points",
+    "compare": "With and without excluded points side by side",
+    "compareHint": "On the left the excluded points count, on the right they do not. This shows what leaving them out does to the trend line and the result."
   },
   "table": {
     "defaultName": "Table {n}",
@@ -2381,6 +2385,47 @@
     "outside": "outside the ladder, unreliable",
     "needLadder": "first two ladder bands",
     "fit": "Ladder: log₁₀(size) against migration distance, R² = {r2}.",
-    "newLabel": "Label"
+    "newLabel": "Label",
+    "first": "Choose a photo first."
+  },
+  "advice": {
+    "instead": "Better:",
+    "alsoGood": "Also fits:",
+    "reasons": {
+      "time": "x is time: a line shows the course",
+      "twoNumbers": "two numbers: each point is a measurement",
+      "fewReps": "{n} replicates: show them all",
+      "manyReps": "{n} replicates: show the distribution",
+      "categories": "compare categories",
+      "parts": "{k} parts of a whole",
+      "distribution": "{n} values: the shape of the distribution",
+      "normality": "check whether the distribution is normal",
+      "fewPoints": "{n} values: show every value"
+    },
+    "warnings": {
+      "pieSlices": "A pie with {k} slices is hard to read; angles are hard to compare.",
+      "pieMeans": "A pie shows parts of a whole, not means of replicates.",
+      "barFewReps": "A bar with an error bar hides {n} single measurements. Turn on ‘Individual points’, or choose a beeswarm.",
+      "lineCategories": "A line between categories suggests a course that is not there.",
+      "surface3d": "A 3D surface is hard to read; the contour plot shows the same.",
+      "histFew": "A histogram of {n} values says little about the shape: each value can move a bar.",
+      "violinFew": "A violin with few values shows a shape the data do not support."
+    }
+  },
+  "alt": {
+    "title": "Accessibility",
+    "label": "Alt text (for screen readers and in Word)",
+    "useSuggestion": "Use suggestion",
+    "hint": "Leaving it empty uses the suggestion, which follows the data.",
+    "tableCaption": "Data of {name}",
+    "kinds": {
+      "xy_up": "{type} of {y} against {x} (n = {n}). {y} rises from {y0} at {x0} to {y1} at {x1} (r = {r}).",
+      "xy_down": "{type} of {y} against {x} (n = {n}). {y} falls from {y0} at {x0} to {y1} at {x1} (r = {r}).",
+      "xy_flat": "{type} of {y} against {x} (n = {n}). There is no clear relation (r = {r}); {y} lies between {y0} and {y1}.",
+      "bar": "{type} of {y} per {x} ({k} categories). Highest is {hi} ({hiV}), lowest {lo} ({loV}).",
+      "pie": "{type} of {y} over {k} parts. The largest part is {hi} ({hiV}), the smallest {lo} ({loV}).",
+      "distribution": "{type}. Per series the count, median and range: {list}.",
+      "generic": "{type} of {y}."
+    }
   }
 }

@@ -18,7 +18,7 @@ export function reportToHtml(report: Report, images: Map<string, string>) {
     else if (b.kind === 'table') body.push(`<div class="table">${toHtml(b.table, b.prefix, b.caption, b.render)}</div>`)
     else {
       const src = images.get(b.id)
-      const img = src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src) ? `<img src="${src}" alt="${esc(b.caption)}">` : ''
+      const img = src && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(src) ? `<img src="${src}" alt="${esc(b.alt || b.caption)}">` : ''
       body.push(`<figure>${img}<figcaption><b>${esc(b.prefix)}</b> ${esc(b.caption)}</figcaption></figure>`)
     }
   }
