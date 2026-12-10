@@ -174,7 +174,9 @@ describe('mooie tabellen (v0.23.0)', () => {
       { name: 'Mann-Whitney U-toets', comparison: 'A en B', statistic: 'U = 4', df: '', p: '0,063' },
     ]
     const t = buildTable(lab, newTable(lab, 'tests', 'T'), 'nl', undefined, rows)
-    expect(t.headers).toEqual(['Toets', 'Vergelijking', 'Toetsgrootheid', 'df', 'p'])
-    expect(t.rows[1]).toEqual(['Mann-Whitney U-toets', 'A en B', 'U = 4', '', '0,063'])
+    expect(t.headers).toEqual(['Toets', 'Vergelijking', 'Toetsgrootheid', 'df', 'p', 'Effectgrootte'])
+    expect(t.rows[1]).toEqual(['Mann-Whitney U-toets', 'A en B', 'U = 4', '', '0,063', ''])
+    const h = buildTable(lab, { ...newTable(lab, 'tests', 'T'), correction: 'holm' }, 'nl', undefined, rows)
+    expect(h.headers).toEqual(['Toets', 'Vergelijking', 'Toetsgrootheid', 'df', 'p', 'p (Holm)', 'Effectgrootte'])
   })
 })

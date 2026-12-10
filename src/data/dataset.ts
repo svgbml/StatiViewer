@@ -42,6 +42,8 @@ export interface Dataset {
   cells?: Record<string, { note?: string; color?: 'yellow' | 'green' | 'red' | 'blue' }>
   /** Verborgen rijen (indexen); ze tellen gewoon mee in de berekeningen. */
   hiddenRows?: number[]
+  /** Methode voor uitschieters in een kolom (ADR 0021); leeg = Dixon of Grubbs. */
+  outlierMethod?: 'auto' | 'iqr' | 'mad' | 'esd'
 }
 
 /**

@@ -5,6 +5,7 @@ import type { BuiltTable, TestRow } from '../tables/table'
 import { groupValues, resolveRef, series as seriesValues } from './stats'
 import { kruskal, levene, mannWhitney, pearson, shapiroWilk, spearman, tukeyHsd, wilcoxon } from './nonparam'
 import { anova, chiSquare, tTestIndependent, tTestPaired } from './tests'
+import { type Correction, type Effect, adjustP, chiEffect, cohenD, cohenDz, correlationEffect, differenceCi, epsilonSquared, etaSquared, meanCi, rankBiserial, rankBiserialPaired } from './effect'
 
 export type TestKind = 'ttest' | 'paired' | 'anova' | 'chisq' | 'mannwhitney' | 'wilcoxon' | 'kruskal' | 'pearson' | 'spearman'
 export const TEST_KINDS: TestKind[] = ['ttest', 'paired', 'anova', 'mannwhitney', 'wilcoxon', 'kruskal', 'pearson', 'spearman', 'chisq']
@@ -61,6 +62,12 @@ export interface TestWords {
   ci: string
   tukeySome: string
   tukeyNone: string
+  effect: string
+  effectSentence: string
+  diffCiSentence: string
+  corrCiSentence: string
+  sizes: Record<'negligible' | 'small' | 'medium' | 'large', string>
+  effectNames: Record<Effect['kind'], string>
 }
 
 export const DUTCH_TEST: TestWords = {
@@ -96,6 +103,12 @@ export const DUTCH_TEST: TestWords = {
   ci: '95%-BI',
   tukeySome: 'Volgens de Tukey-toets verschillen deze paren significant (p < 0,05): {pairs}.',
   tukeyNone: 'Volgens de Tukey-toets verschilt geen enkel paar significant (p ≥ 0,05).',
+  effect: 'Effectgrootte',
+  effectSentence: 'Effectgrootte: {name} = {value} ({size}).',
+  diffCiSentence: 'Het verschil is {d} (95%-BI {lo} tot {hi}).',
+  corrCiSentence: '95%-BI van {stat}: {lo} tot {hi}.',
+  sizes: { negligible: 'verwaarloosbaar', small: 'klein', medium: 'middelgroot', large: 'groot' },
+  effectNames: { d: "Cohen's d", dz: "Cohen's d_z", eta2: 'η²', eps2: 'ε²', rrb: 'r (rangbiserieel)', r: 'r', V: 'Cramérs V', w: 'Cohens w' },
 }
 
 export function newTest(ds: Dataset, kind: TestKind, name: string): TestOut {
@@ -137,6 +150,12 @@ const minus = (text: string) => text.replace(/^-/, '−')
 export interface TestReport {
   table: BuiltTable
   sentence: string
+  /** Effectgrootte en betrouwbaarheidsinterval, als zin in de uitvoertaal (v0.29.0). */
+  effectSentence: string
+  effect: Effect | null
+  /** De kleinste groep (of het aantal paren): voor een waarschuwing bij weinig metingen. */
+  minN: number
+  p: number
   warning: string | null
   /** Paarsgewijze vergelijkingen na de ANOVA. */
   posthoc?: { table: BuiltTable; sentence: string }
@@ -166,6 +185,25 @@ function median(v: number[]) {
 
 function listNames(names: string[], and: string) {
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}` : (names[0] ?? '')
+}
+
+/** Effectgrootte en eventueel een interval als zin, in de uitvoertaal. */
+function effectWords(e: Effect | null, w: TestWords, locale: string, ci?: { lo: number; hi: number; d: number; decimals: number } | null) {
+  const parts: string[] = []
+  if (ci) parts.push(fill(w.diffCiSentence, { d: minus(fixed(ci.d, ci.decimals, locale)), lo: minus(fixed(ci.lo, ci.decimals, locale)), hi: minus(fixed(ci.hi, ci.decimals, locale)) }))
+  if (e) {
+    const dec = e.kind === 'eta2' || e.kind === 'eps2' || e.kind === 'r' || e.kind === 'rrb' || e.kind === 'V' || e.kind === 'w' ? 3 : 2
+    parts.push(fill(w.effectSentence, { name: w.effectNames[e.kind], value: minus(fixed(e.value, dec, locale)), size: w.sizes[e.size] }))
+    if (e.ci) parts.push(fill(w.corrCiSentence, { stat: w.effectNames[e.kind], lo: minus(fixed(e.ci[0], 3, locale)), hi: minus(fixed(e.ci[1], 3, locale)) }))
+  }
+  return parts.join(' ')
+}
+
+/** Effectgrootte als korte tekst voor de toetsentabel: d = 0,85. */
+export function effectCell(e: Effect | null, w: TestWords, locale: string) {
+  if (!e) return ''
+  const dec = e.kind === 'd' || e.kind === 'dz' ? 2 : 3
+  return `${w.effectNames[e.kind]} = ${minus(fixed(e.value, dec, locale))}`
 }
 
 export interface Check {
@@ -241,9 +279,15 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     const r = tTestIndependent(a, b, test.welch)
     if (!r) return null
     const mean = (v: number[], ref: string) => fixed(v.reduce((x, y) => x + y, 0) / v.length, decimalsFor(ds, ref), locale)
+    const ci = differenceCi(a, b, test.welch)
+    const effect = cohenD(a, b)
     return {
       table: table(test.welch ? w.welch : w.student, `t = ${f2(r.t)}`, df(r.df), r.p),
       sentence: fill(w.ttestSentence, { a: seriesName(ds, s[0]!), ma: mean(a, s[0]!), na: String(a.length), b: seriesName(ds, s[1]!), mb: mean(b, s[1]!), nb: String(b.length), sig: sig(r.p), df: df(r.df), t: f2(r.t), p: pText(r.p) }),
+      effectSentence: effectWords(effect, w, locale, ci && { d: r.difference, lo: ci[0], hi: ci[1], decimals: decimalsFor(ds, s[0]!) }),
+      effect,
+      minN: Math.min(a.length, b.length),
+      p: r.p,
       warning: null,
     }
   }
@@ -253,22 +297,35 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     const [a, b] = pairs(ds, s)
     const r = tTestPaired(a, b)
     if (!r) return null
+    const diffs = a.map((x, i) => x - b[i]!)
+    const ci = meanCi(diffs)
+    const effect = cohenDz(diffs)
     return {
       table: table(w.paired, `t = ${f2(r.t)}`, df(r.df), r.p),
       sentence: fill(w.pairedSentence, { a: seriesName(ds, s[0]!), b: seriesName(ds, s[1]!), d: minus(fixed(r.difference, decimalsFor(ds, s[0]!), locale)), n: String(a.length), sig: sig(r.p), df: df(r.df), t: f2(r.t), p: pText(r.p) }),
+      effectSentence: effectWords(effect, w, locale, ci && { d: r.difference, lo: ci[0], hi: ci[1], decimals: decimalsFor(ds, s[0]!) }),
+      effect,
+      minN: a.length,
+      p: r.p,
       warning: null,
     }
   }
 
   if (test.kind === 'anova') {
     if (s.length < 2) return null
-    const r = anova(s.map((v) => values(ds, v)))
+    const gv = s.map((v) => values(ds, v))
+    const r = anova(gv)
     if (!r) return null
     const names = s.map((v) => seriesName(ds, v))
     const groups = listNames(names, w.and)
+    const effect = etaSquared(gv)
     const report: TestReport = {
       table: table(w.anova, `F = ${f2(r.F)}`, `${r.dfBetween}; ${r.dfWithin}`, r.p),
       sentence: fill(w.anovaSentence, { groups, sig: sig(r.p), df1: String(r.dfBetween), df2: String(r.dfWithin), F: f2(r.F), p: pText(r.p) }),
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: Math.min(...gv.map((g) => g.length)),
+      p: r.p,
       warning: null,
     }
     const hsd = test.posthoc !== false && s.length >= 3 ? tukeyHsd(s.map((v) => values(ds, v))) : null
@@ -298,9 +355,14 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     if (!r) return null
     const med = (v: number[], ref: string) => fixed(median(v), decimalsFor(ds, ref) - 1, locale)
     const u = Number.isInteger(r.statistic) ? String(r.statistic) : fixed(r.statistic, 1, locale)
+    const effect = rankBiserial(r.statistic, a.length, b.length)
     return {
       table: table(w.mannwhitney, `U = ${u}`, '', r.p),
       sentence: fill(w.mwSentence, { a: seriesName(ds, s[0]!), ma: med(a, s[0]!), na: String(a.length), b: seriesName(ds, s[1]!), mb: med(b, s[1]!), nb: String(b.length), sig: sig(r.p), U: u, p: pText(r.p) }),
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: Math.min(a.length, b.length),
+      p: r.p,
       warning: null,
     }
   }
@@ -311,7 +373,12 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     const r = wilcoxon(a, b)
     if (!r) return null
     const T = Number.isInteger(r.statistic) ? String(r.statistic) : fixed(r.statistic, 1, locale)
+    const effect = rankBiserialPaired(r.plus, r.minus)
     return {
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: a.length,
+      p: r.p,
       table: table(w.wilcoxon, `T = ${T}`, '', r.p),
       sentence: fill(w.wxSentence, { a: seriesName(ds, s[0]!), b: seriesName(ds, s[1]!), d: minus(fixed(median(a.map((x, i) => x - b[i]!)), decimalsFor(ds, s[0]!) - 1, locale)), n: String(a.length), sig: sig(r.p), T, p: pText(r.p) }),
       warning: null,
@@ -320,9 +387,15 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
 
   if (test.kind === 'kruskal') {
     if (s.length < 2) return null
-    const r = kruskal(s.map((v) => values(ds, v)))
+    const gv = s.map((v) => values(ds, v))
+    const r = kruskal(gv)
     if (!r) return null
+    const effect = epsilonSquared(r.statistic, gv.flat().length)
     return {
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: Math.min(...gv.map((g) => g.length)),
+      p: r.p,
       table: table(w.kruskal, `H = ${f2(r.statistic)}`, String(r.df), r.p),
       sentence: fill(w.kwSentence, { groups: listNames(s.map((v) => seriesName(ds, v)), w.and), sig: sig(r.p), df: String(r.df), H: f2(r.statistic), p: pText(r.p) }),
       warning: null,
@@ -336,7 +409,12 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     if (!r) return null
     const stat = test.kind === 'pearson' ? 'r' : 'ρ'
     const rText = minus(fixed(r.r, 3, locale))
+    const effect = correlationEffect(r.r, r.n, test.kind === 'pearson')
     return {
+      effectSentence: effectWords(effect, w, locale),
+      effect,
+      minN: r.n,
+      p: r.p,
       table: table(test.kind === 'pearson' ? w.pearson : w.spearman, `${stat} = ${rText}`, String(r.n - 2), r.p),
       sentence: fill(w.corrSentence, { a: seriesName(ds, s[0]!), b: seriesName(ds, s[1]!), sig: sig(r.p), dir: r.r >= 0 ? w.positive : w.negative, stat, r: rText, n: String(r.n), p: pText(r.p) }),
       warning: null,
@@ -351,20 +429,31 @@ export function runTest(ds: Dataset, test: TestOut, locale: string, w: TestWords
     .filter((r): r is number[] => r.every((v) => v !== null))
   const r = chiSquare(counts)
   if (!r) return null
+  const effect = chiEffect(r.chi2, r.n, counts.length, cols.length)
   return {
+    effectSentence: effectWords(effect, w, locale),
+    effect,
+    minN: r.n,
+    p: r.p,
     table: table(w.chisq, `χ² = ${f2(r.chi2)}`, df(r.df), r.p),
     sentence: fill(w.chisqSentence, { sig: sig(r.p), df: df(r.df), chi: f2(r.chi2), p: pText(r.p) }),
     warning: r.lowExpected ? w.lowExpected : null,
   }
 }
 
-/** Eén rij per toets voor de toetsentabel (v0.23.0): naam, wat vergeleken is, toetsgrootheid, df en p. */
-export function testRows(ds: Dataset, tests: TestOut[], locale: string, w: TestWords): TestRow[] {
-  return tests.flatMap((test) => {
+/** Eén rij per toets voor de toetsentabel (v0.23.0): naam, wat vergeleken is, toetsgrootheid, df, p, effectgrootte
+ * en eventueel p na correctie voor alle toetsen in de tabel samen (v0.29.0). */
+export function testRows(ds: Dataset, tests: TestOut[], locale: string, w: TestWords, correction?: Correction): TestRow[] {
+  const done = tests.flatMap((test) => {
     const r = runTest(ds, test, locale, w)
     const row = r?.table.rows[0]
-    if (!row) return []
+    if (!r || !row) return []
     const names = test.series.filter((v) => resolveRef(ds, v)).map((v) => seriesName(ds, v))
-    return [{ name: row[0]!, comparison: listNames(names, w.and), statistic: row[1]!, df: row[2]!, p: row[3]! }]
+    return [{ r, row: { name: row[0]!, comparison: listNames(names, w.and), statistic: row[1]!, df: row[2]!, p: row[3]!, effect: effectCell(r.effect, w, locale) } as TestRow }]
   })
+  if (correction) {
+    const adj = adjustP(done.map((d) => d.r.p), correction)
+    done.forEach((d, i) => (d.row.pAdj = formatP(adj[i]!, locale)))
+  }
+  return done.map((d) => d.row)
 }

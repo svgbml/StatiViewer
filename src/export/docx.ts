@@ -139,7 +139,7 @@ export async function projectToDocx(project: Project, o: ReportOptions) {
     for (const tab of (project.tables ?? []).filter((x) => x.datasetId === ds.id)) {
       const loc = outputLocales(site, tab)
       const w = o.words(loc.words)
-      const tests = tab.kind === 'tests' ? testRows(ds, (project.tests ?? []).filter((x) => x.datasetId === ds.id), loc.numbers, w.test) : []
+      const tests = tab.kind === 'tests' ? testRows(ds, (project.tests ?? []).filter((x) => x.datasetId === ds.id), loc.numbers, w.test, tab.correction) : []
       const built = buildTable(ds, tab, loc.numbers, w.table, tests)
       body.push(caption(w.tablePrefix(++tableNo), tab.caption || tab.name), table(built, { style: tab.style ?? 'apa', merge: !!tab.merge, firstLine: !!tab.firstLine }))
     }
@@ -155,7 +155,7 @@ export async function projectToDocx(project: Project, o: ReportOptions) {
       const w = o.words(loc.words)
       const r = runTest(ds, test, loc.numbers, w.test)
       if (!r) continue
-      body.push(caption(w.tablePrefix(++tableNo), test.caption || test.name), table(r.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: r.sentence }))
+      body.push(caption(w.tablePrefix(++tableNo), test.caption || test.name), table(r.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: [r.sentence, r.effectSentence].filter(Boolean).join(' ') }))
       if (r.warning) body.push(new Paragraph({ children: [new TextRun({ text: r.warning, italics: true })] }))
       if (r.posthoc) body.push(caption(w.tablePrefix(++tableNo), w.test.tukey), table(r.posthoc.table, { style: 'practicum' }), new Paragraph({ spacing: { before: 120 }, text: r.posthoc.sentence }))
     }

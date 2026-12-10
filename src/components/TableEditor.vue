@@ -22,8 +22,8 @@ const copied = ref(false)
 
 const loc = computed(() => outputLocales(locale.value, props.table))
 const words = computed(() => tableWords(t, loc.value.words))
-const columns = computed(() => tableColumns(props.dataset, props.table.kind, words.value))
-const rows = computed(() => (props.table.kind === 'tests' ? testRows(props.dataset, props.tests ?? [], loc.value.numbers, (loc.value.words === 'en' ? en : nl).test.words) : []))
+const columns = computed(() => tableColumns(props.dataset, props.table.kind, words.value, props.table))
+const rows = computed(() => (props.table.kind === 'tests' ? testRows(props.dataset, props.tests ?? [], loc.value.numbers, (loc.value.words === 'en' ? en : nl).test.words, props.table.correction) : []))
 const built = computed(() => buildTable(props.dataset, props.table, loc.value.numbers, words.value, rows.value))
 const prefix = computed(() => t('table.prefix', { n: props.number }, { locale: loc.value.words }))
 const style = computed<TableStyle>(() => props.table.style ?? 'apa')
@@ -41,6 +41,11 @@ const shown = computed(() =>
 )
 const textColumns = computed(() => columns.value.filter((c) => !c.numeric))
 const italicKeys = computed(() => built.value.keys.filter((_, i) => built.value.italic?.[i]))
+function setCorrection(e: Event) {
+  const v = (e.target as HTMLSelectElement).value
+  if (v === 'holm' || v === 'bonferroni') props.table.correction = v
+  else delete props.table.correction
+}
 const rowsBased = computed(() => props.table.kind === 'data' || props.table.kind === 'means')
 
 function setKind(e: Event) {
@@ -147,7 +152,15 @@ async function exportExcel() {
     <div class="row" role="group" :aria-label="$t('table.options')">
       <span class="label">{{ $t('table.options') }}</span>
       <label v-for="o in shown" :key="o" class="check"><input v-model="table[o]" type="checkbox" />{{ $t(`table.opt.${o}`) }}</label>
+      <label v-if="table.kind === 'tests'" class="check">{{ $t('table.correction') }}
+        <select class="in" :value="table.correction ?? ''" @change="setCorrection">
+          <option value="">{{ $t('table.corrections.none') }}</option>
+          <option value="holm">Holm</option>
+          <option value="bonferroni">Bonferroni</option>
+        </select>
+      </label>
     </div>
+    <p v-if="table.kind === 'tests' && table.correction" class="hint">{{ $t('table.correctionHint') }}</p>
     <div v-if="rowsBased && textColumns.length" class="row" role="group" :aria-label="$t('table.italic')">
       <span class="label">{{ $t('table.italic') }}</span>
       <button v-for="c in textColumns" :key="c.key" class="chip" :class="{ on: italicKeys.includes(c.key) }" :aria-pressed="italicKeys.includes(c.key)" @click="toggleItalic(c.key)"><i>{{ c.label }}</i></button>

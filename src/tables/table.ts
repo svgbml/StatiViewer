@@ -45,6 +45,8 @@ export interface TableOut extends OutputSettings {
   joins?: { a: string; b: string; sep: string }[]
   /** Een tekstkolom gesplitst op een scheidingsteken. */
   splits?: { key: string; sep: string }[]
+  /** Toetsentabel: een kolom met p na correctie voor meerdere toetsen (ADR 0021). */
+  correction?: 'holm' | 'bonferroni'
 }
 
 export interface Words {
@@ -60,6 +62,7 @@ export interface Words {
   test?: string
   comparison?: string
   statistic?: string
+  effect?: string
 }
 
 export const DUTCH: Words = { mean: 'Gemiddelde', sd: 'SD', n: 'n', median: 'Mediaan', min: 'Min.', max: 'Max.', allReplicates: '{name} (alle herhalingen)', total: 'Totaal', test: 'Toets', comparison: 'Vergelijking', statistic: 'Toetsgrootheid' }
@@ -87,6 +90,9 @@ export interface TestRow {
   statistic: string
   df: string
   p: string
+  effect?: string
+  /** p na correctie voor meerdere toetsen. */
+  pAdj?: string
 }
 
 export function newTable(ds: Dataset, kind: TableKind, name: string): TableOut {
@@ -113,13 +119,14 @@ function inputDecimals(ds: Dataset, indexes: number[]) {
 }
 
 const STATS = ['n', 'mean', 'sd', 'median', 'min', 'max'] as const
-const TEST_COLS = ['test', 'comparison', 'statistic', 'df', 'p'] as const
+const TEST_COLS = ['test', 'comparison', 'statistic', 'df', 'p', 'pAdj', 'effect'] as const
 
-export function tableColumns(ds: Dataset, kind: TableKind, words: Words = DUTCH): ColumnDef[] {
+export function tableColumns(ds: Dataset, kind: TableKind, words: Words = DUTCH, table?: Pick<TableOut, 'correction'>): ColumnDef[] {
   if (kind === 'summary') return STATS.map((s) => ({ key: s, label: words[s], name: words[s], unit: '', numeric: true, decimals: 0 }))
   if (kind === 'tests') {
-    const label = { test: words.test ?? 'Toets', comparison: words.comparison ?? 'Vergelijking', statistic: words.statistic ?? 'Toetsgrootheid', df: 'df', p: 'p' }
-    return TEST_COLS.map((k) => ({ key: k, label: label[k], name: label[k], unit: '', numeric: k === 'df' || k === 'p', decimals: 0 }))
+    const method = table?.correction === 'bonferroni' ? 'Bonferroni' : 'Holm'
+    const label = { test: words.test ?? 'Toets', comparison: words.comparison ?? 'Vergelijking', statistic: words.statistic ?? 'Toetsgrootheid', df: 'df', p: 'p', pAdj: `p (${method})`, effect: words.effect ?? 'Effectgrootte' }
+    return TEST_COLS.filter((k) => k !== 'pAdj' || table?.correction).map((k) => ({ key: k, label: label[k], name: label[k], unit: '', numeric: k === 'df' || k === 'p' || k === 'pAdj', decimals: 0 }))
   }
   const out: ColumnDef[] = []
   ds.columns.forEach((c, i) => {
@@ -165,7 +172,7 @@ export function tableNumber(v: number | null | undefined, decimals: number, loca
 const isGeneColumn = (name: string) => /^(gen|gene|genen|genes|gennaam|gene name|gene symbol)$/i.test(name.trim())
 
 export function buildTable(ds: Dataset, table: TableOut, locale: string, words: Words = DUTCH, tests: TestRow[] = []): BuiltTable {
-  const all = tableColumns(ds, table.kind, words)
+  const all = tableColumns(ds, table.kind, words, table)
   const cols = table.columns ? all.filter((c) => table.columns!.includes(c.key)) : all
   const decimalsFor = (c: ColumnDef) => table.decimals[c.key] ?? c.decimals
 
@@ -210,9 +217,9 @@ export function buildTable(ds: Dataset, table: TableOut, locale: string, words: 
     return {
       keys: cols.map((c) => c.key),
       headers: cols.map((c) => c.label),
-      rows: tests.map((t) => cols.map((c) => (c.key === 'test' ? t.name : t[c.key as keyof TestRow]))),
+      rows: tests.map((t) => cols.map((c) => (c.key === 'test' ? t.name : (t[c.key as keyof TestRow] ?? '')))),
       values: tests.map(() => cols.map(() => null)),
-      align: cols.map((c) => (c.numeric || c.key === 'statistic' ? 'right' : 'left')),
+      align: cols.map((c) => (c.numeric || c.key === 'statistic' || c.key === 'effect' ? 'right' : 'left')),
       decimals: cols.map(() => null),
     }
   }

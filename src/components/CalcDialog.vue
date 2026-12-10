@@ -4,14 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { CONC_UNITS, MIX_PRESETS, type MixComponent, VOLUME_UNITS, masterMix, reactionYield, recovery, relativeError, serialDilution, solutionMass, solveBeerLambert, solveDilution } from '../calc/helpers'
 import { type Dataset, newColumn, newId, parseNumber } from '../data/dataset'
 import { significant } from '../format'
+import { type PowerDesign, effectSize, power, sampleSize } from '../stats/effect'
 import { store } from '../store'
 import { newTable } from '../tables/table'
 
 const emit = defineEmits<{ close: [] }>()
 const { t, locale } = useI18n()
 
-type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix'
-const TOOLS: Tool[] = ['dilution', 'serial', 'solution', 'beer', 'yield', 'error', 'mix']
+type Tool = 'dilution' | 'serial' | 'solution' | 'beer' | 'yield' | 'error' | 'mix' | 'power'
+const TOOLS: Tool[] = ['dilution', 'serial', 'solution', 'beer', 'yield', 'error', 'mix', 'power']
 const tool = ref<Tool>('dilution')
 
 const num = (s: string) => (s.trim() ? parseNumber(s) : null)
@@ -95,6 +96,24 @@ function mixToProject() {
   p.currentFigureId = null
   emit('close')
 }
+
+// Power en steekproefgrootte (v0.29.0)
+const pw = reactive({ design: 'two' as PowerDesign, es: '0,8', diff: '', sd: '', alpha: '0,05', target: '0,8', n: '' })
+/** d uit het verwachte verschil en de SD, als die zijn ingevuld. */
+const esValue = computed(() => {
+  const d = num(pw.diff)
+  const sd = num(pw.sd)
+  if (pw.design !== 'correlation' && d !== null && sd !== null && sd > 0) return Math.abs(d) / sd
+  return num(pw.es)
+})
+const pwOut = computed(() => {
+  const es = esValue.value
+  const alpha = num(pw.alpha) ?? 0.05
+  if (es === null || es === 0) return null
+  const n = sampleSize(pw.design, es, num(pw.target) ?? 0.8, alpha)
+  const given = num(pw.n)
+  return { n, size: effectSize(pw.design === 'correlation' ? 'r' : 'd', es), es, power: given !== null ? power(pw.design, es, given, alpha) : null }
+})
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') emit('close')
@@ -224,6 +243,27 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
           <p><b>{{ $t('calc.error.result', { abs: show(errOut.absolute), rel: show(errOut.relative, 3) }) }}</b></p>
           <p class="hint">{{ errOut.absolute > 0 ? $t('calc.error.high') : errOut.absolute < 0 ? $t('calc.error.low') : $t('calc.error.same') }}</p>
         </div>
+      </section>
+
+      <section v-else-if="tool === 'power'" class="pane">
+        <p class="hint">{{ $t('calc.power.hint') }}</p>
+        <div class="grid4">
+          <label class="fl">{{ $t('calc.power.design') }}<select v-model="pw.design" class="in"><option v-for="d in ['two', 'paired', 'correlation']" :key="d" :value="d">{{ $t(`calc.power.designs.${d}`) }}</option></select></label>
+          <label class="fl">{{ pw.design === 'correlation' ? $t('calc.power.r') : $t('calc.power.d') }}<input v-model="pw.es" class="in" inputmode="decimal" :disabled="pw.design !== 'correlation' && !!pw.diff.trim() && !!pw.sd.trim()" /></label>
+          <template v-if="pw.design !== 'correlation'">
+            <label class="fl">{{ $t('calc.power.diff') }}<input v-model="pw.diff" class="in" inputmode="decimal" :placeholder="$t('calc.optional')" /></label>
+            <label class="fl">{{ $t('calc.power.sd') }}<input v-model="pw.sd" class="in" inputmode="decimal" :placeholder="$t('calc.optional')" /></label>
+          </template>
+          <label class="fl">α<input v-model="pw.alpha" class="in" inputmode="decimal" /></label>
+          <label class="fl">{{ $t('calc.power.target') }}<input v-model="pw.target" class="in" inputmode="decimal" /></label>
+          <label class="fl">{{ $t('calc.power.n') }}<input v-model="pw.n" class="in" inputmode="numeric" :placeholder="$t('calc.optional')" /></label>
+        </div>
+        <div v-if="pwOut" class="out" role="status">
+          <p><b>{{ pwOut.n === null ? $t('calc.power.tooMany') : $t(`calc.power.result.${pw.design}`, { n: pwOut.n, p: show((num(pw.target) ?? 0.8) * 100, 3) }) }}</b></p>
+          <p>{{ $t('calc.power.effect', { es: show(pwOut.es, 3), size: $t(`calc.power.sizes.${pwOut.size}`) }) }}</p>
+          <p v-if="pwOut.power !== null">{{ $t('calc.power.given', { n: pw.n, p: show(pwOut.power * 100, 3) }) }}</p>
+        </div>
+        <p class="hint">{{ $t('calc.power.explain') }}</p>
       </section>
 
       <section v-else class="pane">

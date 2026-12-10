@@ -81,6 +81,8 @@ export interface ChiResult {
   p: number
   /** Een of meer verwachte aantallen onder 5: de toets is dan minder betrouwbaar. */
   lowExpected: boolean
+  /** Totaal aantal tellingen, voor de effectgrootte. */
+  n: number
 }
 
 /**
@@ -114,7 +116,7 @@ export function chiSquare(table: number[][]): ChiResult | null {
     )
     df = (rows - 1) * (cols - 1)
   }
-  return { chi2, df, p: 1 - jStat.chisquare.cdf(chi2, df), lowExpected }
+  return { chi2, df, p: 1 - jStat.chisquare.cdf(chi2, df), lowExpected, n: total }
 }
 
 /** De t-waarde voor een tweezijdig 95%-betrouwbaarheidsinterval. */

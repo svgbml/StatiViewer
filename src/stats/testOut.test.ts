@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { datasetFromRows } from '../data/dataset'
-import { DUTCH_TEST, assumptions, formatP, newTest, runTest } from './testOut'
+import { DUTCH_TEST, assumptions, formatP, newTest, runTest, testRows } from './testOut'
 
 const ds = datasetFromRows(
   'Groei',
@@ -33,6 +33,26 @@ describe('toets uitvoeren op een dataset', () => {
     expect(r.table.headers).toEqual(['Toets', 'Toetsgrootheid', 'df', 'p'])
     expect(r.table.rows[0]).toEqual(['Welch t-toets', 't = −3,84', '8,18', '0,005'])
     expect(r.sentence).toBe('Het gemiddelde van Licht (5,45; n = 6) verschilt significant van dat van Donker (6,50; n = 5): t(8,18) = −3,84, p = 0,005.')
+    // SciPy 1.18.1: ttest_ind(equal_var=False).confidence_interval() = (−1,678; −0,422); Cohen's d (gepoold) = −2,351.
+    expect(r.effectSentence).toBe("Het verschil is −1,05 (95%-BI −1,68 tot −0,42). Effectgrootte: Cohen's d = −2,35 (groot).")
+    expect(r.effect!.value).toBeCloseTo(-2.3511391182155417, 10)
+    expect(r.minN).toBe(5)
+  })
+
+  it('toetsentabel met effectgrootte en Holm-correctie', () => {
+    const tests = [
+      { ...newTest(ds, 'ttest', 'A'), series: [col(1), col(2)] },
+      { ...newTest(ds, 'ttest', 'B'), series: [col(1), col(3)] },
+    ]
+    const rows = testRows(ds, tests, 'nl', DUTCH_TEST, 'holm')
+    const ps = tests.map((t) => runTest(ds, t, 'nl', DUTCH_TEST)!.p)
+    // Holm bij twee toetsen: de kleinste p maal 2, de grootste p maal 1 (maar niet kleiner dan de vorige).
+    const lo = Math.min(1, 2 * Math.min(...ps))
+    const hi = Math.max(lo, Math.max(...ps))
+    const order = ps[0]! < ps[1]! ? [0, 1] : [1, 0]
+    expect(rows[order[0]!]!.pAdj).toBe(formatP(lo, 'nl'))
+    expect(rows[order[1]!]!.pAdj).toBe(formatP(hi, 'nl'))
+    expect(rows[0]!.effect).toBe("Cohen's d = −2,35")
   })
 
   it('Student t-toets als Welch uit staat', () => {

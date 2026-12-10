@@ -10,6 +10,8 @@ import { fixed } from '../format'
 import { type TestKind, type TestOut, type TestWords, TEST_KINDS, TWO_SERIES, assumptions, formatP, runTest } from '../stats/testOut'
 import { toHtml, toPlainText } from '../tables/table'
 import OutputLanguage from './OutputLanguage.vue'
+import { adjustP } from '../stats/effect'
+import { store } from '../store'
 
 const props = defineProps<{ dataset: Dataset; test: TestOut }>()
 const emit = defineEmits<{ remove: [] }>()
@@ -28,6 +30,39 @@ const report = computed(() => runTest(props.dataset, props.test, loc.value.numbe
 const checks = computed(() => assumptions(props.dataset, props.test))
 const num = (v: number) => fixed(v, 3, locale.value)
 const pUi = (p: number) => (p < 0.001 ? `p ${formatP(p, locale.value)}` : `p = ${formatP(p, locale.value)}`)
+/** Uitleg in gewone taal in de taal van de site (v0.29.0). */
+const siteWords = computed<TestWords>(() => (locale.value === 'en' ? en : nl).test.words)
+const explain = computed(() => {
+  const r = report.value
+  if (!r) return null
+  const pct = r.p * 100 < 0.1 ? t('test.explain.lessThan') : fixed(r.p * 100, r.p * 100 < 10 ? 1 : 0, locale.value)
+  const relate = props.test.kind === 'pearson' || props.test.kind === 'spearman'
+  const kindWord = t(relate ? 'test.explain.relation' : props.test.kind === 'chisq' ? 'test.explain.distribution' : 'test.explain.difference')
+  const lines = [t(r.p < 0.05 ? 'test.explain.sig' : 'test.explain.ns', { p: pUi(r.p), pct, what: kindWord })]
+  if (r.effect) {
+    const e = r.effect
+    lines.push(t('test.explain.effect', { name: siteWords.value.effectNames[e.kind], value: fixed(e.value, e.kind === 'd' || e.kind === 'dz' ? 2 : 3, locale.value).replace(/^-/, '−'), size: siteWords.value.sizes[e.size] }))
+    if (r.p < 0.05 && e.size === 'negligible') lines.push(t('test.explain.sigSmall'))
+    if (r.p >= 0.05 && (e.size === 'medium' || e.size === 'large')) lines.push(t('test.explain.nsLarge'))
+  }
+  return lines
+})
+/** Te weinig metingen voor een betrouwbare uitkomst (bij chi-kwadraat telt de waarschuwing over verwachte aantallen). */
+const tooFew = computed(() => (report.value && props.test.kind !== 'chisq' && report.value.minN < 5 ? report.value.minN : null))
+/** Meer toetsen op dezelfde dataset: de kans op een toevallig significante uitkomst stijgt; Holm corrigeert daarvoor. */
+const multiple = computed(() => {
+  const tests = (store.current.value?.tests ?? []).filter((x) => x.datasetId === props.dataset.id)
+  if (tests.length < 2) return null
+  const ps = tests.map((x) => (x.id === props.test.id ? report.value : runTest(props.dataset, x, loc.value.numbers, words.value))?.p ?? null)
+  const k = ps.filter((p) => p !== null).length
+  const me = tests.findIndex((x) => x.id === props.test.id)
+  if (k < 2 || ps[me] === null || ps[me] === undefined) return null
+  const valid = ps.flatMap((p, i) => (p === null ? [] : [{ p, i }]))
+  const adj = adjustP(valid.map((v) => v.p), 'holm')
+  const mine = adj[valid.findIndex((v) => v.i === me)]!
+  return { k, p: pUi(mine), sig: mine < 0.05 }
+})
+
 /** Kleine groepen: de controle zegt dan weinig. */
 const few = computed(() => !!checks.value && checks.value.checks.some((c) => c.kind === 'normal' && c.n < 8))
 
@@ -73,8 +108,9 @@ async function copy() {
   const r = report.value
   if (!r) return
   const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-  let html = toHtml(r.table, props.test.caption, '', PRACTICUM) + `<p>${esc(r.sentence)}</p>`
-  let text = `${toPlainText(r.table)}\n\n${r.sentence}`
+  const sentence = [r.sentence, r.effectSentence].filter(Boolean).join(' ')
+  let html = toHtml(r.table, props.test.caption, '', PRACTICUM) + `<p>${esc(sentence)}</p>`
+  let text = `${toPlainText(r.table)}\n\n${sentence}`
   if (r.posthoc) {
     html += toHtml(r.posthoc.table, '', '', PRACTICUM) + `<p>${esc(r.posthoc.sentence)}</p>`
     text += `\n\n${toPlainText(r.posthoc.table)}\n\n${r.posthoc.sentence}`
@@ -138,7 +174,7 @@ async function copy() {
 
     <div v-if="report" class="paper">
       <p v-if="test.caption" class="cap">{{ test.caption }}</p>
-      <template v-for="(part, k) in [{ table: report.table, sentence: report.sentence }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
+      <template v-for="(part, k) in [{ table: report.table, sentence: [report.sentence, report.effectSentence].filter(Boolean).join(' ') }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="preview" v-html="toHtml(part.table, '', '', PRACTICUM)" />
@@ -146,6 +182,12 @@ async function copy() {
       </template>
       <p v-if="report.warning" class="warn">{{ report.warning }}</p>
     </div>
+    <p v-if="tooFew !== null" class="warn">{{ $t('test.tooFew', { n: tooFew }) }}</p>
+    <div v-if="explain" class="explain">
+      <strong>{{ $t('test.explain.title') }}</strong>
+      <p v-for="(line, i) in explain" :key="i">{{ line }}</p>
+    </div>
+    <p v-if="multiple" class="warn soft">{{ $t('test.multiple', { k: multiple.k, p: multiple.p, sig: multiple.sig ? $t('test.explain.stillSig') : $t('test.explain.noLongerSig') }) }}</p>
     <div v-if="checks && (checks.checks.length || checks.tooSmall)" class="checks" :class="{ bad: checks.violated }">
       <strong>{{ $t('test.assumptions') }}</strong>
       <ul>
@@ -211,6 +253,9 @@ async function copy() {
 .chooser summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
 .qs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
 .advice { font-weight: 600; }
+.explain { padding: 10px 14px; border-radius: 10px; background: var(--accent-light); color: var(--accent-dark); font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.explain p { margin: 0; }
+.warn.soft { background: #F8FAFC; color: var(--text-2); border: 1px solid var(--border); }
 .warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: #FFF7ED; color: #9A3412; font-size: 13px; }
 .hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .empty { padding: 16px; border: 1px dashed var(--border-strong); border-radius: 12px; }

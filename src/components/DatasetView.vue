@@ -99,7 +99,7 @@ const suspects = computed(() => new Map(findSuspects(ds.value).map((s) => [`${s.
 function suspectTitle(r: number, c: number) {
   const s = suspects.value.get(`${r}:${c}`)
   if (!s) return undefined
-  return t(`outliers.title.${s.test}`, { stat: s.stat.toFixed(3), crit: s.critical.toFixed(3), n: s.n }) + ' ' + t(`outliers.among.${s.among}`)
+  return t(`outliers.title.${s.test}`, { stat: s.stat.toFixed(3), crit: s.critical.toFixed(3), n: s.n, lo: s.lo?.toFixed(3) ?? '', hi: s.hi?.toFixed(3) ?? '' }) + ' ' + t(`outliers.among.${s.among}`)
 }
 
 function focusCell(r: number, c: number) {

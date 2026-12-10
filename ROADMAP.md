@@ -307,6 +307,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: alles getest is tegen SciPy of R, en de uitschieterdetectie op een bekende dataset dezelfde punten vindt.
 
+**Klaar**: effectgrootte bij elke toets (d, d_z, η², ε², rangbiserieel, r met BI, Cramérs V) met klein/middel/groot, 95%-BI van het verschil, van elk gemiddelde en van elke trendlijncoëfficiënt. ‘Wat betekent dit?’ in gewone taal bij elke toets, een waarschuwing bij minder dan 5 metingen per groep, Holm bij meerdere toetsen op een dataset en ‘p na correctie’ (Holm of Bonferroni) in de toetsentabel. Rekenhulp ‘Power en aantal metingen’. Uitschieters met de boxplotregel, mediaan en MAD, of generalized ESD, en rond de trendlijn met residuen en Cooks afstand. Getest tegen SciPy 1.18.1, statsmodels 0.15.0 en PyAstronomy 0.25.0; generalized ESD vindt in de gegevens van Rosner (NIST e-Handbook) dezelfde 3 uitschieters. Zie ADR 0021.
+
 ### v0.30.0: Meer toetsen
 - Twee-weg ANOVA (35) en herhaalde-metingen-ANOVA (36)
 - ANCOVA, bijvoorbeeld hellingen van twee standaardreeksen vergelijken (37)

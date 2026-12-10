@@ -193,7 +193,7 @@ export function mannWhitney(a: number[], b: number[]): RankResult | null {
 
 // ---------- Wilcoxon-rangtekentoets ----------
 
-export function wilcoxon(a: number[], b: number[]): (RankResult & { n: number; zeros: number }) | null {
+export function wilcoxon(a: number[], b: number[]): (RankResult & { n: number; zeros: number; plus: number; minus: number }) | null {
   const all = a.map((x, i) => x - b[i]!)
   const d = all.filter((v) => v !== 0)
   const zeros = all.length - d.length
@@ -217,13 +217,13 @@ export function wilcoxon(a: number[], b: number[]): (RankResult & { n: number; z
     }
     let cdf = 0
     for (let t = 0; t <= Math.round(T * 2); t++) cdf += f[t]!
-    return { statistic: T, p: Math.min(1, 2 * cdf), exact: true, n, zeros }
+    return { statistic: T, p: Math.min(1, 2 * cdf), exact: true, n, zeros, plus, minus }
   }
   const mn = (n * (n + 1)) / 4
   const se = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24 - ties / 48)
   if (!(se > 0)) return null
   const z = (T - mn) / se
-  return { statistic: T, p: Math.min(1, 2 * normSf(Math.abs(z))), exact: false, z, n, zeros }
+  return { statistic: T, p: Math.min(1, 2 * normSf(Math.abs(z))), exact: false, z, n, zeros, plus, minus }
 }
 
 // ---------- Kruskal-Wallis ----------

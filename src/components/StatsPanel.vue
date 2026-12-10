@@ -12,6 +12,8 @@ import { defaultTrendType } from '../stats/series'
 import SeriesCard from './SeriesCard.vue'
 import { describe, groupValues, pairs, resolveRef } from '../stats/stats'
 import { geometricMean } from '../data/formula'
+import { coefficientCi } from '../stats/ci'
+import { meanCi } from '../stats/effect'
 
 const props = defineProps<{ dataset: Dataset }>()
 const { t, locale } = useI18n()
@@ -38,7 +40,8 @@ const summary = computed(() => {
     const f = (v: number | null, extra = 1) => fixed(v, dec + extra, locale.value)
     const cv = d.sd !== null && d.mean ? (100 * d.sd) / Math.abs(d.mean) : null
     const geo = geometricMean(r.values)
-    return { key: r.key, label: r.label, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo) }
+    const ci = meanCi(r.values)
+    return { key: r.key, label: r.label, n: d.n, mean: f(d.mean), sd: f(d.sd), cv: fixed(cv, 1, locale.value), median: f(d.median), min: f(d.min, 0), max: f(d.max, 0), geo: geo === null ? '–' : f(geo), ci: ci ? `${f(ci[0])} ${t('stats.to')} ${f(ci[1])}` : '–' }
   })
 })
 
@@ -84,13 +87,15 @@ const trend = computed(() => {
   const type = r.type ?? 'linear'
   return { type, degree: r.degree ?? 2, period: r.period ?? 2, origin: r.origin && (type === 'linear' || type === 'polynomial') }
 })
-const fit = computed(() => {
+const points = computed(() => {
   const x = resolveRef(ds.value, settings.value?.x)
   const y = resolveRef(ds.value, settings.value?.y)
   if (!x || !y) return null
-  const p = inRange(pairs(ds.value, x, y))
-  return fitTrend(p.x, p.y, trend.value)
+  return inRange(pairs(ds.value, x, y))
 })
+const fit = computed(() => (points.value ? fitTrend(points.value.x, points.value.y, trend.value) : null))
+/** 95%-BI per coëfficiënt (v0.29.0). */
+const cis = computed(() => (fit.value && points.value ? coefficientCi(fit.value, points.value.x, points.value.y) : null))
 /** Alleen de punten in het gekozen bereik van x (bijvoorbeeld de log-fase). */
 function inRange(p: { x: number[]; y: number[] }) {
   const r = settings.value?.range
@@ -109,7 +114,14 @@ const rangeText = (v: number | undefined) => (v === undefined || !Number.isFinit
 const xLabel = computed(() => options.value.find((o) => o.value === settings.value?.x)?.label ?? 'x')
 const general = computed(() => (fit.value ? trendFormula(fit.value, false, { locale: locale.value }) : null))
 const filled = computed(() => (fit.value ? trendFormula(fit.value, true, { locale: locale.value }) : null))
-const coefs = computed(() => (fit.value ? coefficients(fit.value).map((c) => ({ ...c, text: significant(c.value, 6, locale.value) })) : []))
+const coefs = computed(() =>
+  fit.value
+    ? coefficients(fit.value).map((c, i) => {
+        const ci = cis.value?.[i]
+        return { ...c, text: significant(c.value, 6, locale.value), ci: ci ? `${minus(significant(ci.lo, 4, locale.value))} ${t('stats.to')} ${minus(significant(ci.hi, 4, locale.value))}` : '' }
+      })
+    : [],
+)
 
 const measured = ref('')
 const backCalc = computed(() => {
@@ -171,11 +183,11 @@ async function copyText(key: string, text: string) {
       <summary>{{ $t('stats.more') }}</summary>
       <div class="scroll">
         <table class="s">
-          <thead><tr><th /><th>{{ $t('stats.geomean') }}</th></tr></thead>
-          <tbody><tr v-for="r in summary" :key="r.key"><th>{{ r.label }}</th><td>{{ r.geo }}</td></tr></tbody>
+          <thead><tr><th /><th>{{ $t('stats.meanCi') }}</th><th>{{ $t('stats.geomean') }}</th></tr></thead>
+          <tbody><tr v-for="r in summary" :key="r.key"><th>{{ r.label }}</th><td>{{ r.ci }}</td><td>{{ r.geo }}</td></tr></tbody>
         </table>
       </div>
-      <p class="hint">{{ $t('stats.geoNote') }}</p>
+      <p class="hint">{{ $t('stats.meanCiNote') }} {{ $t('stats.geoNote') }}</p>
       <h3>{{ $t('stats.weighted') }}</h3>
       <div class="pick">
         <label class="fl">{{ $t('stats.values') }}<select v-model="weighted.of" class="in"><option value="" disabled>—</option><option v-for="c in numberColumns" :key="c.i" :value="String(c.i)">{{ c.label }}</option></select></label>
@@ -236,6 +248,7 @@ async function copyText(key: string, text: string) {
               <dd>
                 <span class="val">{{ minus(c.text) }}</span>
                 <button class="btn mini" :aria-label="$t('trend.copyCoef', { name: c.name })" @click="copyText(`c${c.name}`, c.text)">{{ copied === `c${c.name}` ? '✓' : $t('trend.copy') }}</button>
+                <span v-if="c.ci" class="ci">{{ $t('stats.ci95') }} {{ c.ci }}</span>
               </dd>
             </template>
           </dl>
@@ -299,6 +312,7 @@ h2:first-child { margin-top: 0; }
 .coefs { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 13px; align-items: center; }
 .coefs dt { font-style: italic; font-weight: 600; }
 .coefs dd { margin: 0; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.ci { font-size: 12px; color: var(--muted); }
 .r2 { margin: 0; font-size: 13px; color: var(--text-2); }
 .back { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid #F3F4F6; }
 .back .fl { width: 160px; }

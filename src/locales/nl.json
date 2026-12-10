@@ -192,7 +192,7 @@
     "noFit": "Te weinig punten om een lijn te berekenen: nodig zijn minstens twee rijen met een x en een y, en niet alle x gelijk.",
     "measured": "Gemeten y",
     "cv": "CV%",
-    "more": "Meer maten: geometrisch en gewogen gemiddelde",
+    "more": "Meer maten: betrouwbaarheidsinterval, geometrisch en gewogen gemiddelde",
     "geomean": "Geometrisch gemiddelde",
     "geoNote": "Het geometrisch gemiddelde past bij groeifactoren en verhoudingen; het bestaat alleen als alle waarden groter dan 0 zijn.",
     "weighted": "Gewogen gemiddelde",
@@ -200,7 +200,11 @@
     "weights": "Gewichten",
     "weightedResult": "Gewogen gemiddelde: {v} (som van de gewichten {w}, {n} rijen)",
     "weightedNone": "Kies twee verschillende kolommen; gewichten mogen niet negatief zijn en niet allemaal 0.",
-    "cvNote": "CV% = SD / gemiddelde × 100."
+    "cvNote": "CV% = SD / gemiddelde × 100.",
+    "to": "tot",
+    "ci95": "95%-BI",
+    "meanCi": "95%-BI van het gemiddelde",
+    "meanCiNote": "Het 95%-betrouwbaarheidsinterval (x̄ ± t·s/√n) geeft aan waar het echte gemiddelde waarschijnlijk ligt."
   },
   "output": {
     "label": "Uitvoer van {name}",
@@ -376,7 +380,12 @@
     "separator": "Scheidingsteken",
     "undoJoin": "{a} en {b} weer los",
     "undoSplit": "{name} niet meer splitsen",
-    "noTests": "Er zijn nog geen toetsen bij deze dataset. Maak eerst een toets."
+    "noTests": "Er zijn nog geen toetsen bij deze dataset. Maak eerst een toets.",
+    "correction": "p na correctie",
+    "corrections": {
+      "none": "geen"
+    },
+    "correctionHint": "Holm en Bonferroni corrigeren voor het aantal toetsen in deze tabel: met meer toetsen is de kans groter dat er één toevallig significant is. Holm is minder streng dan Bonferroni en toch veilig."
   },
   "test": {
     "defaultName": "Toets {n}",
@@ -440,7 +449,27 @@
       "difference": "Verschil",
       "ci": "95%-BI",
       "tukeySome": "Volgens de Tukey-toets verschillen deze paren significant (p < 0,05): {pairs}.",
-      "tukeyNone": "Volgens de Tukey-toets verschilt geen enkel paar significant (p ≥ 0,05)."
+      "tukeyNone": "Volgens de Tukey-toets verschilt geen enkel paar significant (p ≥ 0,05).",
+      "effect": "Effectgrootte",
+      "effectSentence": "Effectgrootte: {name} = {value} ({size}).",
+      "diffCiSentence": "Het verschil is {d} (95%-BI {lo} tot {hi}).",
+      "corrCiSentence": "95%-BI van {stat}: {lo} tot {hi}.",
+      "sizes": {
+        "negligible": "verwaarloosbaar",
+        "small": "klein",
+        "medium": "middelgroot",
+        "large": "groot"
+      },
+      "effectNames": {
+        "d": "Cohen's d",
+        "dz": "Cohen's d_z",
+        "eta2": "η²",
+        "eps2": "ε²",
+        "rrb": "r (rangbiserieel)",
+        "r": "r",
+        "V": "Cramérs V",
+        "w": "Cohens w"
+      }
     },
     "posthoc": "Paarsgewijs vergelijken (Tukey)",
     "assumptions": "Voorwaarden",
@@ -473,6 +502,22 @@
       "advice": "Advies: {test}.",
       "use": "Gebruik deze toets",
       "pairedMore": "Voor meer dan twee gepaarde metingen (herhaalde metingen) heeft de site nog geen toets. Vergelijk ze twee aan twee met een gepaarde toets en noem dat in je verslag."
+    },
+    "tooFew": "Weinig metingen (de kleinste groep heeft er {n}): de toets heeft weinig kans om een echt verschil te vinden, en de controles op normaliteit zeggen weinig. Kijk bij Rekenhulpen → Power hoeveel metingen je nodig hebt.",
+    "multiple": "Je doet {k} toetsen op deze dataset. Hoe meer toetsen, hoe groter de kans dat er één toevallig significant uitkomt. Met de Holm-correctie wordt deze p-waarde {p}: {sig}. Kies in een toetsentabel ‘p na correctie’ om dit in je verslag te zetten.",
+    "explain": {
+      "title": "Wat betekent dit?",
+      "lessThan": "minder dan 0,1",
+      "sig": "{p}: als er in werkelijkheid geen {what} is, vind je door toeval in {pct} van de 100 keer een uitkomst die minstens zo sterk is. Dat is minder dan 5 op de 100, dus noem je het significant.",
+      "ns": "{p}: als er in werkelijkheid geen {what} is, vind je door toeval in {pct} van de 100 keer een uitkomst die minstens zo sterk is. Dat is 5 of meer op de 100, dus is het niet significant. Dat bewijst niet dat er geen {what} is.",
+      "difference": "verschil",
+      "relation": "verband",
+      "distribution": "afwijking van de verwachte verdeling",
+      "effect": "De effectgrootte zegt hoe groot het effect is, los van het aantal metingen: {name} = {value} is {size}.",
+      "sigSmall": "Significant maar verwaarloosbaar klein: met veel metingen wordt ook een heel klein verschil significant. Vraag je af of het verschil er in de praktijk toe doet.",
+      "nsLarge": "Niet significant maar wel een flink effect: waarschijnlijk had je te weinig metingen om het aan te tonen.",
+      "stillSig": "nog steeds significant",
+      "noLongerSig": "niet (meer) significant"
     }
   },
   "figure": {
@@ -717,13 +762,37 @@
     "none": "Geen opvallende waarden gevonden.",
     "title": {
       "dixon": "Dixons Q-toets: Q = {stat} > Q(95%, n = {n}) = {crit}.",
-      "grubbs": "Grubbs-toets: G = {stat} > G(95%, n = {n}) = {crit}."
+      "grubbs": "Grubbs-toets: G = {stat} > G(95%, n = {n}) = {crit}.",
+      "iqr": "Boxplotregel: buiten {lo} tot {hi} (n = {n}).",
+      "mad": "Gemodificeerde z-score {stat} > 3,5 (n = {n}).",
+      "esd": "Generalized ESD: R = {stat} > λ = {crit} (n = {n})."
     },
     "among": {
       "replicates": "Vergeleken met de andere herhalingen in deze rij.",
       "column": "Vergeleken met de hele kolom."
     },
-    "explain": "De site wijst opvallende waarden aan met Dixons Q-toets (3 tot 10 waarden) of de Grubbs-toets (meer dan 10), maar sluit nooit zelf iets uit. Sluit een waarde alleen uit met een reden, zoals een pipetteerfout, en noem dat in je verslag."
+    "explain": "De site sluit nooit zelf iets uit. Sluit een waarde alleen uit met een reden, zoals een pipetteerfout, en noem dat in je verslag. Herhalingen in een rij worden altijd met Dixon of Grubbs bekeken, net als kolommen met minder dan 6 waarden.",
+    "method": "Methode",
+    "methods": {
+      "auto": "Dixon of Grubbs",
+      "iqr": "Boxplotregel (IQR)",
+      "mad": "Mediaan en MAD",
+      "esd": "Generalized ESD"
+    },
+    "methodHint": {
+      "auto": "Dixons Q-toets tot 10 waarden, de Grubbs-toets daarboven; elk één verdachte waarde tegelijk.",
+      "iqr": "Buiten Q1 − 1,5·IQR of Q3 + 1,5·IQR, zoals de snorharen van een boxplot. Werkt zonder normale verdeling.",
+      "mad": "Gemodificeerde z-score met de mediaan en de MAD (Iglewicz en Hoaglin): boven 3,5 is verdacht. Robuust: een uitschieter verschuift de grens zelf niet.",
+      "esd": "Generalized ESD (Rosner): vindt ook meerdere uitschieters tegelijk, als de rest ongeveer normaal verdeeld is."
+    },
+    "around": {
+      "heading": "Rond de trendlijn",
+      "none": "Geen punten ver van de lijn of met veel invloed ({n} punten).",
+      "point": "Rij {row} (y = {y})",
+      "far": "Ver van de lijn: gestudentiseerd residu {t}, p na Bonferroni {p}.",
+      "heavy": "Veel invloed op de lijn: Cooks afstand {d} > 4/n = {lim}.",
+      "explain": "Voor een rechte lijn door de gekozen x en y. Een punt met veel invloed is niet per se fout: kijk of de lijn er sterk door verandert."
+    }
   },
   "share": {
     "button": "Delen en exporteren",
@@ -1037,7 +1106,8 @@
       "beer": "Lambert-Beer",
       "yield": "Rendement en terugwinning",
       "error": "Relatieve fout",
-      "mix": "Reactiemix"
+      "mix": "Reactiemix",
+      "power": "Power en aantal metingen"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
@@ -1128,6 +1198,36 @@
       "datasetName": "Reactiemix",
       "forMix": "Mastermix voor {n}",
       "caption": "Reactiemix voor {n} monsters"
+    },
+    "power": {
+      "hint": "Hoeveel metingen heb je nodig om een verschil of verband van een bepaalde grootte te kunnen aantonen? Power is de kans dat de toets het effect vindt als het er echt is; 80% is gebruikelijk.",
+      "design": "Opzet",
+      "designs": {
+        "two": "Twee groepen (t-toets)",
+        "paired": "Paren (gepaarde t-toets)",
+        "correlation": "Verband (correlatie)"
+      },
+      "d": "Effectgrootte (Cohen's d)",
+      "r": "Verwachte correlatie r",
+      "diff": "Verwacht verschil",
+      "sd": "Verwachte SD",
+      "target": "Gewenste power",
+      "n": "Of: jouw aantal metingen",
+      "result": {
+        "two": "Je hebt {n} metingen per groep nodig voor {p}% power.",
+        "paired": "Je hebt {n} paren nodig voor {p}% power.",
+        "correlation": "Je hebt {n} metingen (paren x en y) nodig voor {p}% power."
+      },
+      "tooMany": "Meer dan 100 000 metingen: het effect is te klein om aan te tonen.",
+      "effect": "Effectgrootte {es}: {size} volgens Cohen.",
+      "given": "Met {n} metingen is de power {p}%.",
+      "sizes": {
+        "negligible": "verwaarloosbaar",
+        "small": "klein",
+        "medium": "middelgroot",
+        "large": "groot"
+      },
+      "explain": "Vul de effectgrootte in, of het verschil dat je verwacht en de SD uit een eerdere meting (d = verschil / SD). Weet je het niet, neem dan 0,5 (middelgroot). Tweezijdig, zoals statsmodels TTestIndPower."
     }
   }
 }

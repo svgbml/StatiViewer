@@ -192,7 +192,7 @@
     "noFit": "Too few points to fit a line: at least two rows with an x and a y are needed, and not all x can be equal.",
     "measured": "Measured y",
     "cv": "CV%",
-    "more": "More: geometric and weighted mean",
+    "more": "More: confidence interval, geometric and weighted mean",
     "geomean": "Geometric mean",
     "geoNote": "The geometric mean suits growth factors and ratios; it only exists if all values are above 0.",
     "weighted": "Weighted mean",
@@ -200,7 +200,11 @@
     "weights": "Weights",
     "weightedResult": "Weighted mean: {v} (sum of weights {w}, {n} rows)",
     "weightedNone": "Choose two different columns; weights may not be negative or all 0.",
-    "cvNote": "CV% = SD / mean × 100."
+    "cvNote": "CV% = SD / mean × 100.",
+    "to": "to",
+    "ci95": "95% CI",
+    "meanCi": "95% CI of the mean",
+    "meanCiNote": "The 95% confidence interval (x̄ ± t·s/√n) shows where the true mean probably lies."
   },
   "output": {
     "label": "Output of {name}",
@@ -376,7 +380,12 @@
     "separator": "Separator",
     "undoJoin": "Separate {a} and {b} again",
     "undoSplit": "Stop splitting {name}",
-    "noTests": "There are no tests for this dataset yet. Make a test first."
+    "noTests": "There are no tests for this dataset yet. Make a test first.",
+    "correction": "p after correction",
+    "corrections": {
+      "none": "none"
+    },
+    "correctionHint": "Holm and Bonferroni correct for the number of tests in this table: with more tests, one is more likely to be significant by chance. Holm is less strict than Bonferroni and still safe."
   },
   "test": {
     "defaultName": "Test {n}",
@@ -440,7 +449,27 @@
       "difference": "Difference",
       "ci": "95% CI",
       "tukeySome": "According to the Tukey test these pairs differ significantly (p < 0.05): {pairs}.",
-      "tukeyNone": "According to the Tukey test no pair differs significantly (p ≥ 0.05)."
+      "tukeyNone": "According to the Tukey test no pair differs significantly (p ≥ 0.05).",
+      "effect": "Effect size",
+      "effectSentence": "Effect size: {name} = {value} ({size}).",
+      "diffCiSentence": "The difference is {d} (95% CI {lo} to {hi}).",
+      "corrCiSentence": "95% CI of {stat}: {lo} to {hi}.",
+      "sizes": {
+        "negligible": "negligible",
+        "small": "small",
+        "medium": "medium",
+        "large": "large"
+      },
+      "effectNames": {
+        "d": "Cohen's d",
+        "dz": "Cohen's d_z",
+        "eta2": "η²",
+        "eps2": "ε²",
+        "rrb": "r (rank-biserial)",
+        "r": "r",
+        "V": "Cramér's V",
+        "w": "Cohen's w"
+      }
     },
     "posthoc": "Pairwise comparisons (Tukey)",
     "assumptions": "Assumptions",
@@ -473,6 +502,22 @@
       "advice": "Advice: {test}.",
       "use": "Use this test",
       "pairedMore": "The site has no test yet for more than two paired measurements (repeated measures). Compare them two at a time with a paired test and mention that in your report."
+    },
+    "tooFew": "Few measurements (the smallest group has {n}): the test has little chance of finding a real difference, and the normality checks say little. See Calculators → Power for how many measurements you need.",
+    "multiple": "You are running {k} tests on this dataset. The more tests, the bigger the chance that one comes out significant by chance. With the Holm correction this p-value becomes {p}: {sig}. Choose ‘p after correction’ in a tests table to put this in your report.",
+    "explain": {
+      "title": "What does this mean?",
+      "lessThan": "less than 0.1",
+      "sig": "{p}: if there is really no {what}, chance alone gives a result at least this strong {pct} times in 100. That is less than 5 in 100, so you call it significant.",
+      "ns": "{p}: if there is really no {what}, chance alone gives a result at least this strong {pct} times in 100. That is 5 or more in 100, so it is not significant. That does not prove there is no {what}.",
+      "difference": "difference",
+      "relation": "relationship",
+      "distribution": "deviation from the expected distribution",
+      "effect": "The effect size tells how large the effect is, regardless of the number of measurements: {name} = {value} is {size}.",
+      "sigSmall": "Significant but negligibly small: with many measurements even a tiny difference becomes significant. Ask whether the difference matters in practice.",
+      "nsLarge": "Not significant but a sizeable effect: you probably had too few measurements to show it.",
+      "stillSig": "still significant",
+      "noLongerSig": "not significant (any more)"
     }
   },
   "figure": {
@@ -717,13 +762,37 @@
     "none": "No notable values found.",
     "title": {
       "dixon": "Dixon’s Q test: Q = {stat} > Q(95%, n = {n}) = {crit}.",
-      "grubbs": "Grubbs test: G = {stat} > G(95%, n = {n}) = {crit}."
+      "grubbs": "Grubbs test: G = {stat} > G(95%, n = {n}) = {crit}.",
+      "iqr": "Box plot rule: outside {lo} to {hi} (n = {n}).",
+      "mad": "Modified z-score {stat} > 3.5 (n = {n}).",
+      "esd": "Generalized ESD: R = {stat} > λ = {crit} (n = {n})."
     },
     "among": {
       "replicates": "Compared with the other replicates in this row.",
       "column": "Compared with the whole column."
     },
-    "explain": "The site points out notable values with Dixon’s Q test (3 to 10 values) or the Grubbs test (more than 10), but never excludes anything itself. Only exclude a value for a reason, such as a pipetting error, and mention it in your report."
+    "explain": "The site never excludes anything itself. Only exclude a value with a reason, such as a pipetting error, and mention it in your report. Replicates in a row are always checked with Dixon or Grubbs, as are columns with fewer than 6 values.",
+    "method": "Method",
+    "methods": {
+      "auto": "Dixon or Grubbs",
+      "iqr": "Box plot rule (IQR)",
+      "mad": "Median and MAD",
+      "esd": "Generalized ESD"
+    },
+    "methodHint": {
+      "auto": "Dixon's Q test up to 10 values, the Grubbs test above that; one suspect value at a time.",
+      "iqr": "Outside Q1 − 1.5·IQR or Q3 + 1.5·IQR, like the whiskers of a box plot. Does not need a normal distribution.",
+      "mad": "Modified z-score with the median and the MAD (Iglewicz and Hoaglin): above 3.5 is suspect. Robust: an outlier does not shift the limit itself.",
+      "esd": "Generalized ESD (Rosner): also finds several outliers at once, if the rest is roughly normal."
+    },
+    "around": {
+      "heading": "Around the trendline",
+      "none": "No points far from the line or with a lot of influence ({n} points).",
+      "point": "Row {row} (y = {y})",
+      "far": "Far from the line: studentized residual {t}, p after Bonferroni {p}.",
+      "heavy": "Strong influence on the line: Cook's distance {d} > 4/n = {lim}.",
+      "explain": "For a straight line through the chosen x and y. A point with strong influence is not necessarily wrong: check whether the line changes a lot because of it."
+    }
   },
   "share": {
     "button": "Share and export",
@@ -1037,7 +1106,8 @@
       "beer": "Beer-Lambert",
       "yield": "Yield and recovery",
       "error": "Relative error",
-      "mix": "Reaction mix"
+      "mix": "Reaction mix",
+      "power": "Power"
     },
     "dilution": {
       "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
@@ -1128,6 +1198,36 @@
       "datasetName": "Reaction mix",
       "forMix": "Master mix for {n}",
       "caption": "Reaction mix for {n} samples"
+    },
+    "power": {
+      "hint": "How many measurements do you need to show a difference or relationship of a certain size? Power is the chance that the test finds the effect if it is real; 80% is usual.",
+      "design": "Design",
+      "designs": {
+        "two": "Two groups (t-test)",
+        "paired": "Pairs (paired t-test)",
+        "correlation": "Relationship (correlation)"
+      },
+      "d": "Effect size (Cohen's d)",
+      "r": "Expected correlation r",
+      "diff": "Expected difference",
+      "sd": "Expected SD",
+      "target": "Desired power",
+      "n": "Or: your number of measurements",
+      "result": {
+        "two": "You need {n} measurements per group for {p}% power.",
+        "paired": "You need {n} pairs for {p}% power.",
+        "correlation": "You need {n} measurements (pairs of x and y) for {p}% power."
+      },
+      "tooMany": "More than 100,000 measurements: the effect is too small to show.",
+      "effect": "Effect size {es}: {size} according to Cohen.",
+      "given": "With {n} measurements the power is {p}%.",
+      "sizes": {
+        "negligible": "negligible",
+        "small": "small",
+        "medium": "medium",
+        "large": "large"
+      },
+      "explain": "Enter the effect size, or the difference you expect and the SD from an earlier measurement (d = difference / SD). If you do not know, use 0.5 (medium). Two-sided, like statsmodels TTestIndPower."
     }
   }
 }
