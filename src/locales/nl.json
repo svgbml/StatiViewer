@@ -1139,7 +1139,11 @@
     "copyCitation": "StatiViewer citeren (APA)",
     "methodsCopied": "De methode-tekst is gekopieerd. Het is een voorstel: vul je eigen werkwijze aan en controleer elke zin.",
     "citationCopied": "De verwijzing is gekopieerd.",
-    "copyTextFailed": "Kopiëren lukte niet."
+    "copyTextFailed": "Kopiëren lukte niet.",
+    "withOutline": "Als verslagopzet: inleiding, methode, resultaten, discussie en de gegevens als bijlage",
+    "copyResults": "Resultaten kopiëren",
+    "resultsCopied": "De resultaten staan op het klembord.",
+    "noResults": "Er zijn nog geen resultaten om te beschrijven."
   },
   "series": {
     "title": "Soort reeks",
@@ -2464,5 +2468,28 @@
       "map": "Kaart",
       "photo": "Foto"
     }
+  },
+  "results": {
+    "table": "tabel {n}",
+    "figure": "figuur {n}",
+    "and": "en",
+    "shownOne": "De resultaten van {name} staan in {list}.",
+    "shownMany": "De resultaten van {name} staan in {list}.",
+    "line": "Voor {y} tegen {x} geldt {eq} (R² = {r2}, n = {n}).",
+    "introduction": "Inleiding",
+    "introHint": "[Schrijf hier je inleiding: de achtergrond, de onderzoeksvraag en je hypothese.]",
+    "discussion": "Discussie",
+    "discussionHint": "[Schrijf hier je discussie: wat betekenen de resultaten, hoe betrouwbaar zijn ze, en wat zou je de volgende keer anders doen?]",
+    "checklist": "Controlelijst voor je verslag",
+    "checklistHint": "Wat de site kan nakijken. Of je tekst klopt, moet je zelf lezen.",
+    "checks": {
+      "captions": "Elke tabel, grafiek en figuur heeft een bijschrift",
+      "units": "Astitels hebben een eenheid",
+      "decimals": "Meetwaarden hebben steeds evenveel decimalen",
+      "tableDecimals": "Tabellen tonen niet meer decimalen dan de metingen toelaten",
+      "twice": "Geen grafiek staat zowel los als in een figuur (anders krijgt hij twee nummers)",
+      "alt": "Elke grafiek heeft een alt-tekst"
+    },
+    "okAll": "Alles in orde."
   }
 }

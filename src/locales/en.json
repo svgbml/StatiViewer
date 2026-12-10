@@ -1139,7 +1139,11 @@
     "copyCitation": "Cite StatiViewer (APA)",
     "methodsCopied": "The methods text is copied. It is a suggestion: add your own procedure and check every sentence.",
     "citationCopied": "The reference is copied.",
-    "copyTextFailed": "Copying failed."
+    "copyTextFailed": "Copying failed.",
+    "withOutline": "As a report outline: introduction, methods, results, discussion and the data as an appendix",
+    "copyResults": "Copy results",
+    "resultsCopied": "The results are on the clipboard.",
+    "noResults": "There are no results to describe yet."
   },
   "series": {
     "title": "Kind of series",
@@ -2464,5 +2468,28 @@
       "map": "Map",
       "photo": "Photo"
     }
+  },
+  "results": {
+    "table": "Table {n}",
+    "figure": "Figure {n}",
+    "and": "and",
+    "shownOne": "The results for {name} are shown in {list}.",
+    "shownMany": "The results for {name} are shown in {list}.",
+    "line": "For {y} against {x}, {eq} (R² = {r2}, n = {n}).",
+    "introduction": "Introduction",
+    "introHint": "[Write your introduction here: the background, the research question and your hypothesis.]",
+    "discussion": "Discussion",
+    "discussionHint": "[Write your discussion here: what do the results mean, how reliable are they, and what would you do differently next time?]",
+    "checklist": "Checklist for your report",
+    "checklistHint": "What the site can check. Whether your text is right, you have to read yourself.",
+    "checks": {
+      "captions": "Every table, chart and figure has a caption",
+      "units": "Axis titles have a unit",
+      "decimals": "Measurements always have the same number of decimals",
+      "tableDecimals": "Tables show no more decimals than the measurements allow",
+      "twice": "No chart is both on its own and in a figure (otherwise it gets two numbers)",
+      "alt": "Every chart has alt text"
+    },
+    "okAll": "All fine."
   }
 }

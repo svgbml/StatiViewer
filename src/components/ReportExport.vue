@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { printHtml } from '../print'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { download, fileName } from '../data/download'
 import { citation, methodsParagraphs } from '../export/methods'
 import { type ReportWords, buildReport } from '../export/report'
+import { reportChecks, resultsText } from '../export/results'
 import type { Lang } from '../i18n'
 import en from '../locales/en.json'
 import nl from '../locales/nl.json'
@@ -21,6 +22,9 @@ const format = ref<Format>('docx')
 const withNotes = ref(true)
 const withData = ref(false)
 const withMethods = ref(true)
+const withOutline = ref(false)
+// De controlelijst (v0.52.0) leest het project bij elke wijziging opnieuw.
+const checks = computed(() => (store.current.value ? reportChecks(store.current.value) : []))
 const posterSize = ref<'A0' | 'A1' | 'A2'>('A1')
 const posterColumns = ref(3)
 const busy = ref(false)
@@ -42,6 +46,10 @@ function words(lang: Lang): ReportWords {
     methods: t('methods.heading', {}, o),
     appendix: t('share.appendix', {}, o),
     references: t('share.references', {}, o),
+    introduction: t('results.introduction', {}, o),
+    introHint: t('results.introHint', {}, o),
+    discussion: t('results.discussion', {}, o),
+    discussionHint: t('results.discussionHint', {}, o),
   }
 }
 
@@ -60,7 +68,7 @@ async function make() {
   try {
     const { renderAll } = await import('../export/render')
     const poster = format.value === 'poster'
-    const report = buildReport(project, { site: locale.value, words, notes: withNotes.value && !poster, data: withData.value && !poster, methods: withMethods.value, version })
+    const report = buildReport(project, { site: locale.value, words, notes: withNotes.value && !poster, data: withData.value && !poster, methods: withMethods.value, outline: withOutline.value && !poster, version })
     // Op een poster zijn de figuren groter; 200 dpi is daar scherp genoeg en houdt het bestand klein.
     const images = await renderAll(report, poster ? 30 : 15, poster ? 200 : 300)
     const docx = async () => {
@@ -108,15 +116,16 @@ function toBase64(bytes: Uint8Array) {
   return btoa(s)
 }
 
-async function copyText(kind: 'methods' | 'citation') {
+async function copyText(kind: 'methods' | 'citation' | 'results') {
   const project = store.current.value
   if (!project) return
   const lang = locale.value === 'en' ? 'en' : 'nl'
   const year = new Date().getFullYear()
-  const text = kind === 'methods' ? methodsParagraphs(project, lang, version, year).join('\n\n') : citation(lang, version, year).apa
+  const text = kind === 'methods' ? methodsParagraphs(project, lang, version, year).join('\n\n') : kind === 'results' ? resultsText(project, locale.value) : citation(lang, version, year).apa
+  if (!text) return emit('message', { kind: 'warn', text: t('share.noResults') })
   try {
     await navigator.clipboard.writeText(text)
-    emit('message', { kind: 'ok', text: kind === 'methods' ? t('share.methodsCopied') : t('share.citationCopied') })
+    emit('message', { kind: 'ok', text: kind === 'methods' ? t('share.methodsCopied') : kind === 'results' ? t('share.resultsCopied') : t('share.citationCopied') })
   } catch {
     emit('message', { kind: 'error', text: t('share.copyTextFailed') })
   }
@@ -142,13 +151,28 @@ async function copyText(kind: 'methods' | 'citation') {
       </select>
     </div>
     <label v-if="format !== 'poster'" class="check"><input v-model="withNotes" type="checkbox" />{{ $t('share.withNotes') }}</label>
-    <label v-if="format !== 'poster'" class="check"><input v-model="withData" type="checkbox" />{{ $t('share.withData') }}</label>
+    <label v-if="format !== 'poster'" class="check"><input v-model="withOutline" type="checkbox" />{{ $t('share.withOutline') }}</label>
+    <label v-if="format !== 'poster' && !withOutline" class="check"><input v-model="withData" type="checkbox" />{{ $t('share.withData') }}</label>
     <label class="check"><input v-model="withMethods" type="checkbox" />{{ $t('share.withMethods') }}</label>
     <button class="btn" :disabled="busy" @click="make">{{ busy ? $t('share.wordBusy') : $t('share.make') }}</button>
     <div class="row">
       <button class="link" @click="copyText('methods')">{{ $t('share.copyMethods') }}</button>
+      <button class="link" @click="copyText('results')">{{ $t('share.copyResults') }}</button>
       <button class="link" @click="copyText('citation')">{{ $t('share.copyCitation') }}</button>
     </div>
+    <details class="checklist">
+      <summary>{{ $t('results.checklist') }} <span class="n">{{ checks.filter((c) => c.ok).length }}/{{ checks.length }}</span></summary>
+      <p class="hint">{{ $t('results.checklistHint') }}</p>
+      <ul>
+        <li v-for="c in checks" :key="c.key" :class="{ ok: c.ok }">
+          <span aria-hidden="true">{{ c.ok ? '✓' : '!' }}</span>
+          <span>
+            {{ $t(`results.checks.${c.key}`) }}<span class="sr-only">: {{ c.ok ? $t('results.okAll') : '' }}</span>
+            <small v-if="!c.ok">{{ c.items.slice(0, 6).join(', ') }}{{ c.items.length > 6 ? ' …' : '' }}</small>
+          </span>
+        </li>
+      </ul>
+    </details>
   </section>
 </template>
 
@@ -164,5 +188,13 @@ h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; }
 .btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; font-weight: 600; color: var(--accent-dark); }
 .btn:hover:not(:disabled) { background: var(--accent-light); }
 .btn:disabled { opacity: .6; }
+.checklist { width: 100%; font-size: 0.8125rem; }
+.checklist summary { cursor: pointer; font-weight: 600; }
+.checklist .n { font-weight: 400; color: var(--muted); }
+.checklist ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.checklist li { display: flex; gap: 6px; align-items: baseline; }
+.checklist li > span:first-child { width: 14px; flex: none; font-weight: 700; color: var(--warn-text, #92400E); }
+.checklist li.ok > span:first-child { color: var(--accent-dark); }
+.checklist small { display: block; color: var(--muted); }
 .link { border: 0; background: none; padding: 0; font-size: 0.75rem; color: var(--accent-dark); text-decoration: underline; }
 </style>

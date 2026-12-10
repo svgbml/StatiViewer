@@ -570,6 +570,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: een project in één keer een verslagopzet geeft waarin alleen de inleiding en discussie nog leeg zijn.
 
+**Klaar**: met ‘Als verslagopzet’ geeft het verslag in één keer inleiding, methode, resultaten, discussie en de gegevens als bijlage. Alleen de inleiding en de discussie zijn nog leeg. Bovenaan de resultaten van elke dataset staat een alinea met de nummers van de tabellen en figuren, de ijklijn (vergelijking, R² en n) en de toetszinnen. Die alinea is ook los te kopiëren. Een controlelijst kijkt bijschriften, eenheden op de assen, decimalen, dubbele figuren en alt-teksten na. Zie ADR 0044.
+
 ### v0.53.0: Naar andere programma's
 - Excel met werkende formules (177)
 - Google Docs (178)
