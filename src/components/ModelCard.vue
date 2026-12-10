@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { seriesOptions } from '../charts/builder'
-import type { Dataset } from '../data/dataset'
+import { type Dataset, insertColumn } from '../data/dataset'
 import { ExprError, parseModel } from '../data/expr'
-import { BOOT_STATS, MODEL_KINDS, type ModelKind, PRESETS, defaultModel, runModel } from '../stats/modelOut'
+import { BOOT_STATS, MODEL_KINDS, MULTI_KINDS, type ModelKind, PRESETS, clusterColumn, defaultModel, runModel } from '../stats/modelOut'
 import { resolveRef, series } from '../stats/stats'
 import { toHtml, toPlainText } from '../tables/table'
 import ChartView from './ChartView.vue'
@@ -57,6 +57,19 @@ function usePreset(key: string) {
   if (pairs.length < 2) return (s.start = {})
   const start = p.start(pairs.map((q) => q[0]!), pairs.map((q) => q[1]!))
   s.start = Object.fromEntries(Object.entries(start).map(([k, v]) => [k, Number.isFinite(v) ? Number(v.toPrecision(3)).toLocaleString(locale.value, { useGrouping: false, maximumSignificantDigits: 3 }) : '1']))
+}
+
+/** Clusters als tekstkolom (v0.47.0), zodat je er een grafiek mee kunt kleuren of een toets mee kunt doen. */
+const clusterAdded = ref(false)
+function addClusterColumn() {
+  const lab = clusterColumn(props.dataset, m.value)
+  if (!lab) return
+  const index = props.dataset.columns.length
+  insertColumn(props.dataset, index)
+  Object.assign(props.dataset.columns[index]!, { name: t('model.clusterColumnName'), unit: '', kind: 'text', group: null })
+  props.dataset.rows.forEach((r, i) => (r[index] = lab[i] ? `${t('model.clusterColumnName')} ${lab[i]}` : ''))
+  clusterAdded.value = true
+  setTimeout(() => (clusterAdded.value = false), 2500)
 }
 
 const report = computed(() => (props.dataset.model ? runModel(props.dataset, props.dataset.model, locale.value, (k, v) => t(k, v ?? {})) : null))
@@ -114,6 +127,36 @@ async function copy() {
         </div>
       </template>
 
+      <template v-if="m.kind === 'mixed'">
+        <div class="grid">
+          <label class="fl">{{ $t('model.dependent') }}
+            <select class="in" :value="m.y ?? ''" @change="ensure().y = ($event.target as HTMLSelectElement).value || null"><option value="">…</option><option v-for="o in numbers" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+          </label>
+          <label class="fl">{{ $t('model.randomGroup') }}
+            <select class="in" :value="m.group ?? ''" @change="ensure().group = ($event.target as HTMLSelectElement).value || null"><option value="">…</option><option v-for="o in columns.filter((x) => x.value !== m.y)" :key="o.value" :value="o.value">{{ o.label }}</option></select>
+          </label>
+        </div>
+        <div class="row" role="group" :aria-label="$t('model.fixed')">
+          <span class="label">{{ $t('model.fixed') }}</span>
+          <button v-for="o in numbers.filter((x) => x.value !== m.y && x.value !== m.group)" :key="o.value" class="chip" :class="{ on: m.xs.includes(o.value) }" :aria-pressed="m.xs.includes(o.value)" @click="toggleX(o.value)">{{ o.label }}</button>
+        </div>
+      </template>
+
+      <template v-if="MULTI_KINDS.includes(m.kind)">
+        <div class="row" role="group" :aria-label="$t('model.variables')">
+          <span class="label">{{ $t('model.variables') }}</span>
+          <button v-for="o in numbers" :key="o.value" class="chip" :class="{ on: m.xs.includes(o.value) }" :aria-pressed="m.xs.includes(o.value)" @click="toggleX(o.value)">{{ o.label }}</button>
+        </div>
+        <div v-if="m.kind === 'cluster'" class="grid">
+          <label class="fl">{{ $t('model.linkage') }}
+            <select class="in" :value="m.linkage ?? 'ward'" @change="ensure().linkage = ($event.target as HTMLSelectElement).value as never"><option v-for="l in ['ward', 'average', 'complete']" :key="l" :value="l">{{ $t(`model.linkages.${l}`) }}</option></select>
+          </label>
+          <label class="fl">{{ $t('model.clusterCount') }}
+            <select class="in" :value="m.clusters ?? ''" @change="ensure().clusters = Number(($event.target as HTMLSelectElement).value) || null"><option value="">{{ $t('model.auto') }}</option><option v-for="k in [2, 3, 4, 5, 6]" :key="k" :value="k">{{ k }}</option></select>
+          </label>
+        </div>
+      </template>
+
       <template v-if="m.kind === 'survival'">
         <div class="grid">
           <label class="fl">{{ $t('model.time') }}
@@ -138,10 +181,10 @@ async function copy() {
         </div>
       </template>
 
-      <div v-if="report && report.table.rows.length" class="paper on-paper">
+      <div v-if="report && (report.table.rows.length || report.plot)" class="paper on-paper">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div class="preview" v-html="toHtml(report.table, '', '', PRACTICUM)" />
+        <div v-if="report.table.rows.length" class="preview" v-html="toHtml(report.table, '', '', PRACTICUM)" />
         <p class="sentence">{{ report.sentence }}</p>
         <ChartView v-if="report.plot" :spec="report.plot as never" :locale="locale" :label="$t(`model.kinds.${m.kind}`)" />
       </div>
@@ -149,6 +192,7 @@ async function copy() {
       <p v-else-if="!report && dataset.model" class="hint empty">{{ $t('model.cannot') }}</p>
       <div v-if="report && report.table.rows.length" class="row">
         <button class="btn primary" @click="copy">{{ copied ? $t('table.copied') : $t('table.copy') }}</button>
+        <button v-if="m.kind === 'cluster'" class="btn" @click="addClusterColumn">{{ clusterAdded ? '✓' : $t('model.clusterColumn') }}</button>
       </div>
     </div>
   </details>

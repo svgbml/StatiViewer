@@ -1811,14 +1811,24 @@
       "nonlinear": "Niet-lineaire regressie (eigen formule)",
       "logistic": "Logistische regressie",
       "survival": "Overlevingscurve (Kaplan-Meier)",
-      "bootstrap": "Bootstrap-interval"
+      "bootstrap": "Bootstrap-interval",
+      "mixed": "Gemengd model (willekeurig effect)",
+      "pca": "PCA (hoofdcomponenten)",
+      "cluster": "Clusteranalyse (dendrogram)",
+      "corrmatrix": "Correlatiematrix",
+      "scattermatrix": "Spreidingsmatrix"
     },
     "hints": {
       "multiple": "Voorspelt een meting uit twee of meer andere metingen tegelijk: y = b₀ + b₁·x₁ + b₂·x₂ + … Kies de afhankelijke reeks en de voorspellers. Alleen rijen met alle waarden tellen.",
       "nonlinear": "Past een eigen formule aan de punten met kleinste kwadraten (Levenberg-Marquardt). Schrijf x voor de x-waarde; elke andere naam is een parameter, bijvoorbeeld Vmax*x/(Km+x). Kies een voorbeeld of typ zelf; met slechte startwaarden kan het misgaan.",
       "logistic": "Voorspelt een uitkomst met twee waarden (0/1, ja/nee, dood/levend) uit een of meer metingen. Geeft per voorspeller de odds ratio: hoeveel keer de odds groter worden per eenheid.",
       "survival": "Overleving in de tijd, ook als niet alles al gebeurd is. Kies de tijd, en een kolom met 1 als het gebeurd is (bijvoorbeeld dood) en 0 als het niet gezien is (gecensureerd). Met een groepskolom ook een log-ranktoets.",
-      "bootstrap": "Een betrouwbaarheidsinterval zonder aan te nemen dat de gegevens normaal verdeeld zijn: de site trekt 2000 keer opnieuw met teruglegging. Steeds dezelfde trekkingen, dus steeds dezelfde uitkomst."
+      "bootstrap": "Een betrouwbaarheidsinterval zonder aan te nemen dat de gegevens normaal verdeeld zijn: de site trekt 2000 keer opnieuw met teruglegging. Steeds dezelfde trekkingen, dus steeds dezelfde uitkomst.",
+      "mixed": "Voor metingen in groepjes die op elkaar lijken: per dag, per groep of per student. De groep krijgt een eigen niveau (willekeurig intercept), zodat de vaste effecten niet worden vertekend en de p-waarden kloppen. Geschat met REML, zoals lmer in R.",
+      "pca": "Vat veel metingen samen in een paar nieuwe assen (hoofdcomponenten) die zoveel mogelijk spreiding verklaren. De variabelen worden eerst gestandaardiseerd. In de grafiek staan de monsters als punten en de variabelen als rode pijlen.",
+      "cluster": "Zoekt groepjes monsters die op elkaar lijken, over alle gekozen variabelen tegelijk (gestandaardiseerd, Euclidische afstand). Het dendrogram laat zien in welke volgorde ze samengaan; hoe hoger de knik, hoe minder ze op elkaar lijken.",
+      "corrmatrix": "Pearson-correlatie tussen elk paar gekozen variabelen, als tabel en als heatmap. Een * betekent p < 0,05 (zonder correctie voor het aantal paren).",
+      "scattermatrix": "Elke gekozen variabele tegen elke andere, in één overzicht (hoogstens zes). Handig om verbanden, uitschieters en kromme lijnen te zien voor je gaat rekenen."
     },
     "outcome": "Uitkomst (twee waarden)",
     "dependent": "Afhankelijke reeks (y)",
@@ -1886,7 +1896,39 @@
     "bca": "95%-BI (BCa)",
     "bootSentence": "{what} van {of}: {est} (95%-BI {lo} tot {hi}, BCa-bootstrap met {B} trekkingen; n = {n}).",
     "bootFew": "Met minder dan 10 waarden is een bootstrap-interval vaak te smal.",
-    "and": "en"
+    "and": "en",
+    "variables": "Variabelen",
+    "randomGroup": "Willekeurig effect (groep)",
+    "fixed": "Vaste effecten (optioneel)",
+    "groupVar": "Variantie tussen {group}",
+    "residualVar": "Variantie binnen (rest)",
+    "mixedSentence": "In een lineair gemengd model voor {y} met een willekeurig intercept per {group} ({n} metingen in {k} groepen, REML) was de SD tussen de groepen {sb} en de SD binnen de groepen {s}; {icc} % van de spreiding zit tussen de groepen (ICC).",
+    "fewGroups": "Met {k} groepen is de variantie tussen de groepen onnauwkeurig. Vijf of meer is beter.",
+    "noGroupVar": "De groepen verschillen niet meer dan de metingen binnen een groep: de variantie tussen de groepen is 0 en het model is gelijk aan gewone regressie.",
+    "corrSentence": "Van de {k} variabelen hingen {a} en {b} het sterkst samen: r = {r} ({p}, n = {n}).",
+    "scatterSentence": "Spreidingsmatrix van {k} variabelen ({n} rijen met alle waarden).",
+    "scatterMax": "Alleen de eerste zes variabelen staan in de grafiek.",
+    "noSpread": "Een van de variabelen heeft geen spreiding (overal dezelfde waarde).",
+    "eigenvalue": "Eigenwaarde",
+    "explained": "Verklaarde variantie (%)",
+    "cumulative": "Cumulatief (%)",
+    "pcaSentence": "Een PCA op {k} gestandaardiseerde variabelen ({n} monsters): de eerste component verklaart {pc1} % van de variantie, de eerste twee samen {pc12} %. Het aantal componenten met een eigenwaarde van minstens 1 (Kaiser) is {keep}.",
+    "pcaFew": "Met {n} monsters voor {k} variabelen is de PCA onzeker. Neem liever minstens drie keer zoveel monsters als variabelen.",
+    "sample": "Monster",
+    "cluster": "Cluster",
+    "height": "Afstand bij samenvoegen",
+    "linkage": "Koppeling",
+    "clusterCount": "Aantal clusters",
+    "auto": "Automatisch",
+    "linkages": {
+      "ward": "Ward",
+      "average": "gemiddelde koppeling",
+      "complete": "complete koppeling"
+    },
+    "clusterSentence": "Hiërarchische clusteranalyse ({how}, {vars} gestandaardiseerde variabelen, Euclidische afstand) verdeelde {n} monsters in {k} clusters (grootte {sizes}){auto}.",
+    "clusterAuto": ", bij de grootste sprong in het dendrogram",
+    "clusterColumn": "Clusters als kolom toevoegen",
+    "clusterColumnName": "Cluster"
   },
   "schema": {
     "defaultName": "Schema {n}",
@@ -1985,7 +2027,12 @@
       "nonlinear": "niet-lineaire regressie (Levenberg-Marquardt)",
       "logistic": "logistische regressie (maximale aannemelijkheid)",
       "survival": "overlevingscurven volgens Kaplan-Meier, vergeleken met de log-ranktoets",
-      "bootstrap": "de bootstrap met 2000 trekkingen (BCa-interval)"
+      "bootstrap": "de bootstrap met 2000 trekkingen (BCa-interval)",
+      "mixed": "een lineair gemengd model met een willekeurig intercept (REML)",
+      "pca": "een hoofdcomponentenanalyse (PCA) op gestandaardiseerde variabelen",
+      "cluster": "hiërarchische clusteranalyse op gestandaardiseerde variabelen",
+      "corrmatrix": "Pearson-correlaties tussen alle paren variabelen",
+      "scattermatrix": "een spreidingsmatrix"
     },
     "outliers": "Uitschieters zijn opgespoord met {method}.",
     "outlierMethods": {

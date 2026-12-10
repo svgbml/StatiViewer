@@ -1811,14 +1811,24 @@
       "nonlinear": "Nonlinear regression (own formula)",
       "logistic": "Logistic regression",
       "survival": "Survival curve (Kaplan-Meier)",
-      "bootstrap": "Bootstrap interval"
+      "bootstrap": "Bootstrap interval",
+      "mixed": "Mixed model (random effect)",
+      "pca": "PCA (principal components)",
+      "cluster": "Cluster analysis (dendrogram)",
+      "corrmatrix": "Correlation matrix",
+      "scattermatrix": "Scatter matrix"
     },
     "hints": {
       "multiple": "Predicts a measurement from two or more other measurements at once: y = b₀ + b₁·x₁ + b₂·x₂ + … Choose the dependent series and the predictors. Only rows with all values count.",
       "nonlinear": "Fits your own formula to the points with least squares (Levenberg-Marquardt). Write x for the x value; every other name is a parameter, for example Vmax*x/(Km+x). Choose an example or type your own; bad starting values can make it fail.",
       "logistic": "Predicts an outcome with two values (0/1, yes/no, dead/alive) from one or more measurements. Gives the odds ratio per predictor: how many times the odds grow per unit.",
       "survival": "Survival over time, also when not everything has happened yet. Choose the time, and a column with 1 if it happened (for example death) and 0 if it was not seen (censored). With a group column also a log-rank test.",
-      "bootstrap": "A confidence interval without assuming the data are normally distributed: the site resamples 2000 times with replacement. Always the same draws, so always the same result."
+      "bootstrap": "A confidence interval without assuming the data are normally distributed: the site resamples 2000 times with replacement. Always the same draws, so always the same result.",
+      "mixed": "For measurements in clusters that resemble each other: per day, per group or per student. Each group gets its own level (random intercept), so the fixed effects are not biased and the p-values are right. Estimated with REML, like lmer in R.",
+      "pca": "Summarises many measurements in a few new axes (principal components) that explain as much spread as possible. The variables are standardised first. The chart shows the samples as points and the variables as red arrows.",
+      "cluster": "Looks for groups of samples that resemble each other, over all chosen variables at once (standardised, Euclidean distance). The dendrogram shows the order in which they join; the higher the join, the less alike they are.",
+      "corrmatrix": "Pearson correlation between each pair of chosen variables, as a table and as a heatmap. A * means p < 0.05 (without correction for the number of pairs).",
+      "scattermatrix": "Each chosen variable against each other, in one overview (at most six). Useful to see relations, outliers and curves before you calculate."
     },
     "outcome": "Outcome (two values)",
     "dependent": "Dependent series (y)",
@@ -1886,7 +1896,39 @@
     "bca": "95% CI (BCa)",
     "bootSentence": "{what} of {of}: {est} (95% CI {lo} to {hi}, BCa bootstrap with {B} draws; n = {n}).",
     "bootFew": "With fewer than 10 values a bootstrap interval is often too narrow.",
-    "and": "and"
+    "and": "and",
+    "variables": "Variables",
+    "randomGroup": "Random effect (group)",
+    "fixed": "Fixed effects (optional)",
+    "groupVar": "Variance between {group}",
+    "residualVar": "Variance within (residual)",
+    "mixedSentence": "In a linear mixed model for {y} with a random intercept per {group} ({n} measurements in {k} groups, REML) the SD between groups was {sb} and the SD within groups {s}; {icc} % of the spread lies between groups (ICC).",
+    "fewGroups": "With {k} groups the variance between groups is imprecise. Five or more is better.",
+    "noGroupVar": "The groups do not differ more than the measurements within a group: the variance between groups is 0 and the model equals ordinary regression.",
+    "corrSentence": "Of the {k} variables, {a} and {b} were most strongly related: r = {r} ({p}, n = {n}).",
+    "scatterSentence": "Scatter matrix of {k} variables ({n} rows with all values).",
+    "scatterMax": "Only the first six variables are in the chart.",
+    "noSpread": "One of the variables has no spread (the same value everywhere).",
+    "eigenvalue": "Eigenvalue",
+    "explained": "Explained variance (%)",
+    "cumulative": "Cumulative (%)",
+    "pcaSentence": "A PCA on {k} standardised variables ({n} samples): the first component explains {pc1} % of the variance, the first two together {pc12} %. The number of components with an eigenvalue of at least 1 (Kaiser) is {keep}.",
+    "pcaFew": "With {n} samples for {k} variables the PCA is uncertain. Preferably take at least three times as many samples as variables.",
+    "sample": "Sample",
+    "cluster": "Cluster",
+    "height": "Distance at joining",
+    "linkage": "Linkage",
+    "clusterCount": "Number of clusters",
+    "auto": "Automatic",
+    "linkages": {
+      "ward": "Ward",
+      "average": "average linkage",
+      "complete": "complete linkage"
+    },
+    "clusterSentence": "Hierarchical cluster analysis ({how}, {vars} standardised variables, Euclidean distance) divided {n} samples into {k} clusters (sizes {sizes}){auto}.",
+    "clusterAuto": ", at the largest jump in the dendrogram",
+    "clusterColumn": "Add clusters as a column",
+    "clusterColumnName": "Cluster"
   },
   "schema": {
     "defaultName": "Diagram {n}",
@@ -1985,7 +2027,12 @@
       "nonlinear": "nonlinear regression (Levenberg-Marquardt)",
       "logistic": "logistic regression (maximum likelihood)",
       "survival": "Kaplan-Meier survival curves compared with the log-rank test",
-      "bootstrap": "the bootstrap with 2000 resamples (BCa interval)"
+      "bootstrap": "the bootstrap with 2000 resamples (BCa interval)",
+      "mixed": "a linear mixed model with a random intercept (REML)",
+      "pca": "a principal component analysis (PCA) on standardised variables",
+      "cluster": "hierarchical cluster analysis on standardised variables",
+      "corrmatrix": "Pearson correlations between all pairs of variables",
+      "scattermatrix": "a scatter matrix"
     },
     "outliers": "Outliers were detected with {method}.",
     "outlierMethods": {

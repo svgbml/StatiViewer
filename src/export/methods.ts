@@ -74,7 +74,7 @@ export function methodsParagraphs(project: Project, lang: Lang, version: string,
   if (charts.some((c) => c.show?.band && c.show?.trendline && (c.trend?.type === 'linear' || c.trend?.type === 'polynomial'))) out.push(w.band)
 
   // Modellen.
-  const models = [...new Set(project.datasets.map((d) => d.model?.kind).filter((k): k is NonNullable<typeof k> => !!k && project.datasets.some((d) => d.model?.kind === k && (d.model.y || d.model.samples?.length || d.model.time))))]
+  const models = [...new Set(project.datasets.map((d) => d.model?.kind).filter((k): k is NonNullable<typeof k> => !!k && project.datasets.some((d) => d.model?.kind === k && (d.model.y || d.model.samples?.length || d.model.time || d.model.xs.length >= 2))))]
   if (models.length) out.push(fill(w.modelsUsed, { list: list(models.map((k) => w.models[k]), w.and) }))
 
   // Uitschieters en uitgesloten waarden.

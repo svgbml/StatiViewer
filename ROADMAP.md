@@ -516,6 +516,8 @@ Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). N
 
 **Klaar als**: PCA, clusters en gemengde modellen dezelfde uitkomst geven als R.
 
+**Klaar**: de modelkaart heeft vijf nieuwe soorten: een gemengd model met een willekeurig intercept (REML), PCA met een biplot, clusteranalyse met een dendrogram (en de clusters als kolom), een correlatiematrix als heatmap en een spreidingsmatrix. R was niet beschikbaar. De uitkomsten zijn getest tegen NumPy, SciPy en statsmodels, die dezelfde definities gebruiken als `prcomp`, `hclust` en `lmer`. Zie ADR 0039.
+
 ### v0.48.0: Nieuwe grafieksoorten
 - Q-Q-plot (152)
 - Vulkaanplot (153)

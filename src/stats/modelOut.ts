@@ -5,10 +5,13 @@ import type { BuiltTable } from '../tables/table'
 import { type Coefficient, bootstrap, kaplanMeier, logRank, logisticRegression, multipleRegression, nonlinearFit } from './models'
 import { resolveRef, series as seriesValues } from './stats'
 import { refLabel } from '../charts/builder'
+import { type Linkage, corrMatrix, cutTree, dendrogram, hclust, mixedModel, pca, suggestK } from './multivar'
 
 /** Modellen in het statistiekpaneel (v0.31.0, ADR 0023). De keuzes worden bij de dataset bewaard. */
-export type ModelKind = 'multiple' | 'nonlinear' | 'logistic' | 'survival' | 'bootstrap'
-export const MODEL_KINDS: ModelKind[] = ['multiple', 'nonlinear', 'logistic', 'survival', 'bootstrap']
+export type ModelKind = 'multiple' | 'nonlinear' | 'logistic' | 'survival' | 'bootstrap' | 'mixed' | 'pca' | 'cluster' | 'corrmatrix' | 'scattermatrix'
+export const MODEL_KINDS: ModelKind[] = ['multiple', 'mixed', 'nonlinear', 'logistic', 'survival', 'bootstrap', 'pca', 'cluster', 'corrmatrix', 'scattermatrix']
+/** Soorten voor veel variabelen (v0.47.0): ze nemen alleen een rij reeksen. */
+export const MULTI_KINDS: ModelKind[] = ['pca', 'cluster', 'corrmatrix', 'scattermatrix']
 export type BootStat = 'mean' | 'median' | 'sd' | 'meanDiff' | 'medianDiff'
 export const BOOT_STATS: BootStat[] = ['mean', 'median', 'sd', 'meanDiff', 'medianDiff']
 
@@ -28,6 +31,9 @@ export interface ModelSettings {
   stat: BootStat
   /** Reeksen voor de bootstrap: één, of twee bij een verschil. */
   samples: string[]
+  /** Clusteranalyse (v0.47.0): koppeling en aantal clusters (leeg = bij de grootste sprong). */
+  linkage?: Linkage
+  clusters?: number | null
 }
 
 export const defaultModel = (): ModelSettings => ({ kind: 'multiple', y: null, xs: [], formula: 'a*exp(-b*x)+c', start: {}, time: null, event: null, group: null, stat: 'mean', samples: [] })
@@ -228,6 +234,9 @@ export function runModel(ds: Dataset, m: ModelSettings, locale: string, t: T): M
     }
   }
 
+  if (m.kind === 'mixed') return mixedReport(ds, m, locale, t, num, p, pText, ci)
+  if (MULTI_KINDS.includes(m.kind)) return multiReport(ds, m, locale, t, num, p)
+
   // Bootstrap
   const two = m.stat === 'meanDiff' || m.stat === 'medianDiff'
   const refs = m.samples.slice(0, two ? 2 : 1)
@@ -250,4 +259,168 @@ export function runModel(ds: Dataset, m: ModelSettings, locale: string, t: T): M
     warning: samples.some((s) => s.length < 10) ? t('model.bootFew') : null,
     plot: null,
   }
+}
+
+/** Een naam per rij: de eerste tekstcel, anders het rijnummer. */
+function rowLabels(ds: Dataset) {
+  const i = ds.columns.findIndex((c) => c.kind === 'text' && !c.group)
+  return ds.rows.map((r, k) => (i >= 0 && (r[i] ?? '').trim() ? r[i]!.trim() : String(k + 1)))
+}
+
+function mixedReport(ds: Dataset, m: ModelSettings, locale: string, t: T, num: (v: number) => string, p: (v: number) => string, pText: (v: number) => string, ci: (c: [number, number]) => string): ModelReport | null {
+  const groups = columnCells(ds, m.group)
+  const ys = valuesOf(ds, m.y)
+  const xcols = m.xs.map((x) => valuesOf(ds, x))
+  if (!groups || !ys || xcols.some((c) => !c)) return null
+  const y: number[] = []
+  const X: number[][] = []
+  const g: string[] = []
+  ds.rows.forEach((_, i) => {
+    const row = xcols.map((c) => c![i])
+    if (ys[i] === null || ys[i] === undefined || !groups[i] || row.some((v) => v === null || v === undefined)) return
+    y.push(ys[i]!)
+    X.push(row as number[])
+    g.push(groups[i]!)
+  })
+  const r = mixedModel(y, X, g, m.xs.map((x) => nameOf(ds, x)), t('model.intercept'))
+  if (!r) return null
+  const rows = r.coefficients.map((c) => [c.name, num(c.estimate), num(c.se), ci(c.ci), p(c.p)])
+  rows.push([t('model.groupVar', { group: nameOf(ds, m.group) }), num(r.groupVar), '', '', ''], [t('model.residualVar'), num(r.residualVar), '', '', ''])
+  return {
+    table: table([t('model.term'), t('model.estimate'), t('model.se'), t('model.ci'), 'p'], rows),
+    sentence: t('model.mixedSentence', { y: nameOf(ds, m.y), group: nameOf(ds, m.group), n: r.n, k: r.groups, sb: num(Math.sqrt(r.groupVar)), s: num(Math.sqrt(r.residualVar)), icc: fixed(100 * r.icc, 0, locale) }),
+    warning: r.groups < 5 ? t('model.fewGroups', { k: r.groups }) : r.groupVar === 0 ? t('model.noGroupVar') : null,
+    plot: null,
+  }
+}
+
+function multiReport(ds: Dataset, m: ModelSettings, locale: string, t: T, num: (v: number) => string, p: (v: number) => string): ModelReport | null {
+  const names = m.xs.map((x) => nameOf(ds, x))
+  const labels = rowLabels(ds)
+  const base = { $schema: 'https://vega.github.io/schema/vega-lite/v6.json', background: '#FFFFFF', config: PLOT_CONFIG }
+  if (m.xs.length < 2) return null
+
+  if (m.kind === 'corrmatrix') {
+    const cols = m.xs.map((x) => valuesOf(ds, x))
+    if (cols.some((c) => !c)) return null
+    const r = corrMatrix(cols as (number | null)[][])
+    const cell = (v: { r: number; p: number }) => (Number.isFinite(v.r) ? `${num(v.r)}${v.p < 0.05 ? '*' : ''}` : '–')
+    const pairs = names.flatMap((a, i) => names.slice(i + 1).map((b, j) => ({ a, b, ...r[i]![i + 1 + j]! }))).filter((q) => Number.isFinite(q.r))
+    const strongest = pairs.sort((x, y) => Math.abs(y.r) - Math.abs(x.r))[0]
+    const fx = (v: number) => fixed(v, 2, locale).replace(/^-/, '−')
+    return {
+      table: table(['', ...names], names.map((a, i) => [a, ...names.map((_, j) => (j === i ? '1' : cell(r[i]![j]!)))])),
+      sentence: strongest ? t('model.corrSentence', { k: names.length, a: strongest.a, b: strongest.b, r: fx(strongest.r), p: strongest.p < 0.001 ? `p ${p(strongest.p)}` : `p = ${p(strongest.p)}`, n: strongest.n }) : '',
+      warning: null,
+      plot: {
+        ...base,
+        width: Math.min(460, 70 * names.length),
+        height: Math.min(460, 70 * names.length),
+        data: { values: names.flatMap((a, i) => names.map((b, j) => ({ a, b, r: r[i]![j]!.r, label: Number.isFinite(r[i]![j]!.r) ? fx(r[i]![j]!.r) : '' }))) },
+        encoding: { x: { field: 'a', type: 'nominal', sort: names, title: null, axis: { labelAngle: -40 } }, y: { field: 'b', type: 'nominal', sort: names, title: null } },
+        layer: [
+          { mark: 'rect', encoding: { color: { field: 'r', type: 'quantitative', title: 'r', scale: { domain: [-1, 1], scheme: 'redblue' } } } },
+          { mark: { type: 'text', fontSize: 11 }, encoding: { text: { field: 'label' }, color: { condition: { test: 'abs(datum.r) > 0.6', value: '#FFFFFF' }, value: '#111827' } } },
+        ],
+      },
+    }
+  }
+
+  const rows = complete(ds, m.xs)
+  const idx = (() => {
+    const cols = m.xs.map((x) => valuesOf(ds, x))
+    return ds.rows.flatMap((_, i) => (cols.every((c) => c && c[i] !== null && c[i] !== undefined) ? [i] : []))
+  })()
+  if (!rows || rows.length < 3) return null
+  const names2 = idx.map((i) => labels[i]!)
+
+  if (m.kind === 'scattermatrix') {
+    const k = Math.min(names.length, 6)
+    const data = rows.map((r) => Object.fromEntries(r.slice(0, k).map((v, j) => [`v${j}`, v])))
+    const size = Math.max(90, Math.floor(460 / k))
+    const cellSpec = (i: number, j: number) =>
+      i === j
+        ? { width: size, height: size, mark: { type: 'text', fontSize: 12, fontWeight: 600 }, data: { values: [{ t: names[i] }] }, encoding: { text: { field: 't' } } }
+        : { width: size, height: size, data: { values: data }, mark: { type: 'point', filled: true, size: 18, color: '#111827', opacity: 0.7 }, encoding: { x: { field: `v${j}`, type: 'quantitative', scale: { zero: false }, title: i === k - 1 ? names[j] : null }, y: { field: `v${i}`, type: 'quantitative', scale: { zero: false }, title: j === 0 ? names[i] : null } } }
+    return {
+      table: table([], []),
+      sentence: t('model.scatterSentence', { k, n: rows.length }),
+      warning: names.length > 6 ? t('model.scatterMax') : null,
+      plot: { ...base, vconcat: Array.from({ length: k }, (_, i) => ({ hconcat: Array.from({ length: k }, (_, j) => cellSpec(i, j)) })), config: { ...PLOT_CONFIG, concat: { spacing: 6 } } },
+    }
+  }
+
+  if (m.kind === 'pca') {
+    const r = pca(rows)
+    if (!r) return { table: table([], []), sentence: '', warning: t('model.noSpread'), plot: null }
+    const k = r.eigenvalues.length
+    const pcs = Array.from({ length: k }, (_, i) => `PC${i + 1}`)
+    const pct = (v: number) => fixed(100 * v, 1, locale)
+    const body = [
+      [t('model.eigenvalue'), ...r.eigenvalues.map(num)],
+      [t('model.explained'), ...r.explained.map(pct)],
+      [t('model.cumulative'), ...r.cumulative.map(pct)],
+      ...names.map((n, j) => [n, ...r.loadings.map((vec) => num(vec[j]!))]),
+    ]
+    const keep = r.eigenvalues.filter((v) => v >= 1).length
+    const maxScore = Math.max(...r.scores.flatMap((s) => [Math.abs(s[0]!), Math.abs(s[1] ?? 0)]), 1e-9)
+    const scale = (0.9 * maxScore) / Math.max(...r.loadings[0]!.map((v, j) => Math.hypot(v, r.loadings[1]?.[j] ?? 0)), 1e-9)
+    const arrows = names.map((n, j) => ({ name: n, x0: 0, y0: 0, x: r.loadings[0]![j]! * scale, y: (r.loadings[1]?.[j] ?? 0) * scale }))
+    const title = (i: number) => `PC${i + 1} (${pct(r.explained[i]!)} %)`
+    return {
+      table: table(['', ...pcs], body),
+      sentence: t('model.pcaSentence', { k: names.length, n: r.n, pc1: pct(r.explained[0]!), pc12: pct(r.cumulative[Math.min(1, k - 1)]!), keep }),
+      warning: rows.length < 3 * names.length ? t('model.pcaFew', { n: rows.length, k: names.length }) : null,
+      plot: {
+        ...base,
+        width: 420,
+        height: 340,
+        layer: [
+          { data: { values: [{ z: 0 }] }, mark: { type: 'rule', color: '#D1D5DB' }, encoding: { x: { datum: 0, type: 'quantitative' } } },
+          { data: { values: [{ z: 0 }] }, mark: { type: 'rule', color: '#D1D5DB' }, encoding: { y: { datum: 0, type: 'quantitative' } } },
+          { data: { values: r.scores.map((s, i) => ({ x: s[0], y: s[1] ?? 0, label: names2[i] })) }, mark: { type: 'point', filled: true, size: 40, color: '#111827' }, encoding: { x: { field: 'x', type: 'quantitative', title: title(0) }, y: { field: 'y', type: 'quantitative', title: k > 1 ? title(1) : 'PC2' }, tooltip: { field: 'label' } } },
+          { data: { values: r.scores.map((s, i) => ({ x: s[0], y: s[1] ?? 0, label: names2[i] })) }, mark: { type: 'text', dx: 6, align: 'left', fontSize: 9, color: '#6B7280' }, encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' }, text: { field: 'label' } } },
+          { data: { values: arrows }, mark: { type: 'rule', color: '#B91C1C', strokeWidth: 1.5 }, encoding: { x: { field: 'x0', type: 'quantitative' }, y: { field: 'y0', type: 'quantitative' }, x2: { field: 'x' }, y2: { field: 'y' } } },
+          { data: { values: arrows }, mark: { type: 'text', color: '#B91C1C', fontSize: 11, fontWeight: 600, dy: -6 }, encoding: { x: { field: 'x', type: 'quantitative' }, y: { field: 'y', type: 'quantitative' }, text: { field: 'name' } } },
+        ],
+      },
+    }
+  }
+
+  // Clusteranalyse
+  const tree = hclust(rows, m.linkage ?? 'ward')
+  if (!tree) return { table: table([], []), sentence: '', warning: t('model.noSpread'), plot: null }
+  const k = m.clusters && m.clusters >= 2 && m.clusters < rows.length ? m.clusters : suggestK(tree)
+  const labelsK = cutTree(tree, k)
+  const dg = dendrogram(tree)
+  const sizes = Array.from({ length: k }, (_, c) => labelsK.filter((l) => l === c + 1).length)
+  const leaves = dg.order.map((leaf, i) => ({ y: i, label: names2[leaf], cluster: String(labelsK[leaf]) }))
+  return {
+    table: table([t('model.sample'), t('model.cluster')], idx.map((_, i) => [names2[i]!, String(labelsK[i])])),
+    sentence: t('model.clusterSentence', { n: rows.length, k, sizes: sizes.join(', '), vars: names.length, how: t(`model.linkages.${m.linkage ?? 'ward'}`), auto: m.clusters ? '' : t('model.clusterAuto') }),
+    warning: null,
+    plot: {
+      ...base,
+      width: 420,
+      height: Math.max(160, 14 * rows.length),
+      layer: [
+        { data: { values: dg.segments.map((s) => ({ x: s.y, x2: s.y2, y: s.x, y2: s.x2 })) }, mark: { type: 'rule', color: '#111827' }, encoding: { x: { field: 'x', type: 'quantitative', title: t('model.height') }, x2: { field: 'x2' }, y: { field: 'y', type: 'quantitative', axis: null, scale: { domain: [-0.5, rows.length - 0.5] } }, y2: { field: 'y2' } } },
+        { data: { values: leaves }, mark: { type: 'text', align: 'right', dx: -4, fontSize: 10 }, encoding: { x: { datum: 0, type: 'quantitative' }, y: { field: 'y', type: 'quantitative' }, text: { field: 'label' }, color: { field: 'cluster', type: 'nominal', title: t('model.cluster') } } },
+      ],
+    },
+  }
+}
+
+/** Het clusternummer per rij (leeg als de rij niet meedoet), voor een nieuwe kolom. */
+export function clusterColumn(ds: Dataset, m: ModelSettings): string[] | null {
+  const cols = m.xs.map((x) => valuesOf(ds, x))
+  if (m.xs.length < 2 || cols.some((c) => !c)) return null
+  const idx = ds.rows.flatMap((_, i) => (cols.every((c) => c![i] !== null && c![i] !== undefined) ? [i] : []))
+  const tree = hclust(idx.map((i) => cols.map((c) => c![i]!)), m.linkage ?? 'ward')
+  if (!tree) return null
+  const k = m.clusters && m.clusters >= 2 && m.clusters < idx.length ? m.clusters : suggestK(tree)
+  const lab = cutTree(tree, k)
+  const out = ds.rows.map(() => '')
+  idx.forEach((i, j) => (out[i] = String(lab[j])))
+  return out
 }

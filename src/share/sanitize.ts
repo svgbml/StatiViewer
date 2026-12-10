@@ -190,7 +190,7 @@ export const formula: Check = (v) => {
 export const quantity = oneOf(QUANTITIES)
 
 const model = obj(
-  { kind: oneOf(MODEL_KINDS), y: nullable(str(ID)), xs: ids(50), formula: str(500), start: record(str(50), 50), time: nullable(str(ID)), event: nullable(str(ID)), group: nullable(str(ID)), stat: oneOf(BOOT_STATS), samples: ids(10) },
+  { kind: oneOf(MODEL_KINDS), y: nullable(str(ID)), xs: ids(50), formula: str(500), start: record(str(50), 50), time: nullable(str(ID)), event: nullable(str(ID)), group: nullable(str(ID)), stat: oneOf(BOOT_STATS), samples: ids(10), linkage: oneOf(['ward', 'average', 'complete'] as const), clusters: nullable(num(2, 50, true)) },
   defaultModel() as unknown as Obj,
 )
 const regression = obj(
