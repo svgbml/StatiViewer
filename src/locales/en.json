@@ -213,7 +213,7 @@
     "median": "Median",
     "min": "Min.",
     "max": "Max.",
-    "allReplicates": "{name} (all replicates)",
+    "allReplicates": "{name}, all replicates",
     "meanOf": "Mean of {name}",
     "noNumbers": "This dataset has no number columns yet.",
     "sdNote": "SD is the sample standard deviation (divided by n − 1). Empty cells and text are not counted.",

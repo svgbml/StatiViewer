@@ -1,5 +1,5 @@
 import type { TopLevelSpec } from 'vega-lite'
-import { type Dataset, cellText, cellValue, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
+import { type Dataset, cellText, cellValue, groupUnit, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
 import { columnTimes, isTimeColumn, parseDateTime, timeFormat } from '../data/time'
 import { refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
@@ -278,7 +278,7 @@ export function refLabel(ds: Dataset, value: string | null, withUnit = true) {
   let label: { name: string; unit: string } | undefined
   if (value.startsWith('g:')) {
     const g = ds.groups.find((x) => x.id === id)
-    if (g) label = { name: g.name, unit: ds.columns.find((c) => c.group === id)?.unit ?? '' }
+    if (g) label = { name: g.name, unit: groupUnit(ds, id) }
   } else label = ds.columns.find((x) => x.id === id)
   if (!label) return ''
   return withUnit ? headerLabel(label) : label.name

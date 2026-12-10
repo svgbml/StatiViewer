@@ -92,6 +92,11 @@ export function headerLabel(col: { name: string; unit: string }) {
   return col.unit ? `${col.name} (${col.unit})` : col.name
 }
 
+/** Een groep herhalingen heeft de eenheid van zijn kolommen. */
+export function groupUnit(ds: Dataset, groupId: string) {
+  return ds.columns.find((c) => c.group === groupId)?.unit ?? ''
+}
+
 const BOM = String.fromCharCode(0xfeff)
 
 /** Het scheidingsteken van de eerste regel, buiten aanhalingstekens: tab, dan puntkomma, dan komma. */

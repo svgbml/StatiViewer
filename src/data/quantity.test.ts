@@ -86,4 +86,11 @@ describe('reeks aanvullen', () => {
     expect(nextInSeries(['1', 'x', '2', '3'])).toBeNull()
     expect(nextInSeries(['5', '5', '5'])).toBeNull()
   })
+
+  it('stelt geen negatief getal voor na een reeks zonder negatieve getallen', () => {
+    expect(nextInSeries(['200', '100', '0'])).toBeNull()
+    expect(nextInSeries(['250', '150', '50'])).toBeNull()
+    expect(nextInSeries(['-10', '-5', '0'])).toBe('5')
+    expect(nextInSeries(['10', '0', '-10'])).toBe('-20')
+  })
 })

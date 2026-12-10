@@ -1,4 +1,4 @@
-import { type Dataset, headerLabel, newId, parseNumber } from '../data/dataset'
+import { type Dataset, groupUnit, headerLabel, newId, parseNumber } from '../data/dataset'
 import { maxDecimals } from '../format'
 import type { OutputSettings } from '../output'
 import { describe, groupValues, rowStats } from '../stats/stats'
@@ -65,7 +65,7 @@ export interface Words {
   effect?: string
 }
 
-export const DUTCH: Words = { mean: 'Gemiddelde', sd: 'SD', n: 'n', median: 'Mediaan', min: 'Min.', max: 'Max.', allReplicates: '{name} (alle herhalingen)', total: 'Totaal', test: 'Toets', comparison: 'Vergelijking', statistic: 'Toetsgrootheid' }
+export const DUTCH: Words = { mean: 'Gemiddelde', sd: 'SD', n: 'n', median: 'Mediaan', min: 'Min.', max: 'Max.', allReplicates: '{name}, alle herhalingen', total: 'Totaal', test: 'Toets', comparison: 'Vergelijking', statistic: 'Toetsgrootheid' }
 
 export interface BuiltTable {
   keys: string[]
@@ -150,8 +150,8 @@ export function tableColumns(ds: Dataset, kind: TableKind, words: Words = DUTCH,
       const dec = inputDecimals(ds, ds.columns.flatMap((d, j) => (d.group === g.id ? [j] : []))) + 1
       const unit = c.unit
       out.push(
-        { key: `g:${g.id}:mean`, label: `${g.name}: ${words.mean.toLowerCase()}`, name: words.mean, unit, numeric: true, decimals: dec, cell: (r) => stats[r]?.mean ?? null, group: g.id },
-        { key: `g:${g.id}:sd`, label: `${g.name}: ${words.sd}`, name: words.sd, unit, numeric: true, decimals: dec, cell: (r) => stats[r]?.sd ?? null, group: g.id },
+        { key: `g:${g.id}:mean`, label: headerLabel({ name: `${g.name}: ${words.mean.toLowerCase()}`, unit }), name: words.mean, unit, numeric: true, decimals: dec, cell: (r) => stats[r]?.mean ?? null, group: g.id },
+        { key: `g:${g.id}:sd`, label: headerLabel({ name: `${g.name}: ${words.sd}`, unit }), name: words.sd, unit, numeric: true, decimals: dec, cell: (r) => stats[r]?.sd ?? null, group: g.id },
         { key: `g:${g.id}:n`, label: `${g.name}: ${words.n}`, name: words.n, unit: '', numeric: true, decimals: 0, cell: (r) => stats[r]?.n ?? null, group: g.id },
       )
     }
@@ -185,7 +185,7 @@ export function buildTable(ds: Dataset, table: TableOut, locale: string, words: 
     })
     for (const g of ds.groups) {
       const idx = ds.columns.flatMap((c, i) => (c.group === g.id ? [i] : []))
-      series.push({ label: words.allReplicates.replace('{name}', g.name), values: groupValues(ds, g.id), decimals: inputDecimals(ds, idx) })
+      series.push({ label: words.allReplicates.replace('{name}', headerLabel({ name: g.name, unit: groupUnit(ds, g.id) })), values: groupValues(ds, g.id), decimals: inputDecimals(ds, idx) })
     }
     const values: (number | null)[][] = []
     const rows = series.map((s) => {

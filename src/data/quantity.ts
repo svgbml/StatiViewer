@@ -138,6 +138,8 @@ export function nextInSeries(cells: string[]): string | null {
   if (b !== a && close(b - a, c - b)) next = c + (c - b)
   else if (a !== 0 && b !== 0 && b !== a && close(b / a, c / b)) next = c * (c / b)
   if (next === null || !Number.isFinite(next)) return null
+  // Een reeks zonder negatieve getallen (concentraties, volumes) gaat niet onder nul.
+  if (next < 0 && Math.min(a, b, c) >= 0) return null
   const comma = tail.some((x) => x.includes(','))
   const text = String(Number(next.toPrecision(12)))
   return comma ? text.replace('.', ',') : text

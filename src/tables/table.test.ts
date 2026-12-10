@@ -14,6 +14,16 @@ const ds = datasetFromRows(
 )
 const groep = ds.groups[0]!.id
 
+const metEenheid = datasetFromRows(
+  'Bradford',
+  [
+    ['BSA (µg/ml)', 'A595 1 (AU)', 'A595 2 (AU)'],
+    ['0', '0,450', '0,467'],
+    ['100', '0,540', '0,567'],
+  ],
+  true,
+)
+
 describe('tabel van de dataset zoals ingevoerd', () => {
   it('toont kopjes met eenheid en getallen met vaste decimalen', () => {
     const t = buildTable(ds, newTable(ds, 'data', 'Tabel 1'), 'nl')
@@ -60,15 +70,30 @@ describe('tabel met gemiddelde en SD per rij', () => {
   it('biedt de berekende kolommen aan als keuze', () => {
     expect(tableColumns(ds, 'means').map((c) => c.key)).toContain(`g:${groep}:sd`)
   })
+
+  it('zet de eenheid van de herhalingen bij gemiddelde en SD', () => {
+    const t = buildTable(metEenheid, newTable(metEenheid, 'means', 'Tabel 1'), 'nl')
+    expect(t.headers).toEqual(['BSA (µg/ml)', 'Gemiddelde (AU)', 'SD (AU)', 'n'])
+    expect(t.spans).toEqual([{ label: 'A595', from: 1, to: 3 }])
+    const samen = buildTable(metEenheid, { ...newTable(metEenheid, 'means', 'Tabel 1'), meanSd: true }, 'nl')
+    expect(samen.headers).toEqual(['BSA (µg/ml)', 'Gemiddelde ± SD (AU)', 'n'])
+    const inCellen = buildTable(metEenheid, { ...newTable(metEenheid, 'means', 'Tabel 1'), unitsInCells: true }, 'nl')
+    expect(inCellen.headers).toEqual(['BSA', 'Gemiddelde', 'SD', 'n'])
+  })
 })
 
 describe('samenvatting', () => {
   it('geeft per kolom en per groep n, gemiddelde, SD, mediaan, minimum en maximum', () => {
     const t = buildTable(ds, newTable(ds, 'summary', 'Tabel 1'), 'nl')
     expect(t.headers).toEqual(['', 'n', 'Gemiddelde', 'SD', 'Mediaan', 'Min.', 'Max.'])
-    expect(t.rows.map((r) => r[0])).toEqual(['Concentratie (mg/L)', 'Meting (alle herhalingen)'])
+    expect(t.rows.map((r) => r[0])).toEqual(['Concentratie (mg/L)', 'Meting, alle herhalingen'])
     expect(t.rows[0]!.slice(1)).toEqual(['3', '2,0', '2,0', '2,0', '0', '4'])
     expect(t.rows[1]![1]).toBe('7')
+  })
+
+  it('zet de eenheid van de herhalingen in het label', () => {
+    const t = buildTable(metEenheid, newTable(metEenheid, 'summary', 'Tabel 1'), 'nl')
+    expect(t.rows.map((r) => r[0])).toEqual(['BSA (µg/ml)', 'A595 (AU), alle herhalingen'])
   })
 })
 

@@ -406,6 +406,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **v0.38.2** (bugcheck): punten precies op de rand van een zelf gekozen asbereik worden niet meer half afgeknipt, en een groepsnaam met een regelscheider breekt de as-labels van beeswarm en viool niet meer.
 
+**v0.38.3** (browsertest met een Bradford-standaardreeks): de eenheid van herhalingen staat nu in de samenvatting (‘A595 (AU), alle herhalingen’) en in de tabelkoppen (‘Gemiddelde (AU)’, ‘SD (AU)’). Een reeks zonder negatieve getallen, zoals 200, 100, 0, stelt in de lege rij geen negatief vervolg meer voor.
+
 ### v0.39.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)

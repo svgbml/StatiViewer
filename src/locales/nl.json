@@ -213,7 +213,7 @@
     "median": "Mediaan",
     "min": "Min.",
     "max": "Max.",
-    "allReplicates": "{name} (alle herhalingen)",
+    "allReplicates": "{name}, alle herhalingen",
     "meanOf": "Gemiddelde van {name}",
     "noNumbers": "Deze dataset heeft nog geen getalkolommen.",
     "sdNote": "SD is de steekproef-standaarddeviatie (delen door n − 1). Lege cellen en tekst tellen niet mee.",

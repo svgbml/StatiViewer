@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type Dataset, headerLabel, parseNumber } from '../data/dataset'
+import { type Dataset, groupUnit, headerLabel, parseNumber } from '../data/dataset'
 import { fixed, maxDecimals, significant } from '../format'
 import { TREND_TYPES, fitTrend, inverseTrend } from '../stats/fit'
 import { coefficients, trendFormula } from '../stats/formula-view'
@@ -37,7 +37,7 @@ const summary = computed(() => {
   })
   for (const g of ds.value.groups) {
     const indexes = ds.value.columns.flatMap((c, i) => (c.group === g.id ? [i] : []))
-    rows.push({ key: g.id, label: t('stats.allReplicates', { name: g.name }), indexes, values: groupValues(ds.value, g.id) })
+    rows.push({ key: g.id, label: t('stats.allReplicates', { name: headerLabel({ name: g.name, unit: groupUnit(ds.value, g.id) }) }), indexes, values: groupValues(ds.value, g.id) })
   }
   return rows.map((r) => {
     const d = describe(r.values)
