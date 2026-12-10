@@ -52,9 +52,9 @@ onBeforeUnmount(() => view?.finalize())
 <style scoped>
 .chart { margin: 0; }
 .canvas { overflow-x: auto; }
-.canvas :deep(svg) { display: block; max-width: 100%; height: auto; }
+.canvas :deep(svg) { display: block; max-width: 100%; height: auto; background: var(--paper); }
 /* Alles wat met dubbelklikken te bewerken is, krijgt een handje. */
 .editable :deep(.role-axis), .editable :deep(.role-title), .editable :deep(.role-legend), .editable :deep(.role-mark) { cursor: pointer; }
 .editable .canvas { user-select: none; }
-.error { margin: 0; font-size: 13px; color: var(--danger); }
+.error { margin: 0; font-size: 0.8125rem; color: var(--danger-text); }
 </style>

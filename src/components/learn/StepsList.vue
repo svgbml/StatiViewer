@@ -19,10 +19,10 @@ defineProps<{ worked: Worked }>()
 
 <style scoped>
 .steps { display: flex; flex-direction: column; gap: 6px; }
-ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 0.8125rem; }
 li { line-height: 1.45; }
 .what { display: block; color: var(--text-2); }
-.formula { display: block; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-size: 15px; color: var(--text); }
-.filled { display: block; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-size: 15px; color: var(--accent-dark); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.hint { margin: 0; font-size: 12px; color: var(--muted); }
+.formula { display: block; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-size: 0.9375rem; color: var(--text); }
+.filled { display: block; font-family: 'Cambria Math', 'STIX Two Math', 'Times New Roman', serif; font-size: 0.9375rem; color: var(--accent-dark); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.hint { margin: 0; font-size: 0.75rem; color: var(--muted); }
 </style>

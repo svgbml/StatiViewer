@@ -1,20 +1,126 @@
 :root {
-  --accent: #0F766E;
-  --accent-dark: #134E4A;
-  --accent-light: #F0FDFA;
-  --accent-ring: #CCFBF1;
+  /* Kleuren als variabelen: licht, donker en hoog contrast (v0.38.0, ADR 0030). Alle tekstparen halen 4,5:1. */
+  --surface: #FFFFFF;
+  --surface-2: #FCFCFD;
+  --subtle: #F9FAFB;
+  --subtle-2: #F3F4F6;
   --text: #111827;
   --text-2: #374151;
   --muted: #4B5563;
+  --faint: #9CA3AF;
+  --placeholder: #6B7280;
+  --border-faint: #F3F4F6;
   --border: #E5E7EB;
-  --border-strong: #D1D5DB;
-  --subtle: #F9FAFB;
+  /* Randen van invoervelden en knoppen zonder tekst: minstens 3:1 tegen de achtergrond (WCAG 1.4.11). */
+  --border-strong: #848D9B;
+  --accent: #0F766E;
+  --accent-dark: #134E4A;
+  --accent-light: #F0FDFA;
+  --accent-faint: #F7FEFC;
+  --accent-ring: #CCFBF1;
+  --on-accent: #FFFFFF;
   --danger: #B91C1C;
+  --danger-text: #7F1D1D;
   --danger-light: #FEF2F2;
+  --on-danger: #FFFFFF;
+  --warn-text: #9A3412;
+  --warn-bg: #FFF7ED;
+  --warn-border: #FDBA74;
   --ok: #16A34A;
+  --ok-text: #047857;
+  --ok-bg: #ECFDF5;
+  --mark-yellow: #FEF3C7;
+  --mark-green: #DCFCE7;
+  --mark-red: #FEE2E2;
+  --mark-blue: #DBEAFE;
+  /* Voorbeelden van wat je exporteert (grafiek, tabel, toets) blijven wit papier, ook in donker. */
+  --paper: #FFFFFF;
+  --paper-text: #111827;
+  --shadow: rgba(17, 24, 39, .08);
+  --backdrop: rgba(17, 24, 39, .35);
+  color-scheme: light;
   font-family: 'Figtree Variable', system-ui, sans-serif;
   color: var(--text);
-  background: #FFFFFF;
+  background: var(--surface);
+}
+:root[data-theme="dark"] {
+  --surface: #111827;
+  --surface-2: #151D2B;
+  --subtle: #1A2331;
+  --subtle-2: #243042;
+  --text: #F3F4F6;
+  --text-2: #D1D5DB;
+  --muted: #A9B2BF;
+  --faint: #6B7685;
+  --placeholder: #8C96A4;
+  --border-faint: #1F2937;
+  --border: #2F3B4C;
+  --border-strong: #6B7685;
+  --accent: #2DD4BF;
+  --accent-dark: #5EEAD4;
+  --accent-light: #0E2D2B;
+  --accent-faint: #0F2320;
+  --accent-ring: #134E4A;
+  --on-accent: #04201E;
+  --danger: #DC2626;
+  --danger-text: #FCA5A5;
+  --danger-light: #2A1418;
+  --warn-text: #FDBA74;
+  --warn-bg: #2A1E10;
+  --warn-border: #9A5B1E;
+  --ok: #4ADE80;
+  --ok-text: #6EE7B7;
+  --ok-bg: #0D2A22;
+  --mark-yellow: #3A3214;
+  --mark-green: #123322;
+  --mark-red: #3B1A1D;
+  --mark-blue: #16294A;
+  --shadow: rgba(0, 0, 0, .4);
+  --backdrop: rgba(0, 0, 0, .6);
+  color-scheme: dark;
+}
+:root[data-contrast="high"] {
+  --text-2: #111827;
+  --muted: #1F2937;
+  --placeholder: #374151;
+  --border: #6B7280;
+  --border-strong: #374151;
+  --accent: #0B5E57;
+  --accent-dark: #062F2C;
+}
+:root[data-theme="dark"][data-contrast="high"] {
+  --text: #FFFFFF;
+  --text-2: #F3F4F6;
+  --muted: #E5E7EB;
+  --placeholder: #D1D5DB;
+  --border: #6B7685;
+  --border-strong: #C3CAD4;
+  --accent: #5EEAD4;
+  --accent-dark: #99F6E4;
+}
+:root[data-contrast="high"] :focus-visible { outline-width: 3px; }
+/* Grotere tekst: alle lettergroottes staan in rem en groeien mee. */
+:root[data-text="large"] { font-size: 112.5%; }
+/* Voorbeelden op papier (tabel, toets, model): altijd de lichte kleuren, ook in donker of hoog contrast. */
+.on-paper {
+  --surface: #FFFFFF;
+  --surface-2: #FCFCFD;
+  --subtle: #F9FAFB;
+  --subtle-2: #F3F4F6;
+  --text: #111827;
+  --text-2: #374151;
+  --muted: #4B5563;
+  --faint: #6B7280;
+  --placeholder: #6B7280;
+  --border-faint: #F3F4F6;
+  --border: #E5E7EB;
+  --border-strong: #848D9B;
+  --ok-text: #047857;
+  --danger-text: #7F1D1D;
+  --warn-text: #9A3412;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--paper-text);
 }
 body { margin: 0; }
 button, input { font: inherit; color: inherit; }
@@ -22,12 +128,15 @@ button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.btn-primary { height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: #FFFFFF; font-weight: 700; }
+.btn-primary { height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
 .btn-primary:disabled { opacity: .5; }
-.input { height: 46px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0 14px; box-sizing: border-box; }
+.input { background: var(--surface); height: 46px; border: 1px solid var(--border-strong); border-radius: 10px; padding: 0 14px; box-sizing: border-box; }
 .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 
 /* Knop voor uitleg bij een grafieksoort of toets (v0.37.0). */
-.help { flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: #FFFFFF; font-size: 13px; font-weight: 700; color: var(--accent-dark); }
+.help { flex: none; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--surface); font-size: 0.8125rem; font-weight: 700; color: var(--accent-dark); }
 .help:hover { background: var(--accent-light); }
+
+input, select, textarea { color: var(--text); }
+::placeholder { color: var(--placeholder); opacity: 1; }

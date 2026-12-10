@@ -76,18 +76,18 @@ function create() {
 <style scoped>
 .welcome { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 64px; padding: 48px 56px; box-sizing: border-box; background: var(--subtle); }
 .intro { flex: 1 1 440px; max-width: 520px; display: flex; flex-direction: column; gap: 28px; }
-h1 { margin: 0; font-size: 40px; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
-.lead { margin: 14px 0 0; font-size: 17px; line-height: 1.5; color: var(--text-2); }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px; }
-.label { font-size: 14px; font-weight: 600; }
+h1 { margin: 0; font-size: 2.5rem; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.lead { margin: 14px 0 0; font-size: 1.0625rem; line-height: 1.5; color: var(--text-2); }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.label { font-size: 0.875rem; font-weight: 600; }
 .field { display: flex; gap: 8px; }
-.field .input { flex: 1; min-width: 0; font-size: 15px; }
-.hint { font-size: 13px; color: var(--muted); }
-.link { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 600; color: var(--accent-dark); text-decoration: underline; }
-.error { font-size: 13px; color: #7F1D1D; }
-.privacy { margin: 0; display: flex; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.field .input { flex: 1; min-width: 0; font-size: 0.9375rem; }
+.hint { font-size: 0.8125rem; color: var(--muted); }
+.link { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 0.8125rem; font-weight: 600; color: var(--accent-dark); text-decoration: underline; }
+.error { font-size: 0.8125rem; color: var(--danger-text); }
+.privacy { margin: 0; display: flex; gap: 8px; font-size: 0.8125rem; line-height: 1.5; color: var(--text-2); }
 .privacy svg { flex: none; margin-top: 2px; }
 .figure { flex: 1 1 520px; max-width: 640px; margin: 0; }
 .figure svg { width: 100%; height: auto; display: block; }
-figcaption { margin-top: 12px; font-size: 13px; color: var(--muted); text-align: center; }
+figcaption { margin-top: 12px; font-size: 0.8125rem; color: var(--muted); text-align: center; }
 </style>

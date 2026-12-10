@@ -1,6 +1,8 @@
 {
   "app": {
-    "localOnly": "Je werk staat alleen in deze browser"
+    "localOnly": "Je werk staat alleen in deze browser",
+    "updateReady": "Er is een nieuwe versie van StatiViewer.",
+    "reload": "Bijwerken"
   },
   "header": {
     "saved": "Bewaard in deze browser",
@@ -1722,6 +1724,60 @@
       "pTable": "Kans op precies deze tabel bij gelijke randtotalen",
       "bias": "Gemiddeld verschil (bias)",
       "limits": "Grenzen van overeenstemming"
+    }
+  },
+  "palette": {
+    "title": "Opdrachten",
+    "button": "Zoeken",
+    "placeholder": "Zoek een opdracht, dataset of uitvoer…",
+    "none": "Niets gevonden.",
+    "hint": "Pijltjes om te kiezen, Enter om uit te voeren, Esc om te sluiten.",
+    "goTo": "Ga naar {name}",
+    "stats": "Statistiek van deze dataset",
+    "newChart": "Nieuwe grafiek",
+    "newTable": "Nieuwe tabel",
+    "newTest": "Nieuwe toets",
+    "newDataset": "Nieuwe dataset",
+    "share": "Delen en exporteren",
+    "openProject": "Project openen: {name}",
+    "largeOn": "Grotere tekst aan",
+    "largeOff": "Grotere tekst uit",
+    "contrastOn": "Hoog contrast aan",
+    "contrastOff": "Hoog contrast uit",
+    "practiceOn": "Oefenmodus aan",
+    "practiceOff": "Oefenmodus uit",
+    "groups": {
+      "go": "Ga naar",
+      "make": "Maken",
+      "view": "Weergave",
+      "help": "Hulp",
+      "project": "Project"
+    }
+  },
+  "display": {
+    "title": "Weergave",
+    "theme": "Thema",
+    "themeSystem": "Zoals het systeem",
+    "themeLight": "Licht",
+    "themeDark": "Donker",
+    "large": "Grotere tekst",
+    "contrast": "Hoog contrast",
+    "hint": "Grafieken, tabellen en exports blijven wit met zwarte tekst, zoals ze in je verslag komen."
+  },
+  "tour": {
+    "start": "Rondleiding starten",
+    "title": "Rondleiding {n} van {total}",
+    "skip": "Overslaan",
+    "prev": "Vorige",
+    "next": "Volgende",
+    "done": "Klaar",
+    "steps": {
+      "grid": "Dit is je tabel. Plak gegevens uit Excel of typ in de cellen. De knop ⌨ toont alle sneltoetsen.",
+      "outputs": "Hier maak je grafieken, tabellen en toetsen bij deze dataset. Ze werken mee als je de gegevens aanpast.",
+      "projects": "Je projecten worden alleen in deze browser bewaard. Hier wissel je van project, maak je een nieuw project of herstel je een eerdere versie.",
+      "learn": "Uitleg over grafieken en toetsen, een woordenlijst en voorbeeldprojecten om mee te oefenen.",
+      "share": "Exporteer naar Word, PDF of een projectbestand, of maak een deellink.",
+      "palette": "Met {key} open je het opdrachtenmenu: zoek elke functie, dataset of uitvoer op naam."
     }
   }
 }

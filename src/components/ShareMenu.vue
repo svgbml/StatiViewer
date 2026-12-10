@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { shareOpen as open } from '../ui'
 import { useI18n } from 'vue-i18n'
 import { download, fileName } from '../data/download'
 import { EXTENSION, LINK_LIMIT, serializeProject, shareHash } from '../share/projectFile'
@@ -7,7 +8,6 @@ import { store } from '../store'
 import ReportExport from './ReportExport.vue'
 
 const { t, locale } = useI18n()
-const open = ref(false)
 const root = ref<HTMLElement>()
 const message = ref<{ kind: 'ok' | 'warn' | 'error'; text: string } | null>(null)
 
@@ -64,7 +64,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="wrap">
-    <button class="trigger" :aria-expanded="open" aria-controls="sharemenu" @click="toggle">{{ $t('share.button') }}</button>
+    <button class="trigger" data-tour="share" :aria-expanded="open" aria-controls="sharemenu" @click="toggle">{{ $t('share.button') }}</button>
     <div v-if="open" id="sharemenu" role="dialog" :aria-label="$t('share.button')" class="menu">
       <section>
         <h3>{{ $t('share.linkTitle') }}</h3>
@@ -89,19 +89,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .wrap { position: relative; }
-.trigger { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
+.trigger { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; }
 .trigger:hover, .trigger[aria-expanded='true'] { background: var(--subtle); }
-.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 360px; max-height: calc(100vh - 80px); overflow-y: auto; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); padding: 6px 14px 14px; display: flex; flex-direction: column; }
-section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
-h3 { margin: 0; font-size: 13px; font-weight: 700; }
-.hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 10; width: 360px; max-height: calc(100vh - 80px); overflow-y: auto; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 20px 48px rgba(17, 24, 39, .16); padding: 6px 14px 14px; display: flex; flex-direction: column; }
+section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-faint); }
+h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .check input { accent-color: var(--accent); }
-.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; font-weight: 600; color: var(--accent-dark); }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; font-weight: 600; color: var(--accent-dark); }
 .btn:hover:not(:disabled) { background: var(--accent-light); }
 .btn:disabled { opacity: .6; }
-.msg { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; font-size: 12px; line-height: 1.45; }
+.msg { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; font-size: 0.75rem; line-height: 1.45; }
 .msg.ok { background: var(--accent-light); color: var(--accent-dark); }
-.msg.warn { background: #FFF7ED; color: #9A3412; }
-.msg.error { background: var(--danger-light); color: #7F1D1D; }
+.msg.warn { background: var(--warn-bg); color: var(--warn-text); }
+.msg.error { background: var(--danger-light); color: var(--danger-text); }
 </style>

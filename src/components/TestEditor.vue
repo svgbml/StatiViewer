@@ -211,7 +211,7 @@ async function copy() {
       <p class="hint">{{ $t('learn.hidden') }}</p>
       <PracticeCard v-if="worked" :key="practiceKey" :worked="worked" />
     </template>
-    <div v-else-if="report" class="paper">
+    <div v-else-if="report" class="paper on-paper">
       <p class="cap"><b>{{ tabPrefix }}</b> {{ test.caption }}</p>
       <template v-for="(part, k) in [{ table: report.table, sentence: [report.sentence, report.effectSentence].filter(Boolean).join(' ') }, ...(report.posthoc ? [report.posthoc] : [])]" :key="k">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
@@ -273,44 +273,44 @@ async function copy() {
 </template>
 
 <style scoped>
-.preview { font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.preview { font-family: 'Times New Roman', Times, serif; font-size: 0.9375rem; font-variant-numeric: tabular-nums; overflow-x: auto; }
 .preview :deep(td), .preview :deep(th) { white-space: nowrap; }
 .editor { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.label, .inline { font-size: 13px; color: var(--text-2); }
+.label, .inline { font-size: 0.8125rem; color: var(--text-2); }
 .inline { display: flex; align-items: center; gap: 8px; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
 .fl.name { width: 220px; }
-.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; font-weight: 400; color: var(--text); background: var(--surface); }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
-.chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; }
+.chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
-.paper { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
-.cap { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; }
-.sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 15px; line-height: 1.5; }
-.checks { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
-.checks.bad { border-color: #FDBA74; background: #FFF7ED; }
+.paper { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 12px; }
+.cap { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 0.9375rem; }
+.sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 0.9375rem; line-height: 1.5; }
+.checks { padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.8125rem; display: flex; flex-direction: column; gap: 6px; }
+.checks.bad { border-color: var(--warn-border); background: var(--warn-bg); }
 .checks ul { margin: 0; padding-left: 18px; }
-.checks .yes { color: #047857; font-weight: 600; }
-.checks .no { color: #9A3412; font-weight: 600; }
-.chooser { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: #FFFFFF; font-size: 13px; }
+.checks .yes { color: var(--ok-text); font-weight: 600; }
+.checks .no { color: var(--warn-text); font-weight: 600; }
+.chooser { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface); font-size: 0.8125rem; }
 .chooser summary { cursor: pointer; font-weight: 600; color: var(--accent-dark); }
 .qs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
 .advice { font-weight: 600; }
-.explain { padding: 10px 14px; border-radius: 10px; background: var(--accent-light); color: var(--accent-dark); font-size: 13px; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
+.explain { padding: 10px 14px; border-radius: 10px; background: var(--accent-light); color: var(--accent-dark); font-size: 0.8125rem; line-height: 1.5; display: flex; flex-direction: column; gap: 4px; }
 .explain p { margin: 0; }
-.warn.soft { background: #F8FAFC; color: var(--text-2); border: 1px solid var(--border); }
-.warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: #FFF7ED; color: #9A3412; font-size: 13px; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.warn.soft { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+.warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.8125rem; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .empty { padding: 16px; border: 1px dashed var(--border-strong); border-radius: 12px; }
-.btn-primary { height: 40px; font-size: 14px; }
-.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; }
+.btn-primary { height: 40px; font-size: 0.875rem; }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; }
 .btn.quiet { border-color: transparent; background: none; color: var(--text-2); }
-.btn.danger { border: 0; background: var(--danger); color: #FFFFFF; font-weight: 600; }
+.btn.danger { border: 0; background: var(--danger); color: var(--on-danger); font-weight: 600; }
 .foot { align-items: flex-end; }
 .practice-toggle { margin-left: auto; }
 .stepsbody { margin-top: 10px; }
 .spacer { flex: 1; }
-.danger-text { font-size: 13px; color: #7F1D1D; }
+.danger-text { font-size: 0.8125rem; color: var(--danger-text); }
 </style>

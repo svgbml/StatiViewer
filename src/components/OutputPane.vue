@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { newChart } from '../charts/builder'
 import type { Dataset } from '../data/dataset'
 import type { Project } from '../projects'
-import { newTest } from '../stats/testOut'
-import { newTable } from '../tables/table'
+import { addChart, addTable as addTableTo, addTest as addTestTo } from '../outputs'
 import ChartEditor from './ChartEditor.vue'
 import TableEditor from './TableEditor.vue'
 import TestEditor from './TestEditor.vue'
@@ -19,18 +17,10 @@ const current = computed(() => charts.value.find((c) => c.id === props.dataset.c
 const tables = computed(() => (props.project.tables ?? []).filter((x) => x.datasetId === props.dataset.id))
 const currentTable = computed(() => tables.value.find((x) => x.id === props.dataset.currentOutput))
 
-function addTable() {
-  const table = newTable(props.dataset, props.dataset.groups.length ? 'means' : 'data', t('table.defaultName', { n: (props.project.tables?.length ?? 0) + 1 }))
-  ;(props.project.tables ??= []).push(table)
-  props.dataset.currentOutput = table.id
-}
+const addTable = () => addTableTo(props.project, props.dataset, t)
 const tests = computed(() => (props.project.tests ?? []).filter((x) => x.datasetId === props.dataset.id))
 const currentTest = computed(() => tests.value.find((x) => x.id === props.dataset.currentOutput))
-function addTest() {
-  const test = newTest(props.dataset, 'ttest', t('test.defaultName', { n: (props.project.tests?.length ?? 0) + 1 }))
-  ;(props.project.tests ??= []).push(test)
-  props.dataset.currentOutput = test.id
-}
+const addTest = () => addTestTo(props.project, props.dataset, t)
 function removeTest(id: string) {
   props.project.tests = (props.project.tests ?? []).filter((x) => x.id !== id)
   props.dataset.currentOutput = 'stats'
@@ -40,11 +30,7 @@ function removeTable(id: string) {
   props.dataset.currentOutput = 'stats'
 }
 
-function add() {
-  const chart = newChart(props.dataset, 'scatter', t('chart.defaultName', { n: (props.project.charts?.length ?? 0) + 1 }))
-  ;(props.project.charts ??= []).push(chart)
-  props.dataset.currentOutput = chart.id
-}
+const add = () => addChart(props.project, props.dataset, t)
 function remove(id: string) {
   props.project.charts = (props.project.charts ?? []).filter((c) => c.id !== id)
   props.dataset.currentOutput = 'stats'
@@ -53,11 +39,13 @@ function remove(id: string) {
 
 <template>
   <section class="output" :aria-label="$t('output.label', { name: dataset.name })">
-    <div role="tablist" :aria-label="$t('output.label', { name: dataset.name })" class="otabs">
+    <div class="otabs" data-tour="outputs">
+      <div role="tablist" :aria-label="$t('output.label', { name: dataset.name })" class="tabset">
       <button role="tab" class="otab" :aria-selected="!current && !currentTable && !currentTest" @click="dataset.currentOutput = 'stats'">{{ $t('output.stats') }}</button>
       <button v-for="c in charts" :key="c.id" role="tab" class="otab" :aria-selected="current?.id === c.id" @click="dataset.currentOutput = c.id">{{ c.name }}</button>
       <button v-for="x in tables" :key="x.id" role="tab" class="otab" :aria-selected="currentTable?.id === x.id" @click="dataset.currentOutput = x.id">{{ x.name }}</button>
       <button v-for="x in tests" :key="x.id" role="tab" class="otab" :aria-selected="currentTest?.id === x.id" @click="dataset.currentOutput = x.id">{{ x.name }}</button>
+      </div>
       <button class="otab add" @click="add">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         {{ $t('output.newChart') }}
@@ -81,9 +69,10 @@ function remove(id: string) {
 </template>
 
 <style scoped>
-.output { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; background: #FCFCFD; }
-.otabs { display: flex; align-items: center; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--border); background: #FFFFFF; flex-wrap: wrap; }
-.otab { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; font-size: 13px; color: var(--muted); }
+.output { flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; background: var(--surface-2); }
+.tabset { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.otabs { display: flex; align-items: center; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; }
+.otab { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border: 0; background: none; font-size: 0.8125rem; color: var(--muted); }
 .otab:hover { color: var(--text); }
 .otab[aria-selected="true"] { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 .otab.add { color: var(--accent); font-weight: 600; }

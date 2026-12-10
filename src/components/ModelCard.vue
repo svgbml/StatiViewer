@@ -138,7 +138,7 @@ async function copy() {
         </div>
       </template>
 
-      <div v-if="report && report.table.rows.length" class="paper">
+      <div v-if="report && report.table.rows.length" class="paper on-paper">
         <!-- Dezelfde HTML als bij kopiëren (ADR 0015); alle tekst is geëscapet. -->
         <!-- eslint-disable-next-line vue/no-v-html -->
         <div class="preview" v-html="toHtml(report.table, '', '', PRACTICUM)" />
@@ -155,27 +155,27 @@ async function copy() {
 </template>
 
 <style scoped>
-.card { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.card { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 summary { cursor: pointer; }
-h3 { display: inline; margin: 0; font-size: 14px; }
+h3 { display: inline; margin: 0; font-size: 0.875rem; }
 .body { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-.label, .inline { font-size: 12px; color: var(--text-2); }
+.label, .inline { font-size: 0.75rem; color: var(--text-2); }
 .inline { display: flex; align-items: center; gap: 4px; }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
-.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 12px; font-weight: 400; background: #FFFFFF; color: var(--text); }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 0.75rem; font-weight: 400; background: var(--surface); color: var(--text); }
 .in.small { width: 70px; }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
-.chip { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; }
+.chip { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
-.btn { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
-.btn.primary { height: 32px; border: 0; background: var(--accent); color: #FFFFFF; font-weight: 600; }
+.btn { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
+.btn.primary { height: 32px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .paper { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow-x: auto; }
-.preview { font-family: 'Times New Roman', Times, serif; font-size: 14px; font-variant-numeric: tabular-nums; overflow-x: auto; }
+.preview { font-family: 'Times New Roman', Times, serif; font-size: 0.875rem; font-variant-numeric: tabular-nums; overflow-x: auto; }
 .preview :deep(td), .preview :deep(th) { white-space: nowrap; }
-.sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 14px; line-height: 1.5; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.sentence { margin: 0; font-family: 'Times New Roman', Times, serif; font-size: 0.875rem; line-height: 1.5; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .empty { padding: 10px; border: 1px dashed var(--border-strong); border-radius: 10px; }
-.warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: #FFF7ED; color: #9A3412; font-size: 12px; }
+.warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.75rem; }
 </style>

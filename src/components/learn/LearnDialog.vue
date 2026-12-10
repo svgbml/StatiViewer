@@ -120,36 +120,36 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.back { position: fixed; inset: 0; background: rgba(17, 24, 39, .35); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.dlg { background: var(--surface, #FFFFFF); border-radius: 14px; padding: 18px 22px; width: min(860px, 96vw); height: min(680px, 92vh); box-shadow: 0 20px 50px rgba(0, 0, 0, .2); display: flex; flex-direction: column; gap: 12px; }
+.back { position: fixed; inset: 0; background: var(--backdrop); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.dlg { background: var(--surface, var(--surface)); border-radius: 14px; padding: 18px 22px; width: min(860px, 96vw); height: min(680px, 92vh); box-shadow: 0 20px 50px rgba(0, 0, 0, .2); display: flex; flex-direction: column; gap: 12px; }
 .top { display: flex; align-items: center; justify-content: space-between; }
-h2 { margin: 0; font-size: 17px; }
-.x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; font-size: 14px; }
+h2 { margin: 0; font-size: 1.0625rem; }
+.x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; font-size: 0.875rem; }
 .x:hover { background: var(--subtle); }
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-.tab { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font-size: 13px; color: var(--text-2); }
+.tab { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font-size: 0.8125rem; color: var(--text-2); }
 .tab[aria-selected="true"] { background: var(--accent-light); color: var(--accent-dark); font-weight: 600; }
 .split { display: grid; grid-template-columns: 240px 1fr; gap: 16px; min-height: 0; flex: 1; }
 .list { display: flex; flex-direction: column; gap: 2px; overflow: auto; }
-.item { text-align: left; padding: 7px 10px; border: 0; border-radius: 8px; background: none; font-size: 13px; color: var(--text-2); }
+.item { text-align: left; padding: 7px 10px; border: 0; border-radius: 8px; background: none; font-size: 0.8125rem; color: var(--text-2); }
 .item:hover { background: var(--subtle); }
 .item[aria-current="true"] { background: var(--accent-light); color: var(--accent-dark); font-weight: 600; }
 .detail { overflow: auto; padding-right: 4px; }
-.detail h3 { margin: 0 0 6px; font-size: 16px; }
-.detail h4 { margin: 12px 0 2px; font-size: 13px; color: var(--text-2); }
-.detail p { margin: 0; font-size: 14px; line-height: 1.55; }
+.detail h3 { margin: 0 0 6px; font-size: 1rem; }
+.detail h4 { margin: 12px 0 2px; font-size: 0.8125rem; color: var(--text-2); }
+.detail p { margin: 0; font-size: 0.875rem; line-height: 1.55; }
 .detail .btn { margin-top: 16px; }
 .pane { display: flex; flex-direction: column; gap: 10px; overflow: auto; flex: 1; min-height: 0; }
-.in { height: 36px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; font-size: 14px; max-width: 320px; }
+.in { height: 36px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 10px; font-size: 0.875rem; max-width: 320px; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .gloss { margin: 0; }
-.gloss dt { font-weight: 600; font-size: 14px; margin-top: 10px; }
-.gloss dd { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
-.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.gloss dt { font-weight: 600; font-size: 0.875rem; margin-top: 10px; }
+.gloss dd { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.5; color: var(--text-2); }
+.hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
 .examples { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .examples li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
-.examples p { margin: 2px 0 0; font-size: 13px; color: var(--text-2); }
-.btn { height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; flex: none; }
+.examples p { margin: 2px 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.btn { height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; flex: none; }
 .btn:hover { background: var(--subtle); }
 @media (max-width: 640px) { .split { grid-template-columns: 1fr; } .list { flex-direction: row; flex-wrap: wrap; max-height: 120px; } }
 </style>

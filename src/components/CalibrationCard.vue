@@ -152,24 +152,24 @@ async function copy() {
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
-h3 { margin: 0; font-size: 14px; }
-h4 { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+h3 { margin: 0; font-size: 0.875rem; }
+h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .kv dt { color: var(--text-2); }
 .kv dd { margin: 0; font-weight: 600; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.warnText { color: #7F1D1D; }
-.s { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+.warnText { color: var(--danger-text); }
+.s { width: 100%; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .s th, .s td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .s thead th { background: var(--subtle); font-weight: 600; color: var(--text-2); }
 .s tbody th { text-align: left; font-weight: 500; }
-.s tr.warn td, .s tr.warn th { background: #FEF2F2; }
+.s tr.warn td, .s tr.warn th { background: var(--danger-light); }
 .se { color: var(--muted); }
 .flag { text-align: left; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #FFFBEB; color: #78350F; font-size: 11px; font-weight: 600; }
-.badge.bad { background: #FEE2E2; color: #7F1D1D; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.6875rem; font-weight: 600; }
+.badge.bad { background: var(--mark-red); color: var(--danger-text); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
-.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 13px; line-height: 1.6; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
+.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 0.8125rem; line-height: 1.6; }
 </style>

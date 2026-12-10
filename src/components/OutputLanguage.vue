@@ -27,7 +27,7 @@ defineProps<{ target: OutputSettings }>()
 
 <style scoped>
 .out { display: flex; gap: 12px; flex-wrap: wrap; }
-.inline { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
-.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; color: var(--text); background: #FFFFFF; }
+.inline { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--text-2); }
+.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; color: var(--text); background: var(--surface); }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 </style>

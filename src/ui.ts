@@ -24,3 +24,23 @@ watch(practice, (v) => {
     // Geen opslag (privévenster): dan geldt het alleen voor nu.
   }
 })
+
+/** Vensters en menu's die ook vanuit het opdrachtenmenu (Ctrl+K, v0.38.0) open moeten kunnen. */
+export const calcOpen = ref(false)
+export const shareOpen = ref(false)
+export const shortcutsOpen = ref(false)
+export const paletteOpen = ref(false)
+/** Een nieuwe dataset toevoegen (het importscherm); elke verhoging is één verzoek. */
+export const addDatasetRequest = ref(0)
+/** De rondleiding: stapnummer, of null als hij niet loopt. */
+export const tourStep = ref<number | null>(null)
+export const TOUR_KEY = 'stativiewer-tour'
+/** Start de rondleiding als die in deze browser nog niet gezien is. */
+export function maybeStartTour() {
+  try {
+    if (localStorage.getItem(TOUR_KEY)) return
+  } catch {
+    return
+  }
+  if (tourStep.value === null) tourStep.value = 0
+}

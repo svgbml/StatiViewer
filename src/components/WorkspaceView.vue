@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type ChartType, newChart } from '../charts/builder'
 import { newFigure } from '../charts/figure'
@@ -11,10 +11,24 @@ import FigureEditor from './FigureEditor.vue'
 import ImportView from './ImportView.vue'
 import SchemaEditor from './SchemaEditor.vue'
 import OutputPane from './OutputPane.vue'
+import { addDatasetRequest, maybeStartTour } from '../ui'
 
 const { t } = useI18n()
 const project = computed(() => store.current.value!)
 const adding = ref(project.value.datasets.length === 0)
+watch(addDatasetRequest, () => {
+  adding.value = true
+})
+// De rondleiding (v0.38.0) wijst onderdelen van de tabel en uitvoer aan; die bestaan pas met een dataset.
+onMounted(() => {
+  if (project.value.datasets.length) maybeStartTour()
+})
+watch(
+  () => project.value.datasets.length,
+  (n) => {
+    if (n) maybeStartTour()
+  },
+)
 const renamingId = ref<string | null>(null)
 const renameValue = ref('')
 
@@ -162,17 +176,17 @@ function remove(ds: Dataset) {
 
 <style scoped>
 .tabs { display: flex; align-items: flex-end; gap: 4px; padding: 0 20px; border-bottom: 1px solid var(--border); background: var(--subtle); flex: none; min-height: 44px; }
-.tab { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); font-size: 14px; white-space: nowrap; border-radius: 8px 8px 0 0; box-sizing: border-box; }
+.tab { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid transparent; border-bottom: 0; background: none; color: var(--muted); font-size: 0.875rem; white-space: nowrap; border-radius: 8px 8px 0 0; box-sizing: border-box; }
 .tab:hover:not(.active) { color: var(--text); }
-.tab.active { color: var(--text); font-weight: 600; background: #FFFFFF; border-color: var(--border); margin-bottom: -1px; height: 45px; }
+.tab.active { color: var(--text); font-weight: 600; background: var(--surface); border-color: var(--border); margin-bottom: -1px; height: 45px; }
 .tab.new { color: var(--accent-dark); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.tab-input { height: 30px; width: 180px; border: 1px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 14px; font-weight: 600; }
+.tab-input { height: 30px; width: 180px; border: 1px solid var(--accent); border-radius: 6px; padding: 0 8px; font-size: 0.875rem; font-weight: 600; }
 .add { width: 32px; height: 32px; margin: 0 0 6px 4px; border: 0; border-radius: 8px; background: none; color: var(--text-2); display: flex; align-items: center; justify-content: center; flex: none; }
 .add:hover { background: var(--border); }
 .spacer { flex: 1; }
 .tab.fig svg { color: var(--accent); }
-.add-fig { display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 6px 4px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--accent); font-size: 13px; font-weight: 600; flex: none; }
+.add-fig { display: flex; align-items: center; gap: 6px; height: 32px; margin: 0 0 6px 4px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--accent); font-size: 0.8125rem; font-weight: 600; flex: none; }
 .add-fig:hover { background: var(--accent-light); }
 .sheet { flex: 1; display: flex; flex-wrap: wrap; min-height: 0; }
 </style>

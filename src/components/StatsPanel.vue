@@ -268,7 +268,7 @@ async function copyText(key: string, text: string) {
             <span class="flabel">{{ $t('trend.general') }}</span>
             <div class="math" v-html="general.mathml" />
             <span class="flabel">{{ $t('trend.filled') }}</span>
-            <div class="math big" :aria-label="filled.text" v-html="filled.mathml" />
+            <div class="math big" role="math" :aria-label="filled.text" v-html="filled.mathml" />
           </div>
           <div class="row">
             <button class="btn" :title="$t('trend.wordHint')" @click="copyText('word', filled.mathml)">{{ copied === 'word' ? $t('trend.copied') : $t('trend.copyWord') }}</button>
@@ -315,46 +315,46 @@ async function copyText(key: string, text: string) {
 
 <style scoped>
 .panel { display: flex; flex-direction: column; gap: 10px; }
-h2 { margin: 8px 0 0; font-size: 15px; }
+h2 { margin: 8px 0 0; font-size: 0.9375rem; }
 h2:first-child { margin-top: 0; }
 .headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .headrow h2 { margin: 0; }
 .practice { display: flex; flex-direction: column; gap: 10px; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; }
-.s { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
+.scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.s { width: 100%; border-collapse: collapse; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .s th, .s td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
 .s tbody tr:last-child > * { border-bottom: 0; }
 .s thead th { background: var(--subtle); font-weight: 600; color: var(--text-2); }
 .s tbody th { text-align: left; font-weight: 500; white-space: normal; min-width: 120px; }
-.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .pick { display: flex; gap: 8px; flex-wrap: wrap; }
 .pick .fl { flex: 1 1 160px; }
 .pick.range { align-items: center; }
 .pick.range .fl { flex: 0 0 auto; }
 .pick.range .in { width: 90px; flex: 0 0 auto; }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); min-width: 0; }
-.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; min-width: 0; }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); min-width: 0; }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; font-weight: 400; color: var(--text); background: var(--surface); min-width: 0; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
-.check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .formula { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
-.flabel { font-size: 12px; font-weight: 600; color: var(--text-2); }
-.math :deep(math) { display: inline-block; font-size: 16px; margin: 0; }
-.math.big :deep(math) { font-size: 20px; }
+.flabel { font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.math :deep(math) { display: inline-block; font-size: 1rem; margin: 0; }
+.math.big :deep(math) { font-size: 1.25rem; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
-.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
-.btn.mini { height: 24px; padding: 0 8px; font-size: 11px; }
-.coefs { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 13px; align-items: center; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
+.btn.mini { height: 24px; padding: 0 8px; font-size: 0.6875rem; }
+.coefs { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; font-size: 0.8125rem; align-items: center; }
 .coefs dt { font-style: italic; font-weight: 600; }
 .coefs dd { margin: 0; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
-.ci { font-size: 12px; color: var(--muted); }
-.r2 { margin: 0; font-size: 13px; color: var(--text-2); }
-.back { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid #F3F4F6; }
+.ci { font-size: 0.75rem; color: var(--muted); }
+.r2 { margin: 0; font-size: 0.8125rem; color: var(--text-2); }
+.back { display: flex; align-items: flex-end; gap: 12px; padding-top: 10px; border-top: 1px solid var(--border-faint); }
 .back .fl { width: 160px; }
-.result { margin: 0 0 8px; font-size: 14px; }
-.more { font-size: 13px; }
+.result { margin: 0 0 8px; font-size: 0.875rem; }
+.more { font-size: 0.8125rem; }
 .more > summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
 .more > * + * { margin-top: 8px; }
-.more h3 { margin-top: 14px; font-size: 13px; }
+.more h3 { margin-top: 14px; font-size: 0.8125rem; }
 </style>

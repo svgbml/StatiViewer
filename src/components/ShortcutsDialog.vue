@@ -57,15 +57,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-.back { position: fixed; inset: 0; background: rgba(17, 24, 39, .35); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.dlg { background: #FFFFFF; border-radius: 14px; padding: 18px 22px; width: min(560px, 92vw); max-height: 86vh; overflow: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); }
+.back { position: fixed; inset: 0; background: var(--backdrop); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.dlg { background: var(--surface); border-radius: 14px; padding: 18px 22px; width: min(560px, 92vw); max-height: 86vh; overflow: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); }
 .top { display: flex; align-items: center; justify-content: space-between; }
-h2 { margin: 0; font-size: 17px; }
-.x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; font-size: 15px; }
+h2 { margin: 0; font-size: 1.0625rem; }
+.x { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; font-size: 0.9375rem; }
 .x:hover { background: var(--subtle); }
-.hint { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.hint { margin: 6px 0 10px; font-size: 0.8125rem; color: var(--muted); }
+table { border-collapse: collapse; width: 100%; font-size: 0.8125rem; }
 td { padding: 5px 8px; border-top: 1px solid var(--border); vertical-align: top; }
 td:first-child { white-space: nowrap; width: 1%; }
-kbd { font-family: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--subtle); }
+kbd { font-family: inherit; font-size: 0.75rem; padding: 2px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--subtle); }
 </style>

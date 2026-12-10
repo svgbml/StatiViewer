@@ -216,30 +216,30 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 </template>
 
 <style scoped>
-.back { position: fixed; inset: 0; background: rgba(17, 24, 39, .35); display: flex; align-items: center; justify-content: center; z-index: 50; }
-.dlg { background: #FFFFFF; border-radius: 14px; padding: 18px 22px; width: min(620px, 94vw); max-height: 88vh; overflow: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); display: flex; flex-direction: column; gap: 12px; }
+.back { position: fixed; inset: 0; background: var(--backdrop); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.dlg { background: var(--surface); border-radius: 14px; padding: 18px 22px; width: min(620px, 94vw); max-height: 88vh; overflow: auto; box-shadow: 0 20px 50px rgba(0, 0, 0, .2); display: flex; flex-direction: column; gap: 12px; }
 .top { display: flex; align-items: center; justify-content: space-between; }
-h2 { margin: 0; font-size: 17px; }
-.x { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; font-size: 14px; flex: none; }
+h2 { margin: 0; font-size: 1.0625rem; }
+.x { width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; font-size: 0.875rem; flex: none; }
 .x:hover:not(:disabled) { background: var(--subtle); }
 .x:disabled { opacity: .3; }
 .acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 13px; }
+.chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.8125rem; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
-.hint { margin: 0; font-size: 13px; color: var(--muted); }
-.warn { margin: 0; font-size: 13px; color: #92400E; }
+.hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
+.warn { margin: 0; font-size: 0.8125rem; color: var(--warn-text); }
 .form { display: flex; flex-direction: column; gap: 10px; }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
-.lbl { font-size: 12px; font-weight: 600; color: var(--text-2); }
-.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.lbl { font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; font-weight: 400; color: var(--text); background: var(--surface); }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
-.ck { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ck { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .cond { display: flex; gap: 6px; align-items: center; }
 .cond .in { flex: 1; min-width: 0; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; }
-.btn { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 13px; }
+.btn { height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.8125rem; }
 .btn.quiet { align-self: flex-start; border-color: transparent; color: var(--accent-dark); }
-.btn-primary { height: 36px; font-size: 13px; }
+.btn-primary { height: 36px; font-size: 0.8125rem; }
 .btn-primary:disabled { opacity: .5; }
 </style>

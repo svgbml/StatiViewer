@@ -112,19 +112,19 @@ async function copy() {
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
-h3 { margin: 0; font-size: 14px; }
-h4 { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+h3 { margin: 0; font-size: 0.875rem; }
+h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .kv dt { color: var(--text-2); }
 .kv dd { margin: 0; font-weight: 600; }
-.math :deep(math) { display: inline-block; font-size: 17px; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.math :deep(math) { display: inline-block; font-size: 1.0625rem; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .phases { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.ph { padding: 2px 10px; border-radius: 999px; font-size: 12px; background: var(--subtle); }
+.ph { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; background: var(--subtle); }
 .ph.log { background: var(--accent-light); color: var(--accent-dark); font-weight: 600; }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
-.btn.primary { border: 0; background: var(--accent); color: #FFFFFF; font-weight: 600; }
-.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 13px; line-height: 1.6; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
+.btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 0.8125rem; line-height: 1.6; }
 </style>

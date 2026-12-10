@@ -1,6 +1,8 @@
 {
   "app": {
-    "localOnly": "Your work is stored only in this browser"
+    "localOnly": "Your work is stored only in this browser",
+    "updateReady": "A new version of StatiViewer is available.",
+    "reload": "Update"
   },
   "header": {
     "saved": "Saved in this browser",
@@ -1722,6 +1724,60 @@
       "pTable": "Probability of exactly this table given the margins",
       "bias": "Mean difference (bias)",
       "limits": "Limits of agreement"
+    }
+  },
+  "palette": {
+    "title": "Commands",
+    "button": "Search",
+    "placeholder": "Search a command, dataset or output…",
+    "none": "Nothing found.",
+    "hint": "Arrows to choose, Enter to run, Esc to close.",
+    "goTo": "Go to {name}",
+    "stats": "Statistics of this dataset",
+    "newChart": "New chart",
+    "newTable": "New table",
+    "newTest": "New test",
+    "newDataset": "New dataset",
+    "share": "Share and export",
+    "openProject": "Open project: {name}",
+    "largeOn": "Larger text on",
+    "largeOff": "Larger text off",
+    "contrastOn": "High contrast on",
+    "contrastOff": "High contrast off",
+    "practiceOn": "Practice mode on",
+    "practiceOff": "Practice mode off",
+    "groups": {
+      "go": "Go to",
+      "make": "Create",
+      "view": "Display",
+      "help": "Help",
+      "project": "Project"
+    }
+  },
+  "display": {
+    "title": "Display",
+    "theme": "Theme",
+    "themeSystem": "Follow system",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "large": "Larger text",
+    "contrast": "High contrast",
+    "hint": "Charts, tables and exports stay white with black text, as they will appear in your report."
+  },
+  "tour": {
+    "start": "Start the tour",
+    "title": "Tour {n} of {total}",
+    "skip": "Skip",
+    "prev": "Back",
+    "next": "Next",
+    "done": "Done",
+    "steps": {
+      "grid": "This is your table. Paste data from Excel or type in the cells. The ⌨ button lists all keyboard shortcuts.",
+      "outputs": "Here you make charts, tables and tests for this dataset. They update when you change the data.",
+      "projects": "Your projects are stored in this browser only. Switch projects, start a new one or restore an earlier version here.",
+      "learn": "Explanations of charts and tests, a glossary and example projects to practise with.",
+      "share": "Export to Word, PDF or a project file, or create a share link.",
+      "palette": "Press {key} to open the command menu: find any feature, dataset or output by name."
     }
   }
 }

@@ -103,19 +103,19 @@ const excluded = computed(() =>
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
-h3 { margin: 0; font-size: 14px; }
-h4 { margin: 4px 0 0; font-size: 13px; color: var(--text-2); }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+h3 { margin: 0; font-size: 0.875rem; }
+h4 { margin: 4px 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.list li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.list li { display: flex; align-items: center; gap: 8px; font-size: 0.8125rem; }
 .what { flex: 1; }
-.detail { font-size: 12px; color: var(--muted); }
+.detail { font-size: 0.75rem; color: var(--muted); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.inline { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
-.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 12px; background: #FFFFFF; }
+.inline { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--text-2); }
+.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 0.75rem; background: var(--surface); }
 .dot.heavy { background: #60A5FA; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #F59E0B; flex: none; }
 s { color: var(--muted); }
-.btn { height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; flex: none; }
+.btn { height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; flex: none; }
 </style>

@@ -247,28 +247,28 @@ function removeFormula() {
 
 <style scoped>
 .formula { display: flex; flex-direction: column; gap: 8px; }
-.title { font-size: 12px; font-weight: 600; color: var(--text-2); }
-.current, .suggest { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-light); color: var(--accent-dark); font-size: 13px; }
-.suggest { background: #FFFBEB; color: #78350F; }
+.title { font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
+.current, .suggest { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--accent-light); color: var(--accent-dark); font-size: 0.8125rem; }
+.suggest { background: var(--warn-bg); color: var(--warn-text); }
 .text { flex: 1; }
 .fx { font-style: italic; font-weight: 700; }
 .row { display: flex; align-items: center; gap: 8px; }
 .form { display: flex; flex-direction: column; gap: 8px; }
-.in { height: 32px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; color: var(--text); background: #FFFFFF; min-width: 0; }
+.in { height: 32px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; color: var(--text); background: var(--surface); min-width: 0; }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
 .in.num { width: 84px; }
 .grow { flex: 1; }
-.inline { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
-.btn { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; flex: none; }
-.btn.primary { border: 0; background: var(--accent); color: #FFFFFF; font-weight: 600; }
+.inline { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--text-2); }
+.btn { height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; flex: none; }
+.btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .btn:disabled { opacity: .45; }
-.link { border: 0; background: none; padding: 0; font-size: 13px; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
-.link.danger { color: var(--danger); }
-.hint { margin: 0; font-size: 12px; color: var(--muted); }
-.hint.err { color: var(--danger); }
+.link { border: 0; background: none; padding: 0; font-size: 0.8125rem; color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
+.link.danger { color: var(--danger-text); }
+.hint { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.hint.err { color: var(--danger-text); }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .letters { display: flex; flex-wrap: wrap; gap: 4px; }
-.chip { height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: #FFFFFF; font-size: 12px; color: var(--text-2); }
+.chip { height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 0.75rem; color: var(--text-2); }
 .chip b { color: var(--accent-dark); }
 .chip:disabled { opacity: .4; }
 </style>

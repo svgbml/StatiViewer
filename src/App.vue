@@ -3,7 +3,10 @@ import AppHeader from './components/AppHeader.vue'
 import WelcomeView from './components/WelcomeView.vue'
 import WorkspaceView from './components/WorkspaceView.vue'
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
-import { learnRequest } from './ui'
+import { learnRequest, paletteOpen, tourStep } from './ui'
+import CommandPalette from './components/CommandPalette.vue'
+import TourOverlay from './components/TourOverlay.vue'
+import { applyUpdate, updateReady } from './sw-register'
 import type { Project } from './projects'
 import { HASH_KEY, ProjectFileError, projectFromHash } from './share/projectFile'
 import { history, store } from './store'
@@ -46,8 +49,15 @@ const version = __APP_VERSION__
 
 // Ctrl+Z en Ctrl+Y werken voor het hele project, ook als de cursor in een cel staat.
 function onKey(e: KeyboardEvent) {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || !store.current.value) return
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return
   const key = e.key.toLowerCase()
+  // Ctrl+K (⌘K): het opdrachtenmenu, overal in de site (v0.38.0).
+  if (key === 'k' && !e.shiftKey) {
+    e.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+    return
+  }
+  if (!store.current.value) return
   if (key === 'z' && !e.shiftKey) history.undo()
   else if (key === 'y' || (key === 'z' && e.shiftKey)) history.redo()
   else return
@@ -63,6 +73,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
     <WorkspaceView v-if="store.current.value" :key="store.current.value.id" />
     <WelcomeView v-else />
     <LearnDialog v-if="learnRequest" />
+    <CommandPalette v-if="paletteOpen" />
+    <TourOverlay v-if="tourStep !== null && store.current.value" />
+    <div v-if="updateReady" class="update" role="status">
+      {{ $t('app.updateReady') }}
+      <button class="btn-primary" @click="applyUpdate">{{ $t('app.reload') }}</button>
+    </div>
     <div v-if="shared || sharedError" class="overlay">
       <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="shared-title">
         <template v-if="shared">
@@ -90,13 +106,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.footer { height: 32px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); flex: none; }
+.footer { height: 32px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); flex: none; }
 .version { margin-left: auto; }
-.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(17, 24, 39, .35); }
-.dialog { width: min(440px, calc(100vw - 32px)); background: #FFFFFF; border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(17, 24, 39, .25); display: flex; flex-direction: column; gap: 10px; }
-.dialog h2 { margin: 0; font-size: 18px; }
-.dialog p { margin: 0; font-size: 14px; line-height: 1.5; }
-.dialog .hint { font-size: 13px; color: var(--muted); }
+.update { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 12px 32px var(--shadow); font-size: 0.875rem; }
+.update .btn-primary { height: 34px; font-size: 0.8125rem; }
+.overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--backdrop); }
+.dialog { width: min(440px, calc(100vw - 32px)); background: var(--surface); border-radius: 16px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(17, 24, 39, .25); display: flex; flex-direction: column; gap: 10px; }
+.dialog h2 { margin: 0; font-size: 1.125rem; }
+.dialog p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.dialog .hint { font-size: 0.8125rem; color: var(--muted); }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.btn { height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 14px; }
+.btn { height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.875rem; }
 </style>

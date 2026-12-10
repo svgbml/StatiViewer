@@ -179,7 +179,7 @@ async function exportExcel() {
       </template>
     </div>
 
-    <div class="paper">
+    <div class="paper on-paper">
       <!-- eslint-disable-next-line vue/no-v-html -->
       <div class="scroll preview" v-html="html" />
       <p v-if="table.kind === 'summary'" class="hint">{{ $t('table.summaryHint') }}</p>
@@ -264,36 +264,36 @@ async function exportExcel() {
 <style scoped>
 .editor { display: flex; flex-direction: column; gap: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.label, .inline { font-size: 13px; color: var(--text-2); }
+.label, .inline { font-size: 0.8125rem; color: var(--text-2); }
 .inline { display: flex; align-items: center; gap: 8px; }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
 .fl.name { width: 220px; }
-.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; font-weight: 400; color: var(--text); background: #FFFFFF; }
+.in { height: 34px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; font-weight: 400; color: var(--text); background: var(--surface); }
 .in:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
-.chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: #FFFFFF; font-size: 12px; }
+.chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 0.75rem; }
 .chip.on { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); font-weight: 600; }
-.paper { background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; }
+.paper { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; display: flex; flex-direction: column; gap: 8px; }
 .scroll { overflow-x: auto; }
-.preview { font-family: 'Times New Roman', Times, serif; font-size: 15px; font-variant-numeric: tabular-nums; }
+.preview { font-family: 'Times New Roman', Times, serif; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 .preview :deep(p) { margin: 0 0 6px; }
 .preview :deep(td), .preview :deep(th) { white-space: nowrap; }
-.check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--text); }
 .dn { color: var(--text); max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dec { padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; }
+.dec { padding: 2px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .more { border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-.more summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.more summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; color: var(--text-2); }
 .more[open] { gap: 10px; }
-.list { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+.list { margin: 4px 0; padding-left: 18px; font-size: 0.8125rem; }
 .sep { width: 56px; }
-.dec { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-2); font-weight: 400; }
-.st { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: #FFFFFF; font-size: 14px; line-height: 1; padding: 0; }
+.dec { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--text-2); font-weight: 400; }
+.st { width: 24px; height: 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); font-size: 0.875rem; line-height: 1; padding: 0; }
 .st:hover { background: var(--subtle); }
-.hint { margin: 0; font-size: 12px; color: var(--muted); }
-.btn-primary { height: 40px; font-size: 14px; }
-.btn { height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: #FFFFFF; font-size: 14px; }
-.btn.quiet { height: 32px; border-color: transparent; background: none; color: var(--text-2); font-size: 13px; }
-.btn.danger { height: 32px; border: 0; background: var(--danger); color: #FFFFFF; font-weight: 600; font-size: 13px; }
+.hint { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.btn-primary { height: 40px; font-size: 0.875rem; }
+.btn { height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 0.875rem; }
+.btn.quiet { height: 32px; border-color: transparent; background: none; color: var(--text-2); font-size: 0.8125rem; }
+.btn.danger { height: 32px; border: 0; background: var(--danger); color: var(--on-danger); font-weight: 600; font-size: 0.8125rem; }
 .foot { align-items: flex-end; }
 .spacer { flex: 1; }
-.warn { font-size: 13px; color: #7F1D1D; }
+.warn { font-size: 0.8125rem; color: var(--danger-text); }
 </style>

@@ -4,6 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>StatiViewer</title>
+  <meta name="description" content="Statistiek, tabellen en grafieken voor je practicumverslag, helemaal in je browser.">
+  <meta name="theme-color" content="#0F766E">
+  <link rel="icon" href="%BASE_URL%favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
+  <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
+  <script>
+    // Thema zetten voor de site laadt, zodat een donkere weergave niet eerst wit flitst (zie src/display.ts).
+    try {
+      var d = JSON.parse(localStorage.getItem('stativiewer-display') || '{}')
+      var dark = d.theme === 'dark' || (d.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      if (d.contrast === true || (d.contrast === undefined && matchMedia('(prefers-contrast: more)').matches)) document.documentElement.dataset.contrast = 'high'
+      if (d.large) document.documentElement.dataset.text = 'large'
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <div id="app"></div>

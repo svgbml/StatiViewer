@@ -166,16 +166,16 @@ async function copyText(kind: 'methods' | 'citation') {
 </template>
 
 <style scoped>
-section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid #F3F4F6; }
-h3 { margin: 0; font-size: 13px; font-weight: 700; }
-.hint { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.check { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+section { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border-faint); }
+h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.45; color: var(--muted); }
+.check { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; }
 .check input { accent-color: var(--accent); }
-.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 0.75rem; font-weight: 600; color: var(--text-2); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 13px; background: #FFFFFF; }
-.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; font-weight: 600; color: var(--accent-dark); }
+.in { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 8px; font-size: 0.8125rem; background: var(--surface); }
+.btn { height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.8125rem; font-weight: 600; color: var(--accent-dark); }
 .btn:hover:not(:disabled) { background: var(--accent-light); }
 .btn:disabled { opacity: .6; }
-.link { border: 0; background: none; padding: 0; font-size: 12px; color: var(--accent-dark); text-decoration: underline; }
+.link { border: 0; background: none; padding: 0; font-size: 0.75rem; color: var(--accent-dark); text-decoration: underline; }
 </style>

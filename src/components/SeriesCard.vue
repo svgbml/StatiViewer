@@ -248,23 +248,23 @@ async function copy() {
 </template>
 
 <style scoped>
-.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: #FFFFFF; }
+.card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-h3 { margin: 0; font-size: 14px; }
-h4 { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
-.in.small { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 12px; background: #FFFFFF; }
-.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+h3 { margin: 0; font-size: 0.875rem; }
+h4 { margin: 6px 0 0; font-size: 0.8125rem; color: var(--text-2); }
+.in.small { height: 30px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0 6px; font-size: 0.75rem; background: var(--surface); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .kv dt { color: var(--text-2); }
 .kv dd { margin: 0; font-weight: 600; }
-.t { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.t { border-collapse: collapse; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .t th, .t td { padding: 3px 10px 3px 0; text-align: left; white-space: nowrap; }
 .t th { color: var(--text-2); font-weight: 600; border-bottom: 1px solid var(--border); }
 .t tr.off td { color: var(--muted); }
 .t tr.best td { font-weight: 700; color: var(--accent-dark); }
-.badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #FFF7ED; color: #9A3412; font-size: 11px; }
-.hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.badge { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-text); font-size: 0.6875rem; }
+.hint { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--muted); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 12px; }
-.btn.primary { border: 0; background: var(--accent); color: #FFFFFF; font-weight: 600; }
-.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 13px; line-height: 1.6; }
+.btn { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 0.75rem; }
+.btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.sentence { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--subtle); font-size: 0.8125rem; line-height: 1.6; }
 </style>
