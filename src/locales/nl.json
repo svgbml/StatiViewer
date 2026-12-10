@@ -966,5 +966,113 @@
     "standard": "Standaard",
     "blank": "Blanco",
     "computed": "{name} berekend"
+  },
+  "calc": {
+    "open": "Rekenhulpen",
+    "title": "Rekenhulpen",
+    "concUnit": "Eenheid concentratie",
+    "volUnit": "Eenheid volume",
+    "leaveOne": "Vul alle velden op één na in; dat ene veld wordt uitgerekend.",
+    "needed": "nodig",
+    "optional": "niet nodig",
+    "tools": {
+      "dilution": "Verdunnen (C₁V₁)",
+      "serial": "Verdunningsreeks",
+      "solution": "Oplossing maken",
+      "beer": "Lambert-Beer",
+      "yield": "Rendement en terugwinning",
+      "error": "Relatieve fout",
+      "mix": "Reactiemix"
+    },
+    "dilution": {
+      "hint": "C₁ · V₁ = C₂ · V₂. C₁ en C₂ in dezelfde eenheid, V₁ en V₂ ook. Laat het veld dat je zoekt leeg.",
+      "take": "Neem {v1} {u} van de oplossing van {c1} {cu}",
+      "add": "en vul aan met {s} {u} oplosmiddel tot {v2} {u} ({c2} {cu}).",
+      "factor": "Verdunningsfactor {f}×.",
+      "impossible": "Dit kan niet: de nieuwe concentratie moet lager zijn dan de stock en alle waarden positief."
+    },
+    "serial": {
+      "hint": "Elke buis krijgt een deel van de vorige plus verdunningsvloeistof, zodat elke stap dezelfde factor verdunt.",
+      "stock": "Concentratie stock",
+      "factor": "Factor per stap",
+      "steps": "Aantal buizen",
+      "volume": "Volume per buis",
+      "each": "Per buis: {t} {u} uit de vorige buis plus {d} {u} verdunningsvloeistof.",
+      "tube": "Buis",
+      "dilution": "Verdunning",
+      "conc": "Concentratie",
+      "stockTube": "Stock"
+    },
+    "solution": {
+      "hint": "Hoeveel stof je afweegt voor een oplossing. % is massa per volume (g per 100 mL). Bij een zuiverheid onder 100% weeg je meer af.",
+      "conc": "Gewenste concentratie",
+      "volume": "Eindvolume",
+      "molar": "Molaire massa (g/mol)",
+      "purity": "Zuiverheid (%)",
+      "percent": "% (m/v)",
+      "weigh": "Weeg {g} g af ({mg} mg)",
+      "fill": "Los op en vul aan tot {v} {u}.",
+      "mol": "Dat is {mol} mol stof.",
+      "needMolar": "Vul de molaire massa in voor een molaire concentratie."
+    },
+    "beer": {
+      "hint": "A = ε · l · c. Laat het veld dat je zoekt leeg. Verdunde je het monster voor de meting, vul dan de verdunningsfactor in om terug te rekenen.",
+      "dilution": "Verdunningsfactor monster",
+      "original": "Onverdund monster: {c} {u}.",
+      "high": "Een absorptie boven 1,5 valt vaak buiten het lineaire bereik; verdun verder."
+    },
+    "yield": {
+      "title": "Rendement",
+      "hint": "Theoretische opbrengst uit de beperkende uitgangsstof en de molverhouding uit de reactievergelijking.",
+      "mass": "Massa uitgangsstof (g)",
+      "mr": "Molaire massa uitgangsstof (g/mol)",
+      "ratio": "Mol product per mol uitgangsstof",
+      "mp": "Molaire massa product (g/mol)",
+      "actual": "Verkregen massa product (g)",
+      "result": "Theoretisch {th} g; rendement {p}%."
+    },
+    "recovery": {
+      "title": "Terugwinning (recovery)",
+      "hint": "Wat je terugvindt als percentage van wat je toevoegde (spike), na aftrek van wat er al in het monster zat.",
+      "found": "Gevonden",
+      "added": "Toegevoegd",
+      "background": "Al aanwezig (blanco)",
+      "result": "Terugwinning {p}%."
+    },
+    "error": {
+      "hint": "Afwijking van je meting ten opzichte van een ware of literatuurwaarde.",
+      "measured": "Gemeten waarde",
+      "reference": "Ware of literatuurwaarde",
+      "result": "Absolute fout {abs}; relatieve fout {rel}%.",
+      "high": "Je meting ligt hoger dan de referentie.",
+      "low": "Je meting ligt lager dan de referentie.",
+      "same": "Je meting is gelijk aan de referentie."
+    },
+    "mix": {
+      "hint": "Een mastermix voor al je monsters. Laat bij één component (meestal water) het volume leeg: dat vult elke reactie aan tot het totaal. Vink 'apart' aan voor wat je per buis los toevoegt, zoals het template.",
+      "example": "Voorbeeld:",
+      "sequencing": "Sequencing",
+      "total": "Volume per reactie (µL)",
+      "samples": "Aantal monsters",
+      "extra": "Extra voor pipetteerverlies",
+      "reactions": "reacties",
+      "component": "Component",
+      "stock": "Stock",
+      "final": "Eind",
+      "perReaction": "Per reactie",
+      "separate": "Apart",
+      "inMix": "In mix",
+      "fill": "aanvullen",
+      "removeRow": "Rij verwijderen",
+      "addRow": "+ Component",
+      "oneFill": "Laat maar bij één component het volume leeg.",
+      "result": "Maak mix voor {n} reacties; pipetteer {tube} µL mix per buis en voeg daarna het aparte deel toe.",
+      "check": "De voorbeelden zijn algemeen; controleer volumes en concentraties altijd met je eigen handleiding.",
+      "tooMuch": "De vaste volumes zijn samen groter dan het volume per reactie, of het aantal monsters klopt niet.",
+      "toTable": "Als tabel toevoegen",
+      "datasetName": "Reactiemix",
+      "forMix": "Mastermix voor {n}",
+      "caption": "Reactiemix voor {n} monsters"
+    }
   }
 }

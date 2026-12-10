@@ -286,6 +286,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: elke rekenhulp getest is met een voorbeeld uit een practicumhandleiding.
 
+**Klaar**: venster ‘Rekenhulpen’ met C₁V₁ (één veld leeg laten), verdunningsreeks, oplossing maken (molair, massa per volume en % m/v, met zuiverheid), Lambert-Beer met terugrekenen van een verdunning, rendement, terugwinning en relatieve fout. Reactiemix met water als aanvulling, template apart en extra voor pipetteerverlies, als tabel met totaalrij. Getest met algemene voorbeelden (BSA-verdunning, NaCl, NADH bij 340 nm, aspirinesynthese, PCR en BigDye); de voorbeelden komen niet uit een bepaalde handleiding. Zie ADR 0019.
+
 ### v0.28.0: Meer kolomberekeningen
 - Een vrije formulebalk (`=A*2+B`) (20)
 - Gewogen (26) en geometrisch gemiddelde (27), variatiecoëfficiënt (28)

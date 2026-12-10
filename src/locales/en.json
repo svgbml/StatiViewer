@@ -966,5 +966,113 @@
     "standard": "Standard",
     "blank": "Blank",
     "computed": "{name} calculated"
+  },
+  "calc": {
+    "open": "Calculators",
+    "title": "Calculators",
+    "concUnit": "Concentration unit",
+    "volUnit": "Volume unit",
+    "leaveOne": "Fill in all fields but one; that one is calculated.",
+    "needed": "required",
+    "optional": "not needed",
+    "tools": {
+      "dilution": "Dilution (C₁V₁)",
+      "serial": "Serial dilution",
+      "solution": "Make a solution",
+      "beer": "Beer-Lambert",
+      "yield": "Yield and recovery",
+      "error": "Relative error",
+      "mix": "Reaction mix"
+    },
+    "dilution": {
+      "hint": "C₁ · V₁ = C₂ · V₂. C₁ and C₂ in the same unit, V₁ and V₂ too. Leave the field you want empty.",
+      "take": "Take {v1} {u} of the {c1} {cu} solution",
+      "add": "and add {s} {u} of solvent up to {v2} {u} ({c2} {cu}).",
+      "factor": "Dilution factor {f}×.",
+      "impossible": "Not possible: the new concentration must be below the stock and all values positive."
+    },
+    "serial": {
+      "hint": "Each tube gets part of the previous one plus diluent, so every step dilutes by the same factor.",
+      "stock": "Stock concentration",
+      "factor": "Factor per step",
+      "steps": "Number of tubes",
+      "volume": "Volume per tube",
+      "each": "Per tube: {t} {u} from the previous tube plus {d} {u} of diluent.",
+      "tube": "Tube",
+      "dilution": "Dilution",
+      "conc": "Concentration",
+      "stockTube": "Stock"
+    },
+    "solution": {
+      "hint": "How much to weigh out for a solution. % is mass per volume (g per 100 mL). Below 100% purity you weigh out more.",
+      "conc": "Target concentration",
+      "volume": "Final volume",
+      "molar": "Molar mass (g/mol)",
+      "purity": "Purity (%)",
+      "percent": "% (w/v)",
+      "weigh": "Weigh out {g} g ({mg} mg)",
+      "fill": "Dissolve and make up to {v} {u}.",
+      "mol": "That is {mol} mol of substance.",
+      "needMolar": "Enter the molar mass for a molar concentration."
+    },
+    "beer": {
+      "hint": "A = ε · l · c. Leave the field you want empty. If you diluted the sample before measuring, enter the dilution factor to calculate back.",
+      "dilution": "Sample dilution factor",
+      "original": "Undiluted sample: {c} {u}.",
+      "high": "An absorbance above 1.5 is often outside the linear range; dilute further."
+    },
+    "yield": {
+      "title": "Yield",
+      "hint": "Theoretical yield from the limiting reagent and the mole ratio from the reaction equation.",
+      "mass": "Mass of reagent (g)",
+      "mr": "Molar mass of reagent (g/mol)",
+      "ratio": "Mol product per mol reagent",
+      "mp": "Molar mass of product (g/mol)",
+      "actual": "Mass of product obtained (g)",
+      "result": "Theoretical {th} g; yield {p}%."
+    },
+    "recovery": {
+      "title": "Recovery",
+      "hint": "What you find back as a percentage of what you added (spike), after subtracting what was already in the sample.",
+      "found": "Found",
+      "added": "Added",
+      "background": "Already present (blank)",
+      "result": "Recovery {p}%."
+    },
+    "error": {
+      "hint": "How far your measurement is from a true or literature value.",
+      "measured": "Measured value",
+      "reference": "True or literature value",
+      "result": "Absolute error {abs}; relative error {rel}%.",
+      "high": "Your measurement is above the reference.",
+      "low": "Your measurement is below the reference.",
+      "same": "Your measurement equals the reference."
+    },
+    "mix": {
+      "hint": "A master mix for all your samples. Leave the volume of one component (usually water) empty: it tops each reaction up to the total. Tick 'separate' for what you add per tube, such as the template.",
+      "example": "Example:",
+      "sequencing": "Sequencing",
+      "total": "Volume per reaction (µL)",
+      "samples": "Number of samples",
+      "extra": "Extra for pipetting loss",
+      "reactions": "reactions",
+      "component": "Component",
+      "stock": "Stock",
+      "final": "Final",
+      "perReaction": "Per reaction",
+      "separate": "Separate",
+      "inMix": "In mix",
+      "fill": "top up",
+      "removeRow": "Remove row",
+      "addRow": "+ Component",
+      "oneFill": "Leave the volume empty for one component only.",
+      "result": "Make mix for {n} reactions; pipette {tube} µL of mix per tube, then add the separate part.",
+      "check": "The examples are generic; always check volumes and concentrations against your own protocol.",
+      "tooMuch": "The fixed volumes add up to more than the volume per reaction, or the number of samples is wrong.",
+      "toTable": "Add as table",
+      "datasetName": "Reaction mix",
+      "forMix": "Master mix for {n}",
+      "caption": "Reaction mix for {n} samples"
+    }
   }
 }

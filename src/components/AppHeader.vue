@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import CalcDialog from './CalcDialog.vue'
 import ProjectMenu from './ProjectMenu.vue'
 import ShareMenu from './ShareMenu.vue'
 import { setSiteLanguage } from '../i18n'
 import { history, store } from '../store'
 
+const calc = ref(false)
 </script>
 
 <template>
@@ -25,12 +28,17 @@ import { history, store } from '../store'
       </div>
     </template>
     <div class="right">
+      <button class="tool" @click="calc = true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8" /></svg>
+        {{ $t('calc.open') }}
+      </button>
       <ShareMenu v-if="store.current.value?.datasets.length" />
       <div role="group" :aria-label="$t('header.siteLanguage')" class="seg">
         <button :aria-pressed="$i18n.locale === 'nl'" lang="nl" @click="setSiteLanguage('nl')">NL</button>
         <button :aria-pressed="$i18n.locale === 'en'" lang="en" @click="setSiteLanguage('en')">EN</button>
       </div>
     </div>
+    <CalcDialog v-if="calc" @close="calc = false" />
   </header>
 </template>
 
@@ -49,6 +57,8 @@ import { history, store } from '../store'
 .ib:hover:not(:disabled) { background: var(--subtle); color: var(--text); }
 .ib:disabled { opacity: .35; }
 .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.tool { height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: #FFFFFF; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+.tool:hover { background: var(--subtle); color: var(--text); }
 .seg { display: flex; gap: 2px; padding: 3px; background: #F3F4F6; border-radius: 9px; }
 .seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 13px; color: var(--text-2); }
 .seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
