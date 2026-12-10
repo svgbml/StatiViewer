@@ -408,6 +408,8 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 
 **v0.38.3** (browsertest met een Bradford-standaardreeks): de eenheid van herhalingen staat nu in de samenvatting (‘A595 (AU), alle herhalingen’) en in de tabelkoppen (‘Gemiddelde (AU)’, ‘SD (AU)’). Een reeks zonder negatieve getallen, zoals 200, 100, 0, stelt in de lege rij geen negatief vervolg meer voor.
 
+**v0.38.4**: tweede ronde ideeën in [ideas.md](ideas.md) (106 t/m 200); de gekozen ideeën staan hieronder als v0.40.0 t/m v0.57.0.
+
 ### v0.39.0: Testronde
 - Jij maakt een verslag met de nieuwe onderdelen
 - Gevonden bugs worden opgelost (als v0.39.1, v0.39.2, ...)
@@ -415,6 +417,169 @@ Delen gaat zonder eigen server, zie [ADR 0006](docs/adr/0006-delen-zonder-eigen-
 **Klaar als**: er geen bekende bugs meer zijn.
 
 **Overgeslagen**: op jouw verzoek geen testronde. In plaats daarvan volgde een beveiligingsreview en bugcheck; de herstellingen staan bij v0.38.0 als v0.38.1 en v0.38.2.
+
+## Ronde 2 (gekozen in december 2026)
+
+Gekozen uit de tweede ronde van [ideas.md](ideas.md) (de nummers staan erbij). Niet gekozen en dus niet gepland: 106, 110, 181 t/m 187, 189 en 191.
+
+### v0.40.0: Invoer controleren
+- Invoerfouten aanwijzen, zoals een waarde die tien keer zo groot is als de buren door een vergeten komma (111)
+- Waarschuwing als eenheden in één reeks door elkaar staan (112)
+- Grenzen per kolom (113). Alleen een waarschuwing, de waarde blijft staan: een pH kan ook negatief zijn
+- Waarden onder de detectiegrens invoeren als `<LOD` en daar netjes mee rekenen (114)
+- Testdata maken: een standaardreeks of groeicurve met instelbare ruis, om mee te oefenen (116)
+
+**Klaar als**: een geplakte dataset met een vergeten komma, gemengde eenheden en een `<LOD` vanzelf de juiste waarschuwingen krijgt, zonder dat er iets geweigerd wordt.
+
+### v0.41.0: Meer apparaten en qPCR
+- qPCR-exports importeren: Ct-waarden uit Bio-Rad CFX en QuantStudio (107)
+- ΔΔCt-methode met referentiegen, ook met efficiëntiecorrectie volgens Pfaffl (117)
+- HPLC- en GC-exports importeren, met retentietijd en piekoppervlak (108)
+- Results-tabellen uit ImageJ en Fiji importeren (109)
+- Een plaatindeling ontwerpen vóór het experiment en als werkblad afdrukken (115)
+
+**Klaar als**: een echte qPCR-export in één keer een fold change per monster geeft, getest tegen een handberekening.
+
+### v0.42.0: Rekenhulpen voor het practicum
+- Celtelling met een telkamer (Bürker, Neubauer) (121)
+- Een verdunningsreeks plannen: stock en verdunner per buisje (122)
+- Mastermix voor n reacties plus 10 % (123)
+- Smelttemperatuur en GC-gehalte van een primer (124)
+- Molaire massa uit een brutoformule (125)
+- Buffer maken met Henderson-Hasselbalch (126)
+- Rf-waarden bij dunnelaagchromatografie (127)
+- Temperatuur, druk en energie omrekenen (138)
+
+**Klaar als**: elke rekenhulp getest is tegen een voorbeeld uit een handleiding of naslagwerk.
+
+### v0.43.0: Eiwitten en enzymen
+- Eiwitbepaling compleet: Bradford, BCA of Lowry, met verdunningsfactor en mg/ml in het monster (118)
+- Enzymactiviteit in U en U/mg (119)
+- Zuiveringstabel met opbrengst en zuiveringsfactor per stap (120)
+- Beginsnelheid per put van een kinetische platereadermeting, voor de hele plaat tegelijk (129)
+- Arrhenius-plot met activeringsenergie (130)
+- Lineweaver-Burk, Hanes en Eadie-Hofstee naast Michaelis-Menten (131)
+- Het type remming bepalen uit reeksen met en zonder remmer (132)
+- Bindingscurve met Kd en Bmax (133)
+
+**Klaar als**: een Bradford-reeks met monsters in één keer de eiwitconcentratie in het oorspronkelijke monster geeft, en de kinetische waarden kloppen met SciPy.
+
+### v0.44.0: Analytische chemie
+- λmax en pieken in een spectrum vinden en labelen (128)
+- Kalibratie met een interne standaard (134)
+- Standaardadditie (135)
+- Terugvinding van een gespiket monster (136)
+- Methodevalidatie in één rapport: lineariteit, herhaalbaarheid, juistheid, LOD en LOQ (137)
+
+**Klaar als**: het validatierapport voor een voorbeeldmethode dezelfde getallen geeft als een uitwerking in Excel.
+
+### v0.45.0: Regressie en methodevergelijking
+- Zien of een rechte lijn wel past (lack-of-fit- en Mandel-toets), met een voorstel voor het lineaire bereik als de reeks afbuigt (139)
+- Gewogen regressie met 1/x of 1/x² (140)
+- Deming- en Passing-Bablok-regressie (141)
+- Equivalentietoets (TOST) (142)
+
+**Klaar als**: de Bradford-reeks uit de browsertest een waarschuwing krijgt dat hij afbuigt, en alles getest is tegen R of SciPy.
+
+### v0.46.0: Meer toetsen en maten
+- Chi-kwadraattoets op verwachte verhoudingen, zoals 3:1 of 9:3:3:1 (143)
+- Hardy-Weinberg-toets (144)
+- Permutatietoets (148)
+- Mediaan ± MAD (149)
+- Onzekerheidsbudget: welke bron draagt het meest bij (150)
+- Resultaten van de hele klas samenvoegen, met de spreiding tussen groepen (151)
+
+**Klaar als**: alle toetsen getest zijn tegen SciPy of R.
+
+### v0.47.0: Veel variabelen
+- Gemengde modellen met een willekeurig effect voor dag, groep of student (145)
+- PCA (146)
+- Clusteranalyse met een dendrogram (147)
+- Correlatiematrix als heatmap (155)
+- Spreidingsmatrix: elke variabele tegen elke andere (156)
+
+**Klaar als**: PCA, clusters en gemengde modellen dezelfde uitkomst geven als R.
+
+### v0.48.0: Nieuwe grafieksoorten
+- Q-Q-plot (152)
+- Vulkaanplot (153)
+- Forest plot (154)
+- Contourplot en 3D-oppervlak (157)
+- Radargrafiek (158)
+- Venn-diagram (159)
+- Ingezoomd stukje als kleine grafiek in de hoek (160)
+
+**Klaar als**: elke nieuwe grafiek werkt met een echte dataset en als PNG en SVG te exporteren is.
+
+### v0.49.0: Foto's in figuren
+- Een foto als paneel in een figuur, met labels en pijlen (161)
+- Schaalbalk op een microscoopfoto (162)
+- Banden op een gelfoto labelen en de grootte aflezen (163)
+- Kaart met meetlocaties (164)
+
+**Klaar als**: een figuur met een gelfoto (A) en een grafiek (B) netjes naar Word gaat.
+
+### v0.50.0: Grafiekadvies en toegankelijkheid
+- Grafiekadvies met een reden (165)
+- Alt-tekst bij elke grafiek, voorgesteld uit de data (166)
+- Dezelfde grafiek met en zonder uitgesloten punten naast elkaar (167)
+- Grafieken voor schermlezers, met een voorleesbare samenvatting (197)
+
+**Klaar als**: een grafiek met een schermlezer te begrijpen is en axe-core geen fouten vindt.
+
+### v0.51.0: Meer aan tabellen
+- Letters na Tukey in de tabel en de grafiek (168)
+- Voetnoten (169)
+- Cellen kleuren op hun waarde (170)
+- Een tabel als afbeelding exporteren (171)
+- Een lange tabel in twee helften naast elkaar (172)
+
+**Klaar als**: de letters na Tukey kloppen met R en alles in Word goed overkomt.
+
+### v0.52.0: Verslag schrijven
+- De resultatensectie voorstellen in lopende tekst (173)
+- Controlelijst voor je verslag (174)
+- Een verslagopzet met de figuren al op hun plek (175)
+- De ruwe data automatisch als bijlage (176)
+
+**Klaar als**: een project in één keer een verslagopzet geeft waarin alleen de inleiding en discussie nog leeg zijn.
+
+### v0.53.0: Naar andere programma's
+- Excel met werkende formules (177)
+- Google Docs (178)
+- Een R- of Python-script dat dezelfde analyse opnieuw uitvoert (179)
+- Markdown en Quarto (180)
+
+**Klaar als**: het R- en Python-script dezelfde getallen geven als de site.
+
+### v0.54.0: Leren door te doen
+- Punten verslepen en zien hoe helling, R² en p veranderen (188)
+- Fouten zoeken in een slechte grafiek (190)
+- Een p-waarde stap voor stap opbouwen (192)
+
+**Klaar als**: elk onderdeel in beide talen werkt en met het toetsenbord te bedienen is.
+
+### v0.55.0: Sneller werken
+- Plak je data en krijg meteen een voorstel voor grafiek, statistiek en tabel (193)
+- Twee datasets of grafieken naast elkaar (194)
+- Projectoverzicht met kleine voorbeelden van de grafieken (195)
+- Twee versies van een project vergelijken (196)
+- Grote datasets (100.000 rijen) vlot houden (198)
+- Herinnering om een reservekopie te maken (199)
+
+**Klaar als**: een dataset van 100.000 rijen soepel scrolt en een geplakte standaardreeks met één klik een grafiek, regressie en tabel heeft.
+
+### v0.56.0: Vragen in gewone taal
+- Een vraag stellen als "maak een staafdiagram van groei per stam", met een AI-sleutel die je zelf invult (200)
+- Zonder sleutel blijft alles werken; de sleutel blijft in deze browser
+
+**Klaar als**: tien gewone vragen de juiste grafiek of toets opleveren, en er zonder sleutel niets naar buiten gaat.
+
+### v0.57.0: Testronde
+- Jij maakt een verslag met de nieuwe onderdelen
+- Gevonden bugs worden opgelost (als v0.57.1, v0.57.2, ...)
+
+**Klaar als**: er geen bekende bugs meer zijn.
 
 ### v1.0.0: De site is goed
 Alles hierboven werkt zonder bekende bugs, beide talen zijn er en jij hebt de site getest.
