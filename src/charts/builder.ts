@@ -1,5 +1,6 @@
 import type { TopLevelSpec } from 'vega-lite'
-import { type Dataset, cellValue, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
+import { type Dataset, cellText, cellValue, headerLabel, isExcluded, newId, parseNumber } from '../data/dataset'
+import { columnTimes, isTimeColumn, parseDateTime, timeFormat } from '../data/time'
 import { refRole, xPriority } from '../data/quantity'
 import { significant } from '../format'
 import type { OutputSettings } from '../output'
@@ -217,9 +218,9 @@ interface Point {
 }
 
 /** Per rij een punt: de waarde van een kolom, of het gemiddelde met foutbalk van een groep. */
-function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, locale: string): Point[] {
+function points(ds: Dataset, chart: Chart, xRef: SeriesRef, numericX: boolean, locale: string, times?: (number | null)[]): Point[] {
   const out: Point[] = []
-  const xs = ds.rows.map((r) => {
+  const xs = times ?? ds.rows.map((r) => {
     const cell = 'column' in xRef ? (r[xRef.column] ?? '') : ''
     return numericX ? ('column' in xRef ? parseNumber(cell) : null) : cell.trim() || null
   })
@@ -345,8 +346,12 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   }
 
   const xRef = resolveRef(ds, chart.x)
-  const numericX = chart.type !== 'bar'
-  const all = xRef ? points(ds, chart, xRef, numericX, opts.locale) : []
+  // Een tekstkolom met kloktijden of datums wordt een echte tijdas (ADR 0017); trendlijnen en
+  // aantekeningen werken alleen met getallen, gebruik daarvoor de verstreken tijd.
+  const xCells = xRef && 'column' in xRef && ds.columns[xRef.column]?.kind === 'text' ? ds.rows.map((r) => cellText(r[xRef.column] ?? '')) : null
+  const temporalX = chart.type !== 'bar' && !!xCells && isTimeColumn(xCells)
+  const numericX = chart.type !== 'bar' && !temporalX
+  const all = xRef ? points(ds, chart, xRef, numericX || temporalX, opts.locale, temporalX ? columnTimes(xCells!) : undefined) : []
   // Reeksen uit andere datasets: elk met een eigen x en y, de naam van de dataset ervoor.
   if (numericX)
     for (const e of extras) {
@@ -359,7 +364,10 @@ export function buildSpec(ds: Dataset, original: Chart, opts: BuildOptions): Top
   let data = all
   if (chart.axes.y.log) data = data.filter((p) => p.y > 0)
   if (numericX && chart.axes.x.log) data = data.filter((p) => (p.x as number) > 0)
-  const xEnc = numericX
+  const timeAxis = temporalX ? { format: timeFormat(xCells!.flatMap((c) => parseDateTime(c) ?? [])), formatType: 'utc', labelAngle: 0 } : null
+  const xEnc = temporalX
+    ? { field: 'x', type: 'temporal' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), scale: { type: 'utc' as const, nice: false }, axis: timeAxis }
+    : numericX
     ? { field: 'x', type: 'quantitative' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), scale: scale(chart.axes.x) }
     : { field: 'x', type: 'nominal' as const, title: title(chart.xTitle, refLabel(ds, chart.x, show.units)), sort: null, axis: { labelAngle: 0 } }
   const yEnc = { field: 'y', type: 'quantitative' as const, title: title(chart.yTitle, multi ? opts.words.value : refLabel(ds, chart.y[0] ?? null, show.units)), scale: scale(chart.axes.y) }

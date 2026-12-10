@@ -5,15 +5,16 @@ import { refLabel, seriesOptions } from '../charts/builder'
 import { type Dataset, parseNumber, removeEmptyGroups } from '../data/dataset'
 import { type Formula, type FormulaOp, blankRows, concentrationUnit, conversionFactor, controlRows } from '../data/formula'
 import { suggestFormula } from '../data/suggest'
+import { isTimeColumn } from '../data/time'
 
 const props = defineProps<{ dataset: Dataset; index: number }>()
 const { t } = useI18n()
 
-const OPS: FormulaOp[] = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u', 'backCalc']
+const OPS: FormulaOp[] = ['mean', 'sd', 'blank', 'log10', 'ln', 'times', 'divide', 'percent', 'convert', 'u', 'backCalc', 'elapsed']
 const col = computed(() => props.dataset.columns[props.index]!)
 const suggestion = computed(() => (col.value.formula ? null : suggestFormula(props.dataset, props.index)))
 const options = computed(() => seriesOptions(props.dataset).filter((o) => o.kind === 'number' && o.value !== `c:${col.value.id}`))
-const label = (ref?: string) => (ref ? refLabel(props.dataset, ref) : '')
+const label = (ref?: string) => (ref ? refLabel(props.dataset, ref) || (props.dataset.columns.find((c) => `c:${c.id}` === ref)?.name ?? '') : '')
 
 /** De berekening in woorden, zoals in de kolomkop en het venster. */
 function describe(f: Formula) {
@@ -35,7 +36,11 @@ function describe(f: Formula) {
 
 const editing = ref(false)
 const draft = reactive({ op: 'mean' as FormulaOp, of: '', factor: '', by: '', blank: '', from: '', to: '', molarMass: '', x: '', y: '' })
-const sources = computed(() => (draft.op === 'mean' || draft.op === 'sd' ? options.value.filter((o) => o.value.startsWith('g:')) : options.value))
+/** Kolommen met kloktijden of datums, voor verstreken tijd. */
+const timeOptions = computed(() =>
+  props.dataset.columns.flatMap((c, i) => (i !== props.index && c.kind === 'text' && isTimeColumn(props.dataset.rows.map((r) => r[i] ?? '')) ? [{ value: `c:${c.id}`, label: c.name, kind: 'text' as const }] : [])),
+)
+const sources = computed(() => (draft.op === 'elapsed' ? timeOptions.value : draft.op === 'mean' || draft.op === 'sd' ? options.value.filter((o) => o.value.startsWith('g:')) : options.value))
 
 function startEdit() {
   const f = col.value.formula ?? suggestion.value
@@ -108,7 +113,7 @@ function apply(f: Formula) {
     c.group = null
     removeEmptyGroups(props.dataset)
   }
-  if (!c.unit) c.unit = f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : f.op === 'backCalc' ? unitOf(f.x) : unitOf(f.of)
+  if (!c.unit) c.unit = f.op === 'elapsed' ? 'h' : f.op === 'convert' ? f.to : f.op === 'percent' ? '%' : f.op === 'log10' || f.op === 'ln' ? '' : f.op === 'backCalc' ? unitOf(f.x) : unitOf(f.of)
   editing.value = false
 }
 function removeFormula() {

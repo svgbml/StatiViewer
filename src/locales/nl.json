@@ -534,13 +534,15 @@
       "percent": "Procent van de controle",
       "convert": "Eenheid omrekenen",
       "u": "Onzekerheid (foutenvoortplanting)",
-      "backCalc": "Terugrekenen met de standaardreeks"
+      "backCalc": "Terugrekenen met de standaardreeks",
+      "elapsed": "Verstreken tijd"
     },
     "calculated": "Berekend: {what}",
     "backCalc": "{of} teruggerekend naar {x} met de standaardreeks",
     "curveX": "Concentratie van de standaarden",
     "curveY": "Signaal van de standaarden",
-    "needCurve": "Kies de concentratie en het signaal van de standaarden."
+    "needCurve": "Kies de concentratie en het signaal van de standaarden.",
+    "elapsed": "Verstreken tijd sinds de eerste rij van {of}"
   },
   "trend": {
     "type": "Trendlijn",
@@ -836,5 +838,78 @@
     "found": "geen treffers | 1 treffer | {n} treffers",
     "hiddenRows": "1 rij verborgen | {n} rijen verborgen",
     "hiddenColumns": "1 kolom verborgen | {n} kolommen verborgen"
+  },
+  "tools": {
+    "open": "Combineren en ordenen…",
+    "title": "Combineren en ordenen",
+    "make": "Nieuwe dataset maken",
+    "addColumn": "Kolom toevoegen",
+    "actions": {
+      "duplicate": "Dupliceren",
+      "stack": "Onder elkaar",
+      "join": "Naast elkaar",
+      "long": "Breed naar lang",
+      "wide": "Lang naar breed",
+      "filter": "Filteren",
+      "group": "Groeperen",
+      "elapsed": "Verstreken tijd"
+    },
+    "hints": {
+      "duplicate": "Een kopie van deze dataset, met eigen berekende kolommen. Grafieken en tabellen gaan niet mee.",
+      "stack": "De rijen van andere datasets onder deze. Kolommen met dezelfde naam en eenheid komen samen, andere komen erbij.",
+      "join": "De kolommen van een andere dataset naast deze. Met een sleutelkolom (zoals Monster) komen rijen met dezelfde waarde naast elkaar, zoals VERT.ZOEKEN.",
+      "long": "Gekozen kolommen worden twee kolommen: één met de kolomnaam (de groep) en één met de waarde. Handig voor toetsen en grafieken per groep.",
+      "wide": "Elke waarde in een groepskolom wordt een eigen kolom, met de waarden uit een andere kolom.",
+      "filter": "Een nieuwe dataset met alleen de rijen die aan alle voorwaarden voldoen. De oorspronkelijke blijft staan.",
+      "group": "Eén rij per waarde in een tekstkolom (zoals Behandeling), met per getalkolom het gemiddelde, de SD en n.",
+      "elapsed": "Een berekende kolom met de tijd sinds de eerste meting, uit kloktijden of datums. Rekent over middernacht door."
+    },
+    "copyName": "{name} (kopie)",
+    "stacked": "samen",
+    "sourceColumn": "Dataset",
+    "addSource": "Kolom met de naam van de dataset ervoor",
+    "joinWith": "Met dataset",
+    "key": "Sleutelkolom",
+    "byRow": "Geen, rij voor rij",
+    "longName": "lang",
+    "wideName": "breed",
+    "valueCols": "Kolommen die onder elkaar komen",
+    "nameLabel": "Groep",
+    "valueLabel": "Waarde",
+    "nameLabelField": "Naam van de kolom met de kolomnamen",
+    "valueLabelField": "Naam van de kolom met de waarden",
+    "keyCol": "Kolom met de groepen",
+    "valueCol": "Kolom met de waarden",
+    "filtered": "gefilterd",
+    "grouped": "per groep",
+    "column": "Kolom",
+    "op": "Voorwaarde",
+    "value": "Waarde",
+    "addCondition": "+ Voorwaarde",
+    "removeCondition": "Voorwaarde verwijderen",
+    "ops": {
+      "eq": "is gelijk aan",
+      "ne": "is niet",
+      "lt": "kleiner dan",
+      "le": "kleiner of gelijk",
+      "gt": "groter dan",
+      "ge": "groter of gelijk",
+      "contains": "bevat",
+      "empty": "is leeg",
+      "filled": "is niet leeg"
+    },
+    "groupCol": "Groeperen op",
+    "noText": "Deze dataset heeft geen tekstkolom om op te groeperen.",
+    "noOthers": "Er is nog geen andere dataset in dit project.",
+    "timeCol": "Kolom met tijden",
+    "noTime": "Geen kolom met kloktijden (9:15) of datums (9-12-2026) gevonden.",
+    "unit": "Eenheid",
+    "units": {
+      "s": "seconden (s)",
+      "min": "minuten (min)",
+      "h": "uren (h)",
+      "d": "dagen (d)"
+    },
+    "elapsedName": "Verstreken tijd"
   }
 }

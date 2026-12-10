@@ -13,6 +13,7 @@ import { fixed, maxDecimals } from '../format'
 import { rowStats } from '../stats/stats'
 import ColumnDialog from './ColumnDialog.vue'
 import ShortcutsDialog from './ShortcutsDialog.vue'
+import DatasetTools from './DatasetTools.vue'
 import { CELL_COLORS, type CellColor, type Range, cellMeta, clearRange, fillDown, findCells, insertRow, moveColumn, normalize, rangeText, removeRows, replaceCells, setCellMeta, setRowsHidden } from '../data/grid'
 
 const props = defineProps<{ dataset: Dataset }>()
@@ -382,6 +383,7 @@ function replaceAll() {
 }
 
 const shortcutsOpen = ref(false)
+const toolsOpen = ref(false)
 
 function onPaste(e: ClipboardEvent, r: number, c: number) {
   const text = e.clipboardData?.getData('text/plain') ?? ''
@@ -548,6 +550,7 @@ function exportCsv() {
       <button v-if="dataset.hiddenRows?.length || hiddenColumns" class="btn hidden-n" @click="showAll">{{ [dataset.hiddenRows?.length ? $t('grid.hiddenRows', { n: dataset.hiddenRows.length }, dataset.hiddenRows.length) : '', hiddenColumns ? $t('grid.hiddenColumns', { n: hiddenColumns }, hiddenColumns) : ''].filter(Boolean).join(', ') }} · {{ $t('grid.showAll') }}</button>
       <button class="btn quiet" :aria-label="$t('grid.shortcuts')" :title="$t('grid.shortcuts')" @click="shortcutsOpen = true">⌨</button>
       <button class="btn quiet" :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">{{ $t('dataset.notes') }}<span v-if="dataset.notes?.trim()" class="dotmark" aria-hidden="true" /></button>
+      <button class="btn quiet" @click="toolsOpen = true">{{ $t('tools.open') }}</button>
       <button class="btn quiet" :title="$t('dataset.transposeHint')" @click="transpose">{{ $t('dataset.transpose') }}</button>
       <button class="btn quiet" @click="emit('rename')">{{ $t('dataset.rename') }}</button>
       <button class="btn quiet" @click="confirming = true">{{ $t('dataset.remove') }}</button>
@@ -741,6 +744,7 @@ function exportCsv() {
     <p class="hint">{{ $t('dataset.newRowHint') }}</p>
 
     <ShortcutsDialog v-if="shortcutsOpen" @close="shortcutsOpen = false" />
+    <DatasetTools v-if="toolsOpen" :dataset="dataset" @close="toolsOpen = false" />
     <ColumnDialog
       v-if="editing && dataset.columns[editing.index]"
       :key="dataset.columns[editing.index]!.id"

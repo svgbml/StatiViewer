@@ -426,3 +426,21 @@ describe('werken in de grafiek (v0.18.0)', () => {
     expect(d.type).toBe('bar')
   })
 })
+
+describe('tijdas (v0.25.0)', () => {
+  it('een kolom met kloktijden wordt een tijdas in UTC, zonder trendlijn', () => {
+    const t = datasetFromRows('Groei', [['Tijd', 'OD600'], ['23:00', '0,05'], ['23:30', '0,07'], ['00:30', '0,12']], true)
+    const chart = newChart(t, 'scatter', 'G')
+    chart.x = `c:${t.columns[0]!.id}`
+    chart.y = [`c:${t.columns[1]!.id}`]
+    const s: Spec = buildSpec(t, { ...chart, show: { ...chart.show, trendline: true } }, opts)
+    const point = layerWith(s, 'point')!
+    expect(point.encoding.x.type).toBe('temporal')
+    expect(point.encoding.x.scale.type).toBe('utc')
+    expect(point.encoding.x.axis.format).toBe('%H:%M')
+    // Over middernacht: 00:30 is de volgende dag.
+    expect((s.data as { values: { x: number }[] }).values.map((p) => p.x)).toEqual([23 * 3600000, 23.5 * 3600000, 24.5 * 3600000])
+    expect(layers(s).some((l) => l.mark?.strokeDash)).toBe(false)
+    expect(() => compile(s as never)).not.toThrow()
+  })
+})

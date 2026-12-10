@@ -534,13 +534,15 @@
       "percent": "Percent of control",
       "convert": "Convert unit",
       "u": "Uncertainty (error propagation)",
-      "backCalc": "Back-calculate with the standard curve"
+      "backCalc": "Back-calculate with the standard curve",
+      "elapsed": "Elapsed time"
     },
     "calculated": "Calculated: {what}",
     "backCalc": "{of} back-calculated to {x} with the standard curve",
     "curveX": "Concentration of the standards",
     "curveY": "Signal of the standards",
-    "needCurve": "Choose the concentration and signal of the standards."
+    "needCurve": "Choose the concentration and signal of the standards.",
+    "elapsed": "Time elapsed since the first row of {of}"
   },
   "trend": {
     "type": "Trendline",
@@ -836,5 +838,78 @@
     "found": "no matches | 1 match | {n} matches",
     "hiddenRows": "1 hidden row | {n} hidden rows",
     "hiddenColumns": "1 hidden column | {n} hidden columns"
+  },
+  "tools": {
+    "open": "Combine and arrange…",
+    "title": "Combine and arrange",
+    "make": "Make new dataset",
+    "addColumn": "Add column",
+    "actions": {
+      "duplicate": "Duplicate",
+      "stack": "Stack",
+      "join": "Side by side",
+      "long": "Wide to long",
+      "wide": "Long to wide",
+      "filter": "Filter",
+      "group": "Group",
+      "elapsed": "Elapsed time"
+    },
+    "hints": {
+      "duplicate": "A copy of this dataset, with its own calculated columns. Charts and tables are not copied.",
+      "stack": "The rows of other datasets below these. Columns with the same name and unit are combined, others are added.",
+      "join": "The columns of another dataset next to these. With a key column (such as Sample), rows with the same value end up side by side, like VLOOKUP.",
+      "long": "The chosen columns become two columns: one with the column name (the group) and one with the value. Useful for tests and charts per group.",
+      "wide": "Each value in a group column becomes a column of its own, with the values from another column.",
+      "filter": "A new dataset with only the rows that meet all conditions. The original stays.",
+      "group": "One row per value in a text column (such as Treatment), with the mean, SD and n of each number column.",
+      "elapsed": "A calculated column with the time since the first measurement, from clock times or dates. Continues past midnight."
+    },
+    "copyName": "{name} (copy)",
+    "stacked": "combined",
+    "sourceColumn": "Dataset",
+    "addSource": "Column with the name of the dataset first",
+    "joinWith": "With dataset",
+    "key": "Key column",
+    "byRow": "None, row by row",
+    "longName": "long",
+    "wideName": "wide",
+    "valueCols": "Columns to stack",
+    "nameLabel": "Group",
+    "valueLabel": "Value",
+    "nameLabelField": "Name of the column with the column names",
+    "valueLabelField": "Name of the column with the values",
+    "keyCol": "Column with the groups",
+    "valueCol": "Column with the values",
+    "filtered": "filtered",
+    "grouped": "per group",
+    "column": "Column",
+    "op": "Condition",
+    "value": "Value",
+    "addCondition": "+ Condition",
+    "removeCondition": "Remove condition",
+    "ops": {
+      "eq": "equals",
+      "ne": "is not",
+      "lt": "less than",
+      "le": "less than or equal",
+      "gt": "greater than",
+      "ge": "greater than or equal",
+      "contains": "contains",
+      "empty": "is empty",
+      "filled": "is not empty"
+    },
+    "groupCol": "Group by",
+    "noText": "This dataset has no text column to group by.",
+    "noOthers": "There is no other dataset in this project yet.",
+    "timeCol": "Column with times",
+    "noTime": "No column with clock times (9:15) or dates (9-12-2026) found.",
+    "unit": "Unit",
+    "units": {
+      "s": "seconds (s)",
+      "min": "minutes (min)",
+      "h": "hours (h)",
+      "d": "days (d)"
+    },
+    "elapsedName": "Elapsed time"
   }
 }

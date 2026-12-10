@@ -3,6 +3,7 @@ import { backCalculate, calibrate } from '../stats/calibration'
 import { describe, resolveRef, rowValues } from '../stats/stats'
 import { type Column, type Dataset, parseNumber } from './dataset'
 import { isIndependent, quantityOf } from './quantity'
+import { elapsed, timeUnit } from './time'
 
 /**
  * Een berekende kolom. `of` is een reeks: `c:<kolom-id>` of `g:<groep-id>` (dan het gemiddelde per rij).
@@ -18,6 +19,8 @@ export type Formula =
   | { op: 'u'; of: string }
   /** Terugrekenen met de standaardreeks: x = concentratie, y = signaal van de standaarden; `of` is het gemeten signaal. */
   | { op: 'backCalc'; of: string; x: string; y: string; origin?: boolean; range?: [number, number] | null }
+  /** Verstreken tijd sinds de eerste rij, uit een kolom met kloktijden of datums; de eenheid is die van de kolom zelf (ADR 0017). */
+  | { op: 'elapsed'; of: string }
 
 export type FormulaOp = Formula['op']
 
@@ -125,6 +128,12 @@ export function evaluate(ds: Dataset, col: Column, seen = new Set<string>()): Re
   // Een kolom die (via andere kolommen) naar zichzelf verwijst, geeft niets.
   if (!f || seen.has(col.id)) return none
   seen = new Set(seen).add(col.id)
+  if (f.op === 'elapsed') {
+    const i = ds.columns.findIndex((c) => c.id === f.of.slice(2))
+    if (i < 0) return none
+    const unit = timeUnit(col.unit)
+    return { v: elapsed(ds.rows.map((r) => r[i] ?? ''), unit), u: ds.rows.map(() => null), decimals: { s: 0, min: 1, h: 2, d: 3 }[unit] }
+  }
   const x = refResult(ds, f.of, seen)
   const map = (fn: (v: number, u: number | null, i: number) => [number | null, number | null]) => {
     const v: (number | null)[] = []

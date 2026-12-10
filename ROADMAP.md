@@ -267,6 +267,8 @@ De stijl van de tabellen uit je practicumhandleiding (SNP-lijst, planning, react
 
 **Klaar als**: een groeicurve met kloktijden zonder Excel tot een grafiek met verstreken uren wordt.
 
+**Klaar**: venster ‘Combineren en ordenen’ met dupliceren, onder elkaar (met een kolom voor de bron), naast elkaar (rij voor rij of op een sleutelkolom zoals VERT.ZOEKEN), breed naar lang en terug, filteren op voorwaarden en groeperen op een tekstkolom (gemiddelde, SD en n). Elke handeling maakt een nieuwe dataset. Kloktijden en datums worden herkend; verstreken tijd is een berekende kolom die over middernacht doorrekent, en een tijdkolom op de x-as geeft een echte tijdas. Zie ADR 0017.
+
 ### v0.26.0: Importeren uit het lab
 - Een 96-wellsplaat als raster invoeren, met standaarden, blanco's en monsters aanwijzen (18), en als heatmap tonen (56)
 - Platereaderbestanden (17) en spectrofotometerexports (19)

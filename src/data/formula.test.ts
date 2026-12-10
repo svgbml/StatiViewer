@@ -143,3 +143,16 @@ describe('berekenen', () => {
     expect(decimalsForU(0)).toBeNull()
   })
 })
+
+describe('verstreken tijd (v0.25.0)', () => {
+  it('rekent uren of minuten sinds de eerste rij, in de eenheid van de kolom', () => {
+    const ds = datasetFromRows('Groei', [['Tijd', 'OD'], ['8:00', '0,05'], ['8:45', '0,07'], ['10:30', '0,12']], true)
+    insertColumn(ds, 1)
+    Object.assign(ds.columns[1]!, { name: 'Verstreken', unit: 'h', formula: { op: 'elapsed', of: `c:${ds.columns[0]!.id}` } })
+    recompute(ds, 'nl')
+    expect(ds.rows.map((r) => r[1])).toEqual(['0,00', '0,75', '2,50'])
+    ds.columns[1]!.unit = 'min'
+    recompute(ds, 'nl')
+    expect(ds.rows.map((r) => r[1])).toEqual(['0,0', '45,0', '150,0'])
+  })
+})
