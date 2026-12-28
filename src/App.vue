@@ -9,6 +9,7 @@ import TourOverlay from './components/TourOverlay.vue'
 import { applyUpdate, updateReady } from './sw-register'
 import type { Project } from './projects'
 import { HASH_KEY, ProjectFileError, projectFromHash } from './share/projectFile'
+import { feedbackUrl } from './feedback'
 import { history, store } from './store'
 
 /** Een gedeelde link (#p=...): eerst vragen, dan als kopie openen (ADR 0006). */
@@ -46,6 +47,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', readHash))
 const LearnDialog = defineAsyncComponent(() => import('./components/learn/LearnDialog.vue'))
 
 const version = __APP_VERSION__
+const userAgent = navigator.userAgent
 
 // Ctrl+Z en Ctrl+Y werken voor het hele project, ook als de cursor in een cel staat.
 function onKey(e: KeyboardEvent) {
@@ -103,7 +105,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
     </div>
     <footer class="footer">
       <span>{{ $t('app.localOnly') }}</span>
-      <span class="version">{{ version }}</span>
+      <a class="feedback" :href="feedbackUrl({ question: $t('app.feedbackQuestion'), public: $t('app.feedbackPublic') }, version, $i18n.locale, userAgent)" target="_blank" rel="noopener noreferrer" :title="$t('app.feedbackHint')">{{ $t('app.feedback') }}</a>
+      <span>{{ version }}</span>
     </footer>
   </div>
 </template>
@@ -112,7 +115,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey))
 .workspace-main { display: contents; }
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .footer { height: 32px; display: flex; align-items: center; gap: 16px; padding: 0 20px; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); flex: none; }
-.version { margin-left: auto; }
+.feedback { margin-left: auto; color: inherit; }
 .update { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 12px 32px var(--shadow); font-size: 0.875rem; }
 .update .btn-primary { height: 34px; font-size: 0.8125rem; }
 .overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: var(--backdrop); }

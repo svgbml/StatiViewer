@@ -2,7 +2,11 @@
   "app": {
     "localOnly": "Your work is stored only in this browser",
     "updateReady": "A new version of StatiViewer is available.",
-    "reload": "Update"
+    "reload": "Update",
+    "feedback": "Give feedback",
+    "feedbackHint": "Opens a message on GitHub with only the name and version of StatiViewer, your browser and the language filled in. You read it and send it yourself. Everyone can read it.",
+    "feedbackQuestion": "What goes wrong, or what is missing?",
+    "feedbackPublic": "Everyone can read this. Do not include data about yourself or others, or your own datasets."
   },
   "header": {
     "saved": "Saved in this browser",
