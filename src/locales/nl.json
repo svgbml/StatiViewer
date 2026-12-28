@@ -2,7 +2,11 @@
   "app": {
     "localOnly": "Je werk staat alleen in deze browser",
     "updateReady": "Er is een nieuwe versie van StatiViewer.",
-    "reload": "Bijwerken"
+    "reload": "Bijwerken",
+    "feedback": "Feedback geven",
+    "feedbackHint": "Opent een bericht op GitHub met alleen de naam en versie van StatiViewer, je browser en de taal ingevuld. Je leest het na en verstuurt het zelf. Iedereen kan het lezen.",
+    "feedbackQuestion": "Wat gaat er mis, of wat mis je?",
+    "feedbackPublic": "Iedereen kan dit lezen. Zet er geen gegevens van jezelf of anderen en geen eigen datasets in."
   },
   "header": {
     "saved": "Bewaard in deze browser",
