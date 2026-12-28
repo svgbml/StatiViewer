@@ -42,4 +42,5 @@ legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: 0.8125rem;
 label { display: flex; align-items: center; gap: 8px; }
 input { width: 16px; height: 16px; accent-color: var(--accent); }
 .hint { margin: 0; font-size: 0.75rem; color: var(--muted); line-height: 1.45; }
+@media (max-width: 640px) { .wrap { position: static; } .menu { right: 8px; } }
 </style>

@@ -75,4 +75,15 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform)
 .seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; font-size: 0.8125rem; color: var(--text-2); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(17, 24, 39, .08); }
 .seg button:disabled { color: var(--faint); }
+/* Met een project open is de balk minstens 1020 px breed; smaller loopt hij door op een volgende regel. */
+@media (max-width: 1040px) {
+  .header { height: auto; min-height: 60px; box-sizing: border-box; flex-wrap: wrap; gap: 8px 16px; padding-block: 8px; }
+  .right { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  /* De menu's hangen hier aan de hele balk, niet aan hun knop (zie .menu in ProjectMenu, ShareMenu en DisplayMenu). */
+  .header { position: relative; gap: 8px; padding-inline: 12px; }
+  .divider { display: none; }
+  .right { margin-left: 0; gap: 8px; }
+}
 </style>
