@@ -107,4 +107,5 @@ h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; }
 .msg.ok { background: var(--accent-light); color: var(--accent-dark); }
 .msg.warn { background: var(--warn-bg); color: var(--warn-text); }
 .msg.error { background: var(--danger-light); color: var(--danger-text); }
+@media (max-width: 640px) { .wrap { position: static; } .menu { left: 8px; right: 8px; width: auto; } }
 </style>

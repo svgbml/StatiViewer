@@ -443,4 +443,5 @@ onBeforeUnmount(() => {
 .label { padding: 1px 7px; border-radius: 9px; background: var(--subtle-2); font-size: 0.6875rem; color: var(--text-2); }
 .new.quiet { color: var(--text-2); font-weight: 500; }
 .file-error { margin: 4px 12px 8px; font-size: 0.75rem; color: var(--danger-text); }
+@media (max-width: 640px) { .wrap { position: static; } .menu { left: 8px; right: 8px; width: auto; } }
 </style>

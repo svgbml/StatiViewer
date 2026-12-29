@@ -31,7 +31,7 @@ Vanaf v0.2.0 wordt de site volgens dit ontwerp gebouwd.
 - Lettertype: Figtree.
 - Accentkleur: `#0F766E` (groenblauw), met `#F0FDFA` als lichte variant. Trendlijn: `#C2410C` (oranje), goed te onderscheiden van het accent.
 - Tekst `#111827`, gedempte tekst `#4B5563`, randen `#E5E7EB`.
-- Alleen voor de computer; de indeling mag op smalle schermen onder elkaar vallen, maar telefoons worden niet ondersteund.
+- Alleen voor de computer; de indeling mag op smalle schermen onder elkaar vallen, maar telefoons worden niet volledig ondersteund. De balk bovenaan en de menu's daarin passen wel op een telefoon (v0.58.1).
 
 ## Nog open
 
